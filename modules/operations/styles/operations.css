@@ -13,7 +13,9 @@
 .operations-app a { color: inherit; text-decoration: none; }
 .operations-app a:focus-visible, .operations-app [tabindex]:focus-visible { outline: 3px solid var(--cinnamon); outline-offset: 4px; }
 .operations-app h1, .operations-app h2, .operations-app h3, .operations-app p { margin: 0; }
-.operations-app h1, .operations-app h2 { font-family: var(--heading-font); }
+.operations-app h1, .operations-app h2, .operations-app h3,
+.operations-app h4, .operations-app h5, .operations-app h6 { font-family: var(--heading-font); }
+.operations-app button, .operations-app input, .operations-app select, .operations-app textarea { font-family: var(--body-font); }
 .operations-app h1 { font-size: clamp(24px, 2.3vw, 30px); font-weight: 600; letter-spacing: -1px; line-height: 1.35; }
 .operations-app h2 { font-size: 16px; font-weight: 600; letter-spacing: -.35px; }
 .operations-app .icon { width: 20px; height: 20px; flex-shrink: 0; vertical-align: middle; }
