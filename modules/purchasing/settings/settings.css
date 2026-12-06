@@ -1,0 +1,14 @@
+.purchasing-app .settings-panel {
+    max-width: 720px;
+    padding: 17px 18px;
+}
+
+.purchasing-app .settings-panel .actions {
+    margin: 16px 0;
+}
+
+.purchasing-app .footnote {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 12px;
+}

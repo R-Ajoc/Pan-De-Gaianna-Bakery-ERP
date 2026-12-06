@@ -1,0 +1,76 @@
+.purchasing-app .supplier-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 25px;
+}
+
+.purchasing-app .kpi {
+    padding: 17px 18px;
+}
+
+.purchasing-app .kpi-top {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.purchasing-app .kpi strong {
+    display: block;
+    font-size: 28px;
+    font-weight: 700;
+    margin-top: 8px;
+    color: var(--espresso);
+}
+
+.purchasing-app .supplier-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.purchasing-app .supplier-card {
+    padding: 16px;
+}
+
+.purchasing-app .supplier-card h3 {
+    margin: 0;
+}
+
+.purchasing-app .supplier-card p {
+    margin: 5px 0;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.purchasing-app .supplier-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 13px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+}
+
+.purchasing-app .tag {
+    background: #F1E3D3;
+    color: var(--espresso);
+    border-radius: 5px;
+    padding: 3px 7px;
+    font-size: 10px;
+}
+
+@media (max-width: 1100px) {
+    .purchasing-app .supplier-kpis {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 760px) {
+    .purchasing-app .supplier-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 470px) {
+
+    .purchasing-app .supplier-kpis,
+    .purchasing-app .supplier-grid {
+        grid-template-columns: 1fr;
+    }
+}

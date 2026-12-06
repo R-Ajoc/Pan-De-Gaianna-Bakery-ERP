@@ -1,0 +1,237 @@
+.purchasing-app .kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 17px;
+}
+
+.purchasing-app .kpi {
+    padding: 17px 18px;
+    position: relative;
+}
+
+.purchasing-app .kpi-top {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.purchasing-app .kpi-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--cream);
+    color: var(--cinnamon);
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+}
+
+.purchasing-app .kpi strong {
+    display: block;
+    font-size: 28px;
+    font-weight: 700;
+    margin: 9px 0 3px;
+    color: var(--espresso);
+}
+
+.purchasing-app .kpi small {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.purchasing-app .status-grid {
+    grid-template-columns: repeat(4, 1fr);
+    margin-bottom: 17px;
+}
+
+.purchasing-app .status-card {
+    padding: 14px 17px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.purchasing-app .status-card small {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.purchasing-app .status-card strong {
+    font-size: 28px;
+    font-weight: 700;
+    display: block;
+    margin-top: 2px;
+}
+
+.purchasing-app .status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+}
+
+.purchasing-app .dot-approved {
+    background: var(--success);
+}
+
+.purchasing-app .dot-pending {
+    background: var(--warning);
+}
+
+.purchasing-app .dot-cancelled {
+    background: var(--danger);
+}
+
+.purchasing-app .dot-received {
+    background: var(--info);
+}
+
+.purchasing-app .charts {
+    grid-template-columns: 1.55fr 1fr 1fr;
+    margin-bottom: 17px;
+}
+
+.purchasing-app .panel {
+    padding: 17px 18px;
+    min-width: 0;
+}
+
+.purchasing-app .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 13px;
+}
+
+.purchasing-app .panel-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+}
+
+.purchasing-app .chart-wrap {
+    height: 220px;
+}
+
+.purchasing-app .chart-wrap canvas {
+    width: 100%;
+    height: 100%;
+}
+
+.purchasing-app .bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    padding-top: 7px;
+}
+
+.purchasing-app .bar-row {
+    display: grid;
+    grid-template-columns: minmax(80px, 1fr) 2fr auto;
+    align-items: center;
+    gap: 9px;
+    font-size: 11px;
+}
+
+.purchasing-app .bar-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+}
+
+.purchasing-app .track {
+    height: 7px;
+    background: #F1EBE4;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.purchasing-app .fill {
+    height: 100%;
+    background: var(--cinnamon);
+    border-radius: 10px;
+}
+
+.purchasing-app .bar-value {
+    font-weight: 700;
+    color: var(--espresso);
+}
+
+.purchasing-app .report-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.purchasing-app .report-tile {
+    padding: 17px;
+}
+
+.purchasing-app .report-tile .tile-icon {
+    width: 35px;
+    height: 35px;
+    background: var(--cream);
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    color: var(--cinnamon);
+    font-size: 17px;
+    margin-bottom: 12px;
+}
+
+.purchasing-app .report-tile p {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 5px;
+}
+
+@media (max-width: 1100px) {
+    .purchasing-app .kpis {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .purchasing-app .charts {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .purchasing-app .charts .panel:first-child {
+        grid-column: 1/-1;
+    }
+}
+
+@media (max-width: 760px) {
+    .purchasing-app .status-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .purchasing-app .charts {
+        grid-template-columns: 1fr;
+    }
+
+    .purchasing-app .charts .panel:first-child {
+        grid-column: auto;
+    }
+
+    .purchasing-app .report-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 470px) {
+    .purchasing-app .kpis {
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+    }
+
+    .purchasing-app .kpi {
+        padding: 12px;
+    }
+
+    .purchasing-app .kpi strong {
+        font-size: 19px;
+    }
+
+    .purchasing-app .report-grid {
+        grid-template-columns: 1fr;
+    }
+}
