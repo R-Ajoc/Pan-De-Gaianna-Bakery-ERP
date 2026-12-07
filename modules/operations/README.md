@@ -1,4 +1,4 @@
-# Operations Module — Frontend Foundation and Recipe Layout
+# Operations Module — Frontend Foundation, Recipes and Planning
 
 The interface is branded **Pan De Gaianna**. The shared sidebar is defined in `components/operations-sidebar.js`; its styling is in `styles/operations.css`. The sidebar Logout button is intentionally disabled until Administration supplies authentication and sign-out behavior. Prototype labels and decorative development text are omitted from the interface; the current profile and production records remain fixtures.
 
@@ -33,6 +33,7 @@ modules/operations/
     production-plans.html
     production-plans.css
     production-plans.js
+    plan-list.js
   production-orders/
     production-orders.html
     production-orders.css
@@ -48,13 +49,20 @@ modules/operations/
     operations-layout.js
   data/
     sample-production.js
+    sample-scenario.js
+    tests/sample-consistency.test.mjs
+    tests/planning-workflow.test.mjs
     sample-recipes.js
+    sample-production-plans.js
+    planning-seed.js
+    planning-model.js
+    planning-store.js
   styles/
     operations.css
   README.md
 ```
 
-The dashboard includes status counts calculated from sample records, a production queue, a shortage alert, links to Production Orders, and the current date in Asia/Manila. Recipes now provides the list and details described below. Production Plans, Production Orders, and Production Results retain their placeholders. Navigation and the header are rendered by reusable ES Modules. Status text, keyboard focus indicators, a skip link, and scrollable tables support accessibility.
+The dashboard includes status counts calculated from sample records, a production queue, a shortage alert, links to Production Orders, and the current date in Asia/Manila. Recipes now provides the list and details described below. Production Planning provides schedules, targets, demand references, materials and shortage previews. Production Orders and Production Results retain their placeholders. Navigation and the header are rendered by reusable ES Modules. Status text, keyboard focus indicators, a skip link, and scrollable tables support accessibility.
 
 ## Recipe Management layout
 
@@ -90,6 +98,85 @@ Both formulas and preparation instructions are illustrative UI fixtures, not val
 
 Revision verification: filtering/component checks passed for every category, combined search and category selection, case/whitespace handling, mismatches, result counts, Clear filters and focus recovery, preserved selections, missing/partial/blank instructions, long multiline text, text-only rendering, notes with no ingredients, and empty recipe collections. The data-edge checks used temporary in-memory records with a DOM substitute; those records were not added to the interface. Browser checks confirmed category assignments, matching details and notes, mismatch recovery, both dismiss actions with restored focus and retained filters, Tab navigation within the modal, scrolling with a visible sticky Close button, and all five sidebar links. Desktop (1440px) and tablet (768px) layouts were reviewed; tables scroll horizontally on narrow workspaces. Search and category controls both measure 44px high; computed heading and body families remain Poppins and Inter. No console warnings or errors were captured. Synthetic long-note and absent-note states were checked at component level rather than in the browser.
 
+## Production Planning prototype workflow
+
+Open <http://127.0.0.1:8765/modules/operations/production-plans/production-plans.html> from the local server. Work remains on `feat/production-planning-layout`. Planning-specific styles are isolated; Recipes, other business modules, the sample Baker profile and disabled Logout are preserved.
+
+### PP-01–PP-10 coverage and ownership
+
+| ID | Local prototype behavior | Deferred integration or Admin action |
+| --- | --- | --- |
+| PP-01 Demand retrieval | Incoming demand/customer references and recent sales history from shared fixtures | Live Sales/customer-order retrieval |
+| PP-02 Finished goods | Sellable stock snapshot and per-demand allocation | Inventory sellable-stock service |
+| PP-03 Production requirement | Net demand after allocated finished goods; remaining need after production explicitly linked to that demand | Final replenishment policy and cross-plan reassignment rules |
+| PP-04 Targets | Create a demand-linked draft; edit full-batch quantities; validate and submit for review | Final Admin confirmation and permission enforcement |
+| PP-05 Scheduling | Edit date and time; reject invalid dates/times or dates after a linked demand deadline | Capacity checks and approval overrides |
+| PP-06 Material requirements | Compute and aggregate recipe ingredients from the saved target quantities | Approved ingredient IDs and unit conversion policy |
+| PP-07 Raw material check | Check the shared mock stock pool after commitments to earlier confirmed plans | Live Inventory stock and reservation service |
+| PP-08 Shortages | Compute max(required minus available, zero); show missing checks distinctly | Live stock updates |
+| PP-09 Request initiation | Save an idempotent shortage request locally as Awaiting Admin review | Admin authorization/approval and actual Purchasing submission |
+| PP-10 Readiness | Separate planning status, material status and readiness; a draft with available stock still needs confirmation | Complete operational readiness rules and Admin confirmation |
+
+The final approval policy is a prototype assumption, not an established enterprise permission matrix. No Baker control grants Admin approval or submits to Purchasing. Do not create duplicate Admin pages or move these Operations files into the Administration folder; future central permissions can expose actions in the same feature page.
+
+### Shared scenario and calculations
+
+`planning-seed.js` supplies Sales demand/history, finished goods, raw stock and base plans. `planning-model.js` contains pure allocation, requirement, validation and readiness logic. `planning-store.js` owns local changes. `sample-production-plans.js` is a facade over that same store for other Operations pages. Recipe identities, ingredient labels/units and batch yields come from `sample-recipes.js`.
+
+The base scenario contains four plans and five demands. PLN-001/002 are confirmed, execution-linked snapshots for the scenario day; PLN-003/004 are editable internal-production drafts for the following day. DEM-004 (200 Ensaymada) and DEM-005 (180 Spanish Bread) initially await planning. Recent sales figures use the preceding date. The initial bakery-local date anchor comes from `sample-scenario.js`.
+
+Finished goods start at 100 Pandesal, 30 Spanish Bread and 20 Ensaymada. Allocation proceeds by demand date and reference and never spends the same finished goods twice. Net need is max(demand minus its finished-goods allocation, zero); still-to-plan also subtracts quantities in plans explicitly linked to that demand. Internal replenishment plans and full-batch surplus are not silently reassigned to unrelated customer demand. A new demand-linked target rounds the remaining net need up to full recipe batches. These are documented sample planning policies, not a live enterprise rule set.
+
+For example, DEM-004 requests 200 pcs, receives 20 finished pieces, and needs 180 produced; Plan demand recommends 240 pcs (two 120-piece batches). Demand, net need and target are intentionally different quantities. Manual targets may exceed the minimum, but cannot fall below the linked net need or use fractional batches. Seed PLN-001 deliberately retains its existing 1,000 pcs target even though 900 requested minus 100 allocated leaves an 800 pcs net need.
+
+The raw-material pool is shared. Confirmed, fully checked plans with sufficient materials commit their requirements in schedule/reference order. Drafts, unchecked plans and plans with shortages do not reserve stock. Example: 45 kg flour starts the pool; PLN-001 commits 30 kg, leaving 15 kg for later checks. PLN-002 requires 23 kg, so its shortage is 8 kg; its butter shortage remains 0.5 kg. Draft PLN-004 now has a 1 kg flour shortage (16 required minus 15 available), replacing the old independent 4 kg snapshot. Unknown availability/shortage uses null and displays Not checked, never zero. Ingredients are grouped by name plus unit; kg and g records are not converted or combined across units. Future Inventory contracts must supply stable ingredient IDs.
+
+These commitments are planning simulation, not stock issuance or consumption. Production completion does not automatically become sellable finished goods: the later Output/Inventory receipt workflow is still deferred. This avoids treating a Completed Dashboard batch as accepted, transferred stock without those records.
+
+### Sales demand window and Production plans container
+
+The main page now uses a compact Sales demand card above a separate, titled Production plans container. View sales demand opens the detailed request table and recent history in a native modal window instead of making users scroll past that table on every visit. The card keeps its dynamic awaiting-planning count.
+
+Sales demand represents the product, quantity and required date requested by Sales. Production plans represent the Operations decision about quantities, recipe batches, schedule and readiness. Search/date/status controls on the main page filter existing plans; editing the actual schedule happens inside View plan, not through the date filter.
+
+Prepare plan in the demand window creates the same demand-linked local draft as before (the model/API operation remains planDemand). View plan opens an existing linked record. Before either plan detail opens, the demand window closes; only one modal is active. Closing plan details returns to the demand window and the originating row action. Closing or pressing Escape on the demand window returns focus to View sales demand. Plan filters, calculations and saved data are preserved throughout.
+
+Browser checks confirmed the one-modal handoff, Escape/close navigation in both directions, source-action focus restoration, preserved draft filtering, keyboard focus within the demand window, and desktop/tablet sizing. At 768px the demand dialog fits the viewport while its table scrolls horizontally. No console warnings or errors were captured. This revision changes presentation only and creates no new sample records.
+
+### Actions, validation and statuses
+
+Sales demand displays requested quantity, sellable stock, allocated stock, already-planned quantity, remaining need and deadline. Plan demand creates one linked local draft; repeat attempts return the existing plan rather than duplicate it. A covered demand needs no new plan. Recent sales history expands inline.
+
+Draft detail controls edit target quantities, production date and start time. Save draft validates positive integer, whole-batch targets (at most 1,000 batches), linked net demand, dates, times and demand deadlines. Check materials first saves valid pending edits and then recalculates against the shared pool. Editing targets or schedule invalidates the prior check and any stale request. Invalid changes are not committed. Closing without saving discards those edits and reports that outcome.
+
+Submit for approval requires a saved, checked draft, changes its planning status to Awaiting approval and locks editing; it does not confirm the plan. Plans with execution batches are also locked so their Dashboard quantities cannot drift. Seed Confirmed plans represent prior illustrative approval only. Material availability can be Available, Shortage or Not checked independently of Draft/Awaiting approval/Confirmed. Readiness can be Incomplete, Needs material check, On hold, Needs confirmation, Awaiting approval or Ready for production. A checked shortage remains On hold even if its planning status is Confirmed.
+
+Prepare shortage request stores a local reference and Awaiting Admin review status. It never sends a request. Repeated preparation is idempotent, and preview lines reflect the plan's actual short ingredients and needed-by date. The native expandable preview avoids nested dialogs. Unsaved target edits must be saved and checked before preparing a request.
+
+The default queue sorts by production date, then Not checked, Shortage and Available within that date, then start time/reference. A future unchecked plan does not jump ahead of earlier-date work. Users can choose chronological or reference sorting. Query, date, planning status and availability filters combine using AND. Clear filters resets those filters, and opening/closing details preserves them. Native modal behavior provides initial/return focus, Escape dismissal, Tab containment and a sticky Close action.
+
+### Local saving and data consistency
+
+Changes save under `pan-de-gaianna.operations.planning.v1` in localStorage on the same browser origin. This is a prototype data store, not a database, backup, collaborative service, login session or access-control mechanism. Reload and navigation read the same local snapshot. Other open Planning/Dashboard tabs reload on changes to that storage key. Changing port/hostname/browser uses a different storage area. If storage fails, writes are rejected and an error is shown rather than claiming success. Invalid saved data falls back to fixtures with a notice. Saved schedules do not silently advance when the real date changes.
+
+For a clean demonstration, remove that one key using browser development tools after preserving any desired local edits. This discards prototype changes; it must be a deliberate user action. No enterprise files or remote records are deleted.
+
+The Dashboard's four explicit execution snapshots still reference PLN-001/002: two 500 pcs Pandesal batches for PLN-001 (Completed/In progress), and one 500 pcs Pandesal plus one 240 pcs Spanish Bread batch for PLN-002 (On hold). The total is 1,740 pcs. Its flour/butter alerts come from the exact plan material rows, with no double-counting per batch. New drafts and pending approval do not automatically create execution batches. Orders and Results remain placeholders and must reuse the same references when developed.
+
+### Verification and review
+
+Run dependency-free checks from the repository root:
+
+```powershell
+node --test modules/operations/data/tests/*.test.mjs
+```
+
+Eleven checks cover fixture references and dates, full recipe requirements/units, batch totals, Dashboard alerts, finished-goods allocation without double use, shared raw-stock commitments, readiness versus material status, target/date/deadline validation, attention sorting/filters, idempotent demand/request creation, request invalidation, browser-storage errors and reloading the same saved snapshot. Tests use isolated in-memory storage and do not alter user browser records.
+
+Browser verification created PLN-005 for DEM-004, saved a 240 pcs Ensaymada target at 06:30, rejected a 120 pcs under-target draft and a 121 pcs partial batch, calculated its 1.4 kg butter shortage, prepared local MSR-002, submitted the plan for Admin review and verified it after reload. That illustrative plan remains in this browser's local data. Checks also covered sales history, draft filtering, preserved filters/focus, Escape cancellation, desktop/tablet table scrolling and navigation back to the unchanged Dashboard totals/alerts. No console warnings or errors were captured. Storage quota failure and invalid data states were checked in automated tests rather than by changing browser settings.
+
+Admin approval, real Sales retrieval, Inventory services, actual Purchasing transmission, capacity checks and production transactions remain deferred. Review the prototype before moving to Production Order Management. Do not automatically commit or push.
+
 ## Styling and dependencies
 
 The repository has no established enterprise styles. `styles/operations.css` therefore contains temporary design tokens and layout/component styles scoped under `.operations-app`. Each page loads its own stylesheet; the dashboard and recipes have feature-specific styles. Other business modules and enterprise scaffold files are untouched.
@@ -106,7 +193,7 @@ Keep interface text tied to a task: labels, units, status, instructions needed t
 
 Before implementing each feature, map every agreed responsibility to working behavior and an acceptance check. Complete and verify the selected feature's workflow, including validation, cancellation, empty states, and persistence where required. Identify dependencies explicitly; fixtures must not be presented as a live inter-module integration.
 
-The next recommended feature is Recipe Management: standardized recipes, ingredient lines, quantities, units of measurement, and expected batch yield. Agree on its detailed interactions and data contracts before development. Later feature scopes remain Production Planning (targets, schedules, demand, requirements, availability, shortages), Production Orders (batches, issuance, initiation, status), and Production Results (actual output, accepted/defective quantities, consumption, wastage, finished goods transfer). Do not implement these later scopes as part of a typography review.
+Recipes and Production Planning now have their reviewed prototype workflows. The next layout feature after approval is Production Order Management, followed by Production Results. Admin-specific actions and live integration contracts remain deferred.
 
 ## Future authentication and integrations
 
@@ -114,7 +201,7 @@ Administration should redirect the authenticated Baker to `/modules/operations/d
 
 Replace `sampleBaker` in `components/operations-header.js` with centrally supplied user context at the layout boundary. The sample profile is presentation data and does not grant permissions. Integrate future access checks with Administration's central authorization layer while reusing these same feature pages for Admin and Baker.
 
-`data/sample-production.js` is isolated fixture data. Future services can replace it with agreed contracts for Inventory, Purchasing, Sales, Finance, and optional HR information. No backend calls, authentication, logout, persistence, transactions, or production status changes are implemented.
+`data/sample-production.js` is isolated fixture data. Future services can replace it with agreed contracts for Inventory, Purchasing, Sales, Finance, and optional HR information. There are no backend calls, authentication, working logout, server persistence or real production transactions. Planning drafts and review requests use browser-local prototype storage as described above.
 
 ## Review checklist
 
@@ -123,6 +210,6 @@ Replace `sampleBaker` in `components/operations-header.js` with centrally suppli
 3. Check the brand link, both dashboard order links, and each placeholder's dashboard link.
 4. Reload each page directly and check that its CSS and ES Module load without 404s.
 5. Inspect the browser console for errors, and check keyboard navigation and desktop/tablet sizing.
-6. Confirm dashboard counts match the five sample rows: 2 ready, 1 in progress, 1 completed, and 1 on hold; total planned quantity is 1,440 pieces.
+6. Confirm dashboard counts match the four linked sample batches: 0 ready, 1 in progress, 1 completed, and 2 on hold; total planned quantity is 1,740 pieces. PLN-001 contributes two 500 pcs Pandesal batches; PLN-002 contributes one 500 pcs Pandesal batch and one 240 pcs Spanish Bread batch.
 
-Review the Recipe Management layout before proceeding. The suggested next phase adds recipe creation and editing, required-field and quantity validation, ingredient/unit contracts, and an agreed persistence approach. Decide duplicate-ingredient and recipe-reference rules before implementing transactions. Other Operations features and live integrations remain outside this recipe layout phase.
+Review the Production Planning prototype before proceeding to Production Order Management. Recipe editing and real production transactions remain future work, alongside approved unit/ingredient contracts and Admin permissions.

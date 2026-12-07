@@ -18,7 +18,53 @@
   <aside id="operations-sidebar" class="operations-sidebar" aria-label="Operations workspace"></aside>
   <div class="operations-workspace">
     <header id="operations-header" class="operations-header"></header>
-    <main id="main-content" tabindex="-1"></main>
+    <main id="main-content" class="plans-page" tabindex="-1">
+      <div class="page-heading"><h1>Production Planning</h1></div>
+      <p id="planning-feedback" class="planning-feedback" role="status" aria-live="polite" hidden></p>
+      <section class="plans-panel demand-panel demand-card" aria-labelledby="demand-card-title">
+        <div><h2 id="demand-card-title">Sales demand</h2><p id="demand-card-description">Review Sales requests before preparing production plans.</p></div>
+        <div class="demand-card-actions"><span id="demand-count" class="plan-count" role="status" aria-live="polite"></span><button id="open-sales-demand" class="plan-button secondary" type="button" aria-haspopup="dialog" aria-controls="sales-demand-dialog">View sales demand</button></div>
+      </section>
+      <section class="plans-panel" aria-labelledby="production-plans-title">
+        <div class="production-plans-heading"><h2 id="production-plans-title">Production plans</h2></div>
+        <div class="plans-toolbar">
+          <div class="plan-field plan-search"><label for="plan-search">Search plans</label><input id="plan-search" type="search" placeholder="Plan, product or demand reference" aria-controls="plan-rows" autocomplete="off"></div>
+          <div class="plan-field"><label for="plan-date">Production date</label><input id="plan-date" type="date" aria-controls="plan-rows"></div>
+          <div class="plan-field"><label for="plan-availability">Material availability</label><select id="plan-availability" aria-controls="plan-rows"><option value="">All availability</option><option>Not checked</option><option>Shortage</option><option>Available</option></select></div>
+          <div class="plan-field"><label for="plan-status">Planning status</label><select id="plan-status"><option value="">All statuses</option><option>Draft</option><option>Awaiting approval</option><option>Confirmed</option></select></div>
+          <div class="plan-field"><label for="plan-sort">Sort by</label><select id="plan-sort"><option value="attention">Date &amp; needs attention</option><option value="schedule">Date &amp; start time</option><option value="reference">Plan reference</option></select></div>
+          <button id="clear-plan-filters" class="plan-button secondary" type="button" hidden>Clear filters</button>
+          <p id="plan-count" class="plan-count" role="status" aria-live="polite" aria-atomic="true"></p>
+        </div>
+        <div id="plan-table-region" class="plan-scroll" role="region" aria-label="Production plan list" tabindex="0">
+          <table class="plan-table"><caption class="sr-only">Production schedules and material availability</caption><thead><tr><th scope="col">Plan reference</th><th scope="col">Production date</th><th scope="col">Start time</th><th scope="col">Planned products</th><th scope="col">Planning status</th><th scope="col">Material availability</th><th scope="col">Readiness</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody id="plan-rows"></tbody></table>
+        </div>
+        <div id="plans-empty" class="plans-empty" hidden><h2 id="plans-empty-title"></h2><p id="plans-empty-message"></p><button id="empty-clear-plan-filters" class="plan-button secondary" type="button" hidden>Clear filters</button></div>
+      </section>
+      <dialog id="sales-demand-dialog" class="plan-dialog sales-demand-dialog" aria-labelledby="incoming-title">
+        <div class="plan-dialog-heading"><h2 id="incoming-title">Sales demand</h2><button id="close-sales-demand" class="plan-button secondary" type="button" autofocus>Close sales demand</button></div>
+        <p class="planning-explanation">Compare requested products with sellable stock, then prepare a plan for the remaining quantity.</p>
+        <div class="plan-scroll" role="region" aria-label="Incoming sales demand" tabindex="0"><table class="plan-table"><thead><tr><th scope="col">Demand / customer</th><th scope="col">Product</th><th scope="col">Requested</th><th scope="col">Sellable stock</th><th scope="col">Allocated stock</th><th scope="col">Already planned</th><th scope="col">Still to plan</th><th scope="col">Required date</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody id="incoming-rows"></tbody></table></div>
+        <p class="planning-explanation">Sellable stock is one shared snapshot. Allocated stock is assigned once across demand references.</p><details class="sales-history"><summary>Recent sales history</summary><div class="plan-scroll" role="region" aria-label="Recent sales history" tabindex="0"><table class="plan-table"><thead><tr><th scope="col">Date</th><th scope="col">Product</th><th scope="col">Sold quantity</th></tr></thead><tbody id="history-rows"></tbody></table></div></details>
+      </dialog>
+      <dialog id="plan-dialog" class="plan-dialog" aria-labelledby="plan-detail-title">
+        <div class="plan-dialog-heading"><h2 id="plan-detail-title"></h2><button id="close-plan" class="plan-button secondary" type="button" autofocus>Close plan</button></div>
+        <dl id="plan-summary" class="plan-summary"></dl>
+        <p id="plan-lock-message" class="detail-empty" hidden></p>
+        <p id="plan-feedback" class="planning-feedback" role="status" aria-live="polite" hidden></p>
+        <form id="plan-edit-form" class="plan-edit-form" aria-describedby="plan-feedback" novalidate hidden>
+          <h3>Targets &amp; schedule</h3>
+          <div class="plan-editor-fields"><div class="plan-field"><label for="draft-date">Production date</label><input id="draft-date" type="date" required></div><div class="plan-field"><label for="draft-time">Scheduled start</label><input id="draft-time" type="time" required></div><div id="draft-targets" class="draft-targets"></div></div>
+          <p class="ingredient-note">Targets use whole recipe batches. Saving changes requires a new material check.</p>
+          <div class="plan-actions"><button class="plan-button secondary" type="submit">Save draft</button><button id="submit-plan" class="plan-button primary" type="button">Submit for approval</button></div>
+        </form>
+        <div class="plan-actions"><button id="check-materials" class="plan-button secondary" type="button">Check materials</button><button id="prepare-request" class="plan-button secondary" type="button" hidden>Prepare shortage request</button></div>
+        <section class="plan-section" aria-labelledby="targets-title"><h3 id="targets-title">Production targets</h3><div id="target-region" class="plan-scroll" role="region" aria-label="Production targets" tabindex="0"><table class="plan-table"><thead><tr><th scope="col">Product</th><th scope="col">Recipe</th><th scope="col">Planned quantity</th><th scope="col">Batch yield</th><th scope="col">Batches</th></tr></thead><tbody id="target-rows"></tbody></table></div><p id="targets-empty" class="detail-empty" hidden>No production targets recorded.</p></section>
+        <section class="plan-section" aria-labelledby="demand-title"><h3 id="demand-title">Sales demand references</h3><div id="demand-region" class="plan-scroll" role="region" aria-label="Sales demand references" tabindex="0"><table class="plan-table"><thead><tr><th scope="col">Demand reference</th><th scope="col">Product</th><th scope="col">Demand quantity</th><th scope="col">Allocated finished goods</th><th scope="col">Net production need</th><th scope="col">Required date</th></tr></thead><tbody id="demand-rows"></tbody></table></div><p id="demand-empty" class="detail-empty" hidden>No sales demand references. This plan uses internal production targets.</p></section>
+        <section class="plan-section" aria-labelledby="materials-title"><h3 id="materials-title">Ingredient requirements &amp; availability</h3><p class="planning-explanation">Available quantities exclude stock committed to earlier confirmed plans.</p><div id="material-region" class="plan-scroll" role="region" aria-label="Ingredient requirements and availability" tabindex="0"><table class="plan-table"><thead><tr><th scope="col">Ingredient</th><th scope="col">Required</th><th scope="col">Available</th><th scope="col">Unit</th><th scope="col">Shortage</th><th scope="col">Availability</th></tr></thead><tbody id="material-rows"></tbody></table></div><p id="materials-empty" class="detail-empty" hidden>No ingredient requirements recorded.</p></section>
+        <details id="shortage-preview" class="shortage-preview" hidden><summary>View shortage request</summary><div class="shortage-content"><h3>Material shortage request</h3><dl id="request-summary" class="plan-summary"></dl><div class="plan-scroll" role="region" aria-label="Requested shortage ingredients" tabindex="0"><table class="plan-table"><thead><tr><th scope="col">Ingredient</th><th scope="col">Required</th><th scope="col">Available</th><th scope="col">Shortage</th><th scope="col">Unit</th></tr></thead><tbody id="shortage-rows"></tbody></table></div></div></details>
+      </dialog>
+    </main>
     <noscript><p class="noscript-notice">Enable JavaScript to load the Operations navigation, profile and page content.</p></noscript>
   </div>
 </body>
