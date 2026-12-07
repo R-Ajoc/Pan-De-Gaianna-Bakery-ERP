@@ -5,7 +5,7 @@ export const navigation = [
   { id: 'approvals', label: 'Approvals', path: 'approvals', icon: 'approvals', group: 'Overview', badge: '3' },
   { id: 'users', label: 'User Accounts', path: 'users', icon: 'users', group: 'Administration' },
   { id: 'roles', label: 'Roles & Permissions', path: 'roles', icon: 'shield', group: 'Administration' },
-  { id: 'catalog', label: 'Product Catalog', path: 'catalog', icon: 'catalog', group: 'Administration' },
+  { id: 'catalog', label: 'Products', path: 'catalog', icon: 'catalog', group: 'Administration' },
   { id: 'suppliers', label: 'Suppliers', path: 'suppliers', icon: 'suppliers', group: 'Administration' },
   { id: 'configuration', label: 'Configuration', path: 'configuration', icon: 'settings', group: 'Administration' },
   { id: 'audit-logs', label: 'Audit Logs', path: 'audit-logs', icon: 'audit', group: 'Administration' },
