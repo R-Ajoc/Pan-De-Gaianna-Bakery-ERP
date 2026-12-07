@@ -19,8 +19,9 @@
   <div class="operations-workspace">
     <header id="operations-header" class="operations-header"></header>
     <main id="main-content" class="recipes-page" tabindex="-1">
-      <div class="page-heading"><h1>Recipe Management</h1></div>
-      <section class="recipe-panel" aria-label="Recipes">
+      <div id="recipe-list-heading" class="page-heading"><h1 id="recipe-list-title" tabindex="-1">Recipe Management</h1></div>
+      <p id="recipe-feedback" class="recipe-feedback" role="status" hidden></p>
+      <section id="recipe-list" class="recipe-panel" aria-label="Recipes">
         <div class="recipe-toolbar">
           <div class="recipe-search">
             <label for="recipe-search">Search recipes</label>
@@ -36,36 +37,63 @@
         <div id="recipe-table-region" class="recipe-table-scroll" role="region" aria-label="Recipe list" tabindex="0">
           <table class="recipe-table">
             <caption class="sr-only">Standard recipes and expected batch yields</caption>
-            <thead><tr><th scope="col">Recipe reference</th><th scope="col">Product name</th><th scope="col">Recipe name</th><th scope="col">Expected batch yield</th><th scope="col">Ingredients</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <thead>
+              <tr>
+                <th scope="col">Recipe / product</th>
+                <th scope="col">Category</th>
+                <th scope="col" class="numeric">Standard batch yield</th>
+                <th scope="col" class="numeric">Ingredients</th>
+                <th scope="col"><span class="sr-only">Navigation</span></th>
+              </tr>
+            </thead>
             <tbody id="recipe-rows"></tbody>
           </table>
         </div>
         <div id="recipe-empty" class="recipe-empty" hidden>
-          <h2 id="recipe-empty-title"></h2><p id="recipe-empty-description"></p>
+          <span id="recipe-empty-icon" class="recipe-empty-icon" aria-hidden="true"></span>
+          <h2 id="recipe-empty-title"></h2>
+          <p id="recipe-empty-description"></p>
           <button id="empty-clear-filters" class="recipe-button secondary-button" type="button" hidden>Clear filters</button>
         </div>
       </section>
-      <dialog id="recipe-dialog" class="recipe-dialog" aria-labelledby="recipe-detail-title">
-        <div class="recipe-dialog-heading"><h2 id="recipe-detail-title"></h2><button id="close-recipe" class="recipe-button secondary-button" type="button" autofocus>Close recipe</button></div>
-        <dl class="recipe-summary">
-          <div><dt>Recipe reference</dt><dd id="detail-reference"></dd></div>
-          <div><dt>Product name</dt><dd id="detail-product"></dd></div>
-          <div><dt>Bread category</dt><dd id="detail-category"></dd></div>
-          <div><dt>Expected batch yield</dt><dd id="detail-yield"></dd></div>
-        </dl>
-        <section aria-labelledby="ingredient-title">
-          <h3 id="ingredient-title">Ingredients</h3>
-          <p id="ingredient-note" class="ingredient-note">Quantities are for one standard batch.</p>
+      <section id="recipe-detail" class="recipe-panel" aria-labelledby="recipe-detail-title" hidden>
+        <header class="recipe-record-header">
+          <a id="back-to-recipes" class="recipe-button recipe-back" href="./recipes.html">Back to recipes</a>
+          <h1 id="recipe-detail-title" tabindex="-1"></h1>
+          <p class="recipe-record-identity"><span id="detail-reference"></span> · <span id="detail-product"></span></p>
+          <dl class="recipe-summary">
+            <div><dt>Category</dt><dd id="detail-category"></dd></div>
+            <div><dt>Standard batch yield</dt><dd id="detail-yield"></dd></div>
+          </dl>
+        </header>
+        <div class="recipe-tabs" role="tablist" aria-label="Recipe sections">
+          <button id="tab-ingredients" type="button" role="tab" aria-selected="true" aria-controls="panel-ingredients" data-recipe-tab="ingredients">Ingredients <span id="ingredient-count"></span></button>
+          <button id="tab-method" type="button" role="tab" aria-selected="false" aria-controls="panel-method" data-recipe-tab="method" tabindex="-1">Method</button>
+        </div>
+        <section id="panel-ingredients" class="recipe-tab-panel" role="tabpanel" aria-labelledby="tab-ingredients" tabindex="0">
+          <p id="ingredient-note" class="ingredient-note"></p>
           <div id="ingredient-table-region" class="recipe-table-scroll" role="region" aria-label="Recipe ingredients" tabindex="0">
-            <table class="recipe-table ingredient-table" aria-describedby="ingredient-note"><caption class="sr-only">Ingredient quantities for one standard batch</caption><thead><tr><th scope="col">Ingredient name</th><th scope="col">Quantity per batch</th><th scope="col">Unit of measurement</th></tr></thead><tbody id="ingredient-rows"></tbody></table>
+            <table class="recipe-table ingredient-table" aria-describedby="ingredient-note">
+              <caption class="sr-only">Ingredient quantities for one standard batch</caption>
+              <thead><tr><th scope="col">Ingredient</th><th scope="col" class="numeric">Quantity per batch</th></tr></thead>
+              <tbody id="ingredient-rows"></tbody>
+            </table>
           </div>
-          <p id="ingredient-empty" class="ingredient-empty" hidden>No ingredients recorded for this recipe.</p>
+          <div id="ingredient-empty" class="recipe-empty" hidden>
+            <span class="recipe-empty-icon" data-recipe-icon="bread" aria-hidden="true"></span>
+            <h2>No ingredients recorded</h2>
+            <p>Ingredients and quantities per standard batch will appear here when they are added to this recipe.</p>
+          </div>
         </section>
-        <section id="recipe-instructions" class="recipe-instructions" aria-labelledby="instruction-title" hidden>
-          <h3 id="instruction-title">Preparation &amp; baking notes</h3>
-          <dl id="instruction-list" class="instruction-list"></dl>
+        <section id="panel-method" class="recipe-tab-panel" role="tabpanel" aria-labelledby="tab-method" tabindex="0" hidden>
+          <div id="instruction-list" class="instruction-list"></div>
+          <div id="method-empty" class="recipe-empty" hidden>
+            <span class="recipe-empty-icon" data-recipe-icon="recipes" aria-hidden="true"></span>
+            <h2>No method recorded</h2>
+            <p>Mixing, proofing, baking and finishing instructions will appear here when they are added to this recipe.</p>
+          </div>
         </section>
-      </dialog>
+      </section>
     </main>
     <noscript><p class="noscript-notice">Enable JavaScript to load the Operations navigation, profile and page content.</p></noscript>
   </div>
