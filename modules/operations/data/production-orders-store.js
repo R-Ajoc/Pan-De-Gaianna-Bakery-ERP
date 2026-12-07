@@ -1,5 +1,8 @@
+// Includes Admin-released batches and mock Inventory receiver events.
+import { readReceiverState } from './mock-receiver-state.js';
 import { getPlanningSnapshot } from './planning-store.js';
 import { buildProductionOrders, startBlocker } from './production-orders-model.js';
+import { readResultRecords } from './production-results-state.js';
 
 export const orderStorageKey='pan-de-gaianna.operations.orders.v1';
 let changes;
@@ -12,7 +15,16 @@ function load() {
   } catch {orderStorageNotice='Saved order requests could not be read. Sample orders are shown.';}
   return changes||={};
 }
-export function getProductionOrders(){return buildProductionOrders(getPlanningSnapshot().plans,structuredClone(load()));}
+export function getProductionOrders(){
+  const results=readResultRecords();
+  const receiver=readReceiverState();
+  return buildProductionOrders(getPlanningSnapshot().plans,structuredClone(load()),receiver.releases,receiver).map(order=>{
+    const result=results[order.reference];
+    if(!result||order.status==='Cancelled')return order;
+    if(result.finalized)return {...order,status:'Completed',stage:'Batch finished'};
+    return {...order,stage:result.transfer?.receipt?'Awaiting finalization':result.transfer?.submittedAt?'Awaiting Inventory receipt':result.transfer?'Transfer prepared':result.accepted===0?'Awaiting finalization':'Output recorded'};
+  });
+}
 function commit(next) {
   try {if(!globalThis.localStorage)throw new Error('Unavailable');globalThis.localStorage.setItem(orderStorageKey,JSON.stringify({version:1,orders:next}));}
   catch {throw new Error('Browser storage is unavailable. Changes were not saved.');}

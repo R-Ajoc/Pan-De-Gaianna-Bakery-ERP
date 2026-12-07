@@ -5,6 +5,7 @@ import { sampleBatches, sampleShortages } from '../data/sample-production.js';
 import { formatPlanTime } from '../production-plans/plan-list.js';
 
 initializeLayout('dashboard', 'Production Dashboard');
+document.querySelector('[data-dashboard-alert]').innerHTML = icon('circle-alert');
 
 const dateFormat = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 function updateDate() {
@@ -64,5 +65,7 @@ for (const shortage of sampleShortages) {
 
 // Reflect planning changes made from another tab on the same local origin.
 window.addEventListener('storage', event => {
-  if (['pan-de-gaianna.operations.planning.v1', 'pan-de-gaianna.operations.orders.v1'].includes(event.key)) location.reload();
+  if (['pan-de-gaianna.operations.planning.v1', 'pan-de-gaianna.operations.orders.v1', 'pan-de-gaianna.operations.results.v1'].includes(event.key)) location.reload();
 });
+
+window.addEventListener('storage', event => { if (['pan-de-gaianna.operations.receiver.v1','pan-de-gaianna.operations.handoffs.v1'].includes(event.key)) location.reload(); });

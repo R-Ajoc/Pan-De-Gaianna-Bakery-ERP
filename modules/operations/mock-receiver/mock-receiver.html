@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mock receiving desk | Pan De Gaianna</title>
+  <link rel="icon" href="data:,">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles/operations.css">
+  <link rel="stylesheet" href="../production-results/production-results.css">
+  <style>
+    .operations-app .receiver-main { max-width:1400px; margin:auto; padding:32px; }
+    .receiver-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:24px; margin-bottom:24px; }
+    .receiver-main section { padding:24px; margin-top:24px; }
+    .receiver-main h2 { margin-bottom:20px; }
+    .receiver-actions { display:flex; gap:10px; flex-wrap:wrap; }
+    .receiver-main select { padding:12px; border:1px solid var(--border); border-radius:8px; background:white; font:inherit; }
+    .receiver-main label { margin-right:12px; }
+    .receiver-main details { margin-top:10px; }
+    .receiver-main summary { cursor:pointer; color:var(--cinnamon); }
+    .receiver-main pre { white-space:pre-wrap; font:12px/1.6 var(--body-font); max-width:500px; }
+    .receiver-main [hidden] { display:none; }
+    @media(max-width:700px) { .operations-app .receiver-main { padding:16px; } }
+  </style>
+  <script type="module" src="./mock-receiver.js"></script>
+</head>
+<body class="operations-app">
+  <main class="receiver-main results-page">
+    <header class="receiver-header"><div><h1>Mock receiving desk</h1><p class="result-hint">Local demonstration of departmental responses. Separate from the baker workspace; no real permissions or stock transactions.</p></div><a href="../dashboard/dashboard.html">Open baker workspace</a></header>
+    <label for="receiver-role">Receiving role</label><select id="receiver-role"><option>Admin</option><option>Purchasing</option><option>Inventory</option><option>Finance</option></select>
+    <p id="receiver-feedback" class="result-feedback" role="status" hidden></p>
+    <section id="admin-planning" class="results-panel"><h2>Plan review and release</h2><div class="result-scroll"><table class="result-table"><thead><tr><th>Plan / products</th><th>Schedule</th><th>Status</th><th>Materials</th><th>Actions</th></tr></thead><tbody id="receiver-plans"></tbody></table></div><h2>Sales requests awaiting planning</h2><div id="receiver-demands" class="receiver-actions"></div></section>
+    <section class="results-panel"><h2>Submitted records</h2><p id="receiver-empty" class="result-hint" hidden>No records awaiting this department.</p><div class="result-scroll"><table class="result-table"><thead><tr><th>Submission / source</th><th>Data</th><th>Status</th><th>Receiving action</th></tr></thead><tbody id="receiver-submissions"></tbody></table></div></section>
+    <section id="cancellation-returns" class="results-panel" hidden><h2>Approved cancellation returns</h2><div id="receiver-returns" class="receiver-actions"></div></section>
+  </main>
+</body>
+</html>

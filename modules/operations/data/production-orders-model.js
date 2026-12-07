@@ -1,20 +1,25 @@
+// Includes Admin-released batches and mock Inventory receiver events.
 import { sampleRecipes } from './sample-recipes.js';
 import { productionOrderSeeds } from './production-order-seed.js';
 
-export function buildProductionOrders(plans, changes={}) {
-  return productionOrderSeeds.map(seed=>{
+export function buildProductionOrders(plans, changes={}, released=[], receiver={issues:{}, decisions:{}}) {
+  return [...productionOrderSeeds, ...released].map(seed=>{
     const plan=plans.find(item=>item.reference===seed.planReference);
     const recipe=sampleRecipes.find(item=>item.reference===seed.recipeReference);
     if(!plan||plan.planningStatus!=='Confirmed'||!recipe||!plan.targets.some(target=>target.recipeReference===recipe.reference)) throw new Error(`Order ${seed.reference} requires a confirmed plan and valid recipe.`);
     const change=changes[seed.reference]||{};
-    const status=change.started?'In progress':seed.status;
-    return { ...seed, status, stage:change.started?'Mixing':seed.stage,
+    const issue=receiver.issues[seed.reference];
+    const decision=receiver.decisions[seed.reference];
+    const status=decision?.status==='Approved'?'Cancelled':change.started?'In progress':issue?'Ready':seed.status;
+    return { ...seed, status, stage:status==='Cancelled'?'Cancelled':change.started?'Mixing':issue?'Awaiting receipt acknowledgement':seed.stage,
+      issuanceReference:issue?.reference||seed.issuanceReference,
       date:plan.date,startTime:plan.startTime,planningStatus:plan.planningStatus,
       product:recipe.productName,recipeName:recipe.name,quantity:recipe.yieldQuantity,unit:recipe.yieldUnit,
       receiptAcknowledged:seed.receiptAcknowledged||!!change.receiptAcknowledged,
       materialRequest:seed.materialRequestReference?{reference:seed.materialRequestReference,status:'Issued',notes:''}:change.materialRequest,
-      cancellationRequest:change.cancellationRequest,
-      materials:recipe.ingredients.map(ingredient=>({name:ingredient.name,unit:ingredient.unit,required:ingredient.quantity,issued:seed.materialsIssued?ingredient.quantity:0})),
+      cancellationRequest:decision?.status==='Rejected'?undefined:change.cancellationRequest,
+      cancellationDecision:decision,
+      materials:recipe.ingredients.map(ingredient=>({name:ingredient.name,unit:ingredient.unit,required:ingredient.quantity,issued:(seed.materialsIssued||issue)?ingredient.quantity:0})),
       instructions:recipe.instructions,
     };
   });

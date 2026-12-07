@@ -1,3 +1,4 @@
+import { readReceiverState } from './mock-receiver-state.js';
 import { createPlanningSeed } from './planning-seed.js';
 import {
   derivePlanning,
@@ -42,11 +43,29 @@ function load() {
 }
 
 export function getPlanningSnapshot() {
-  return derivePlanning(structuredClone(load()));
+  const state = structuredClone(load());
+  const receiver = readReceiverState();
+  for (const plan of state.plans) {
+    const approval = receiver.approvals[plan.reference];
+    if (approval) plan.planningStatus = approval.status;
+    if (receiver.releases.some(order => order.planReference === plan.reference)) plan.executionLinked = true;
+  }
+  for (const delivery of Object.values(receiver.replenishments)) {
+    for (const line of delivery.lines) {
+      const material = state.rawMaterials.find(item => item.name === line.name && item.unit === line.unit);
+      if (material) material.quantity += line.shortage;
+    }
+  }
+  return derivePlanning(state);
 }
 
 function draftState() {
   const next = structuredClone(load());
+  const receiver = readReceiverState();
+  for (const plan of next.plans) {
+    if (receiver.approvals[plan.reference]) plan.planningStatus = receiver.approvals[plan.reference].status;
+    if (receiver.releases.some(order=>order.planReference===plan.reference)) plan.executionLinked = true;
+  }
   const snapshot = derivePlanning(next);
   for (const plan of next.plans) {
     const projected = snapshot.plans.find(item => item.reference === plan.reference);
