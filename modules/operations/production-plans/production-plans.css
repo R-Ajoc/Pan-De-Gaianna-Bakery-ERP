@@ -1,0 +1,780 @@
+.operations-app .plans-page h1 { font-size: var(--font-size-page-title); font-weight: 600; }
+.operations-app .plans-panel { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: 0 2px 3px #3d2b1f03; }
+.operations-app .plans-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; padding: 24px; }
+.operations-app .plan-field { flex: 0 1 180px; min-width: 0; }
+.operations-app .plan-field label { display: block; margin-bottom: 8px; font-weight: 500; }
+.operations-app .plan-field :is(input,select) { width: 100%; height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--white); color: var(--text); font-size: var(--font-size-body); }
+.operations-app .plan-field input::placeholder { color: var(--muted); opacity: 1; }
+.operations-app .plans-page :is(input,select,button,summary):focus-visible { outline: 3px solid var(--cinnamon); outline-offset: 3px; }
+.operations-app .plan-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 14px; border: 1px solid transparent; border-radius: var(--radius); font: 500 var(--font-size-body)/1.4 var(--body-font); cursor: pointer; white-space: nowrap; }
+.operations-app .plan-button.secondary { color: var(--espresso); background: var(--white); border-color: var(--border); }
+.operations-app .plan-button.secondary:hover { background: var(--cream); border-color: var(--wheat); }
+.operations-app .view-plan { background: transparent; color: var(--cinnamon); }
+.operations-app .view-plan:hover { background: var(--cream); text-decoration: underline; }
+.operations-app .plan-scroll { overflow-x: auto; max-width: 100%; }
+.operations-app .plan-table { width: 100%; border-collapse: collapse; text-align: left; font-size: var(--font-size-body); }
+.operations-app .plan-table th { background: #fbfaf8; border-block: 1px solid var(--border); padding: 15px 18px; font-size: var(--font-size-table-heading); font-weight: 600; white-space: nowrap; }
+.operations-app .plan-table td { padding: 20px 18px; border-bottom: 1px solid var(--border); }
+.operations-app .plan-table tbody tr:last-child td { border-bottom: 0; }
+.operations-app #plan-rows td:first-child { color: var(--cinnamon); font-weight: 500; white-space: nowrap; }
+.operations-app .availability-badge { display: inline-block; border-radius: 4px; padding: 4px 8px; font-size: var(--font-size-meta); white-space: nowrap; }
+.operations-app .availability-badge.available { color: var(--success); background: #edf7ee; }
+.operations-app .availability-badge.shortage { color: var(--warning); background: #fff5df; }
+.operations-app .availability-badge.unchecked { color: var(--muted); background: #f3f1ee; }
+.operations-app .plans-empty { padding: 64px 24px; text-align: center; }
+.operations-app .plans-empty h2 { font-size: var(--font-size-empty-title); }
+.operations-app .plans-empty p { color: var(--muted); margin: 10px 0 20px; }
+.operations-app .plan-dialog { width: min(960px, calc(100% - 40px)); max-height: calc(100dvh - 48px); overflow: auto; padding: 28px; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); background: var(--white); box-shadow: 0 18px 64px #3d2b1f30; }
+.operations-app .plan-dialog::backdrop { background: #29252480; }
+.operations-app:has(.plan-dialog[open]) { overflow: hidden; }
+.operations-app .plan-dialog-heading { position: sticky; top: -28px; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding-block: 12px; background: var(--white); border-bottom: 1px solid var(--border); }
+.operations-app .plan-dialog-heading h2 { padding-top: 6px; font-size: var(--font-size-record-title); }
+.operations-app .plan-dialog h3 { margin-bottom: 14px; font-size: var(--font-size-section-title); font-weight: 500; }
+.operations-app .plan-dialog .plan-table td { padding-block: 14px; }
+.operations-app .plans-page [hidden] { display: none; }
+@media(max-width:1000px) { .operations-app .plan-table :is(th,td) { padding-inline: 14px; } .operations-app .plans-toolbar { gap: 14px; } }
+@media(max-width:700px) { .operations-app .plans-toolbar { padding: 18px; } .operations-app .plan-field { flex: 1 1 160px; } .operations-app .plan-dialog { padding: 20px; } .operations-app .plan-dialog-heading { top: -20px; flex-wrap: wrap; gap: 10px; } }
+.operations-app #incoming-rows strong { display: block; font-weight: 500; white-space: nowrap; }
+.operations-app #incoming-rows small { display: block; font-size: var(--font-size-meta); color: var(--muted); margin-top: 4px; min-width: 130px; }
+.operations-app .sales-history summary { padding: 16px 24px; cursor: pointer; color: var(--cinnamon); border-top: 1px solid var(--border); font-weight: 500; }
+.operations-app .sales-history summary:focus-visible { outline: 3px solid var(--cinnamon); outline-offset: -4px; }
+.operations-app .planning-feedback { padding: 12px 16px; margin: 0 0 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--cream); color: var(--success); overflow-wrap: anywhere; }
+.operations-app .planning-feedback.is-error { color: var(--danger); }
+.operations-app .plan-button.primary { color: var(--white); background: var(--espresso); }
+.operations-app .plan-button.primary:hover { background: #513c2c; }
+.operations-app .plan-button:disabled { opacity: .55; cursor: not-allowed; }
+
+.operations-app .planning-explanation { padding: 12px 20px; color: var(--muted); font-size: var(--font-size-meta); }
+
+.operations-app .plan-product-line {
+  display: block;
+  min-width: 180px;
+  margin-block: 4px;
+}
+
+.operations-app .plan-secondary-text {
+  display: block;
+  color: var(--muted);
+  font-size: var(--font-size-meta);
+  margin-top: 6px;
+}
+
+.operations-app .plan-workspace {
+  overflow: visible;
+}
+
+.operations-app .plan-record-header {
+  padding: 16px 24px 18px;
+}
+
+.operations-app .record-back {
+  min-height: 32px;
+  padding: 4px 0;
+  margin-bottom: 8px;
+}
+
+.operations-app .plan-record-titlebar,
+.operations-app .plan-record-identity,
+.operations-app .plan-record-actions,
+.operations-app .plan-panel-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.operations-app .plan-record-titlebar,
+.operations-app .plan-panel-toolbar {
+  justify-content: space-between;
+}
+
+.operations-app .plan-record-header h1 {
+  font-size: var(--font-size-record-title);
+}
+
+.operations-app .plan-record-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 28px;
+  margin-top: 16px;
+}
+
+.operations-app .plan-record-context .plan-field {
+  flex: 0 1 165px;
+}
+
+.operations-app .plan-record-context label {
+  color: var(--muted);
+  font-size: var(--font-size-meta);
+  margin-bottom: 4px;
+}
+
+.operations-app .plan-record-context [data-display-field] {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.operations-app .record-lock-note {
+  color: var(--muted);
+  font-size: var(--font-size-meta);
+  padding-bottom: 12px;
+}
+
+.operations-app .plan-message-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 16px;
+  margin: 0 24px 16px;
+  background: #fff5df;
+  border-left: 3px solid var(--wheat);
+  color: var(--warning);
+  border-radius: 4px;
+}
+
+.operations-app .plan-message-strip .view-plan {
+  color: var(--warning);
+}
+
+.operations-app .record-feedback {
+  margin: 0 24px 16px;
+}
+
+.operations-app .plan-section-tabs {
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  overflow-x: auto;
+  padding-inline: 24px;
+  background: var(--white);
+  border-block: 1px solid var(--border);
+}
+
+.operations-app .plan-section-tabs [role="tab"] {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 12px 16px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  font-size: var(--font-size-body);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.operations-app .plan-section-tabs [role="tab"][aria-selected="true"] {
+  color: var(--espresso);
+  border-bottom-color: var(--cinnamon);
+}
+
+.operations-app .plan-section-tabs [role="tab"]:hover {
+  background: var(--cream);
+}
+
+.operations-app .plan-section-tabs [role="tab"]:focus-visible {
+  outline-offset: -4px;
+}
+
+.operations-app .plan-section-tabs span:not(:empty) {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--cream);
+  color: var(--espresso);
+  font-size: var(--font-size-meta);
+}
+
+.operations-app .plan-tab-panel {
+  padding: 24px;
+}
+
+.operations-app .plan-tab-panel .plan-scroll {
+  max-height: 520px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.operations-app .plan-tab-panel .plan-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.operations-app .plan-tab-panel .plan-table td {
+  padding-block: 14px;
+}
+
+.operations-app .plan-table .numeric,
+.operations-app #target-rows td:nth-child(n + 2),
+.operations-app #material-rows td:nth-child(n + 2):nth-child(-n + 4),
+.operations-app #demand-rows td:nth-child(n + 3):nth-child(-n + 5),
+.operations-app #shortage-rows td:nth-child(n + 2) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.operations-app .target-quantity-input {
+  width: 128px;
+  height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--font-size-body);
+  text-align: right;
+  color: var(--text);
+  background: var(--white);
+}
+
+.operations-app .target-table strong {
+  font-weight: 500;
+}
+
+.operations-app .record-note {
+  color: var(--muted);
+  font-size: var(--font-size-meta);
+  margin-block: 12px;
+}
+
+.operations-app .record-note:last-child {
+  margin-bottom: 0;
+}
+
+.operations-app .material-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.operations-app .material-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--cinnamon);
+}
+
+.operations-app .plan-related-record {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.operations-app .plan-related-record > span {
+  color: var(--muted);
+  font-size: var(--font-size-meta);
+}
+
+.operations-app .plan-related-record .plan-button {
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+}
+
+.operations-app .request-dialog {
+  width: min(760px, calc(100% - 40px));
+}
+
+.operations-app .request-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin-block: 20px;
+}
+
+.operations-app .request-summary dt {
+  color: var(--muted);
+  font-size: var(--font-size-meta);
+  margin-bottom: 4px;
+}
+
+.operations-app .request-summary dd {
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .operations-app .plan-record-header,
+  .operations-app .plan-tab-panel {
+    padding: 16px;
+  }
+
+  .operations-app .plan-record-header h1 {
+    font-size: var(--font-size-record-title-mobile);
+  }
+
+  .operations-app .plan-record-titlebar {
+    align-items: flex-start;
+  }
+
+  .operations-app .plan-record-context .plan-field {
+    flex: 1 1 130px;
+  }
+
+  .operations-app .plan-message-strip,
+  .operations-app .record-feedback {
+    margin-inline: 16px;
+  }
+
+  .operations-app .plan-message-strip {
+    flex-wrap: wrap;
+    gap: 0;
+    padding-block: 8px;
+  }
+
+  .operations-app .plan-section-tabs {
+    padding-inline: 4px;
+  }
+
+  .operations-app .request-summary {
+    grid-template-columns: 1fr;
+  }
+}
+.operations-app .target-table th.numeric {
+  width: 180px;
+}
+
+.operations-app .is-editing .record-feedback:not(.is-error) {
+  color: var(--muted);
+}
+.operations-app .planning-list-heading {
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.operations-app .sales-demand-entry {
+  gap: 10px;
+}
+
+.operations-app .sales-demand-entry span {
+  color: var(--muted);
+  font-size: var(--font-size-meta);
+}
+
+.operations-app .plan-list-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px 8px;
+}
+
+.operations-app .plan-list-views {
+  display: flex;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.operations-app .plan-list-views button {
+  min-height: 44px;
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: var(--white);
+  padding: 10px 14px;
+  color: var(--muted);
+  font-size: var(--font-size-body);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.operations-app .plan-list-views button:last-child {
+  border-right: 0;
+}
+
+.operations-app .plan-list-views button[aria-pressed="true"] {
+  background: var(--cream);
+  color: var(--espresso);
+  box-shadow: inset 0 -3px var(--cinnamon);
+}
+
+.operations-app .plan-list-views button:focus-visible {
+  outline-offset: -4px;
+}
+
+.operations-app .plan-list-search {
+  flex: 1 1 240px;
+  max-width: 360px;
+  margin-left: auto;
+}
+
+.operations-app #plan-filters {
+  padding: 16px 20px;
+  background: #fbfaf8;
+  border-block: 1px solid var(--border);
+}
+
+.operations-app .plan-list-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 4px 20px 12px;
+  color: var(--muted);
+  font-size: var(--font-size-meta);
+  min-height: 40px;
+}
+
+.operations-app .plan-list-context #plan-count {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.operations-app .plan-list-context .plan-button {
+  min-height: 32px;
+  padding: 4px 0;
+  font-size: var(--font-size-meta);
+  margin-left: auto;
+}
+
+.operations-app .plan-list-table {
+  min-width: 820px;
+}
+
+.operations-app .plan-list-table :is(th, td) {
+  padding: 10px 16px;
+}
+
+.operations-app .plan-list-table th:first-child {
+  width: 125px;
+}
+
+.operations-app .plan-list-table th:nth-child(2) {
+  width: 150px;
+}
+
+.operations-app .plan-list-table th:nth-child(4) {
+  width: 300px;
+}
+
+.operations-app .plan-list-table th:nth-child(5) {
+  width: 180px;
+}
+
+.operations-app .plan-list-table :is(th, td):last-child {
+  width: 44px;
+  padding-inline: 12px;
+}
+
+.operations-app .plan-navigable-row {
+  cursor: pointer;
+}
+
+.operations-app .plan-navigable-row:focus-within {
+  background: var(--cream);
+}
+
+.operations-app .plan-row-chevron {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+}
+
+.operations-app .plan-row-chevron .icon {
+  width: 16px;
+  height: 16px;
+}
+
+@media (hover: hover) {
+  .operations-app .plan-navigable-row:hover {
+    background: var(--cream);
+  }
+
+  .operations-app .plan-navigable-row:hover .plan-reference {
+    text-decoration: underline;
+  }
+
+  .operations-app .plan-navigable-row:hover .plan-row-chevron {
+    color: var(--cinnamon);
+  }
+}
+
+.operations-app .plan-reference {
+  min-height: 44px;
+  padding: 4px 0;
+}
+
+.operations-app .plan-list-table .plan-secondary-text {
+  margin-top: 3px;
+}
+
+.operations-app .plan-list-table .plan-product-line {
+  margin-block: 2px;
+}
+
+@media (max-width: 700px) {
+  .operations-app .plan-list-toolbar {
+    padding: 12px 16px 8px;
+  }
+
+  .operations-app .plan-list-views {
+    max-width: 100%;
+  }
+
+  .operations-app .plan-list-views button {
+    padding-inline: 10px;
+    font-size: var(--font-size-meta);
+  }
+
+  .operations-app .plan-list-search {
+    margin-left: 0;
+    max-width: none;
+    flex-basis: 180px;
+  }
+
+  .operations-app .plan-list-context {
+    padding-inline: 16px;
+  }
+}
+.operations-app .planning-list-heading .sales-demand-entry {
+  flex-shrink: 0;
+}
+
+@media (max-width: 700px) {
+  .operations-app .planning-list-heading {
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
+.operations-app .demand-list-toolbar {
+  align-items: center;
+}
+
+.operations-app .demand-required-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 230px;
+}
+
+.operations-app .demand-required-filter label {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-size-meta);
+  white-space: nowrap;
+}
+
+.operations-app .demand-required-filter input {
+  min-width: 0;
+}
+
+.operations-app .demand-list-table {
+  min-width: 1020px;
+}
+
+.operations-app .demand-list-table > thead > tr > th,
+.operations-app .demand-list-table > tbody > tr > td {
+  padding: 12px 16px;
+}
+
+.operations-app .demand-list-table > thead > tr > th:first-child {
+  width: 190px;
+}
+
+.operations-app .demand-list-table > thead > tr > th:nth-child(3) {
+  width: 130px;
+}
+
+.operations-app .demand-list-table > thead > tr > th:nth-child(4) {
+  width: 125px;
+}
+
+.operations-app .demand-list-table > thead > tr > th:last-child {
+  width: 195px;
+}
+
+.operations-app .demand-reference {
+  padding: 4px 0;
+  min-height: 36px;
+}
+
+.operations-app .demand-reference[aria-expanded="true"] {
+  text-decoration: underline;
+  font-weight: 600;
+}
+
+.operations-app #incoming-rows .plan-secondary-text {
+  margin-top: 2px;
+  min-width: 0;
+}
+
+.operations-app .demand-list-table > tbody > tr > td:nth-child(4) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.operations-app .demand-row-actions {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.operations-app .demand-detail-row {
+  background: var(--cream);
+}
+
+.operations-app .demand-quantity-breakdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin: 4px 0 16px;
+}
+
+.operations-app .demand-quantity-breakdown dt {
+  color: var(--muted);
+  font-size: var(--font-size-meta);
+  margin-bottom: 4px;
+}
+
+.operations-app .demand-quantity-breakdown dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.operations-app .demand-allocation-table {
+  background: var(--white);
+}
+
+.operations-app .demand-allocation-table td:nth-child(2),
+.operations-app .demand-allocation-table td:nth-child(3),
+.operations-app #allocation-plan-rows td:nth-child(3),
+.operations-app #history-rows td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.operations-app .demand-history {
+  margin-top: 20px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.operations-app .demand-history summary {
+  border-top: 0;
+  padding: 14px 20px;
+}
+
+.operations-app .allocation-dialog {
+  width: min(860px, calc(100% - 40px));
+}
+
+.operations-app .allocation-dialog .plan-table {
+  min-width: 640px;
+}
+
+@media (max-width: 700px) {
+  .operations-app .demand-required-filter {
+    flex: 1 1 220px;
+  }
+
+  .operations-app .demand-quantity-breakdown {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.operations-app .planning-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.operations-app .planning-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  margin-bottom: 18px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--cinnamon);
+}
+
+.operations-app .planning-empty-icon .icon {
+  width: 32px;
+  height: 32px;
+}
+
+.operations-app .planning-empty :is(h2, h3) {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--font-size-empty-title);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.operations-app .planning-empty p {
+  max-width: 42ch;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: var(--font-size-body);
+  line-height: 1.6;
+}
+
+.operations-app .planning-empty > .plan-button {
+  margin-top: 20px;
+}
+
+.operations-app .planning-empty-compact {
+  min-height: 240px;
+  padding: 32px 20px;
+}
+
+.operations-app .planning-empty-compact .planning-empty-icon {
+  width: 56px;
+  height: 56px;
+}
+
+.operations-app .planning-empty-compact :is(h2, h3) {
+  font-size: var(--font-size-section-title);
+}
+
+.operations-app .record-back {
+  gap: 8px;
+}
+
+.operations-app .back-button-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.operations-app .back-button-icon .icon {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 700px) {
+  .operations-app .planning-empty {
+    min-height: 280px;
+    padding: 32px 16px;
+  }
+
+  .operations-app .planning-empty-icon {
+    width: 56px;
+    height: 56px;
+  }
+
+  .operations-app .planning-empty-compact {
+    min-height: 220px;
+  }
+}

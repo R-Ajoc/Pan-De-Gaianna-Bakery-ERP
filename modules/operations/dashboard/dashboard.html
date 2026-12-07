@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Daily production workspace for Pan De Gaianna Operations.">
+  <title>Production Dashboard | Pan De Gaianna ERP</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=Poppins:wght@500;600;650;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles/operations.css">
+  <link rel="stylesheet" href="./dashboard.css">
+  <script type="module" src="./dashboard.js"></script>
+</head>
+<body class="operations-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <aside id="operations-sidebar" class="operations-sidebar" aria-label="Operations workspace"></aside>
+  <div class="operations-workspace">
+    <header id="operations-header" class="operations-header"></header>
+    <main id="main-content" tabindex="-1"><div class="page-heading"><div><h1>Production Dashboard</h1><p class="page-description">Welcome back, <span id="welcome-name">Alex</span>.</p></div><div class="date-block"><time id="current-date"></time></div></div>
+<section aria-labelledby="overview-title"><div class="section-heading"><h2 id="overview-title">Production overview</h2></div><div id="production-overview" class="stat-grid"></div></section>
+<div class="dashboard-grid"><section class="queue-panel" aria-labelledby="queue-title"><div class="panel-heading"><div><h2 id="queue-title">Today's production queue <span id="queue-count" class="count-pill"></span></h2></div><a class="text-link" href="../production-orders/production-orders.html">View orders <span aria-hidden="true">↗</span></a></div><div class="table-scroll" role="region" aria-label="Production queue" tabindex="0"><table><caption class="sr-only">Today's production queue</caption><thead><tr><th scope="col">Batch reference</th><th scope="col">Product</th><th scope="col">Planned quantity</th><th scope="col">Schedule</th><th scope="col">Status</th></tr></thead><tbody id="production-queue"></tbody></table></div><div class="queue-footer"><span>Quantities in pieces</span><span><strong id="planned-total"></strong> total planned pieces</span></div></section>
+<aside class="daily-aside" aria-label="Production notes"><section class="shortage-panel" aria-labelledby="shortage-title"><div class="alert-heading"><span class="alert-symbol" data-dashboard-alert aria-hidden="true"></span><span>Needs attention</span></div><h2 id="shortage-title">Material shortages</h2><p id="shortage-message"></p><div id="shortage-details"></div><a class="shortage-link" href="../production-orders/production-orders.html">Review production orders <span aria-hidden="true">→</span></a></section></aside></div>
+</main>
+    <noscript><p class="noscript-notice">Enable JavaScript to load the Operations navigation, profile and page content.</p></noscript>
+  </div>
+</body>
+</html>

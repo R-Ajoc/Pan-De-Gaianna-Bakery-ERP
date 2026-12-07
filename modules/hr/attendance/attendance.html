@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance &amp; Shifts | Pan De Gaianna Bakery ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../hr.css">
+</head>
+<body class="hr-app" data-page="attendance">
+  <aside class="hr-sidebar" aria-label="HR workspace">
+    <div class="brand">
+      <span class="brand-mark">🥐</span>
+      <span>Pan De Gaianna</span>
+    </div>
+    <div class="workspace-name">Human Resources</div>
+    <nav aria-label="HR navigation">
+      <div class="nav-group">
+        <div class="nav-group-title">Overview</div>
+        <a class="nav-link" href="../index.html">HR Overview</a>
+        <a class="nav-link" href="../employees/employees.html">Employee Directory</a>
+        <a class="nav-link is-active" href="attendance.html">Attendance &amp; Shifts</a>
+        <a class="nav-link" href="../leave/leave.html">Leave Requests</a>
+        <a class="nav-link" href="../payroll/payroll.html">Payroll Calculator</a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">ERP Modules</div>
+        <a class="nav-link" href="../../../index.html">Main Dashboard</a>
+      </div>
+    </nav>
+  </aside>
+
+  <div class="hr-workspace">
+    <header class="hr-header">
+      <div class="breadcrumb">
+        <span>Human Resources</span>
+        <span>&rsaquo;</span>
+        <span class="breadcrumb-current">Attendance &amp; Shifts</span>
+      </div>
+      <div class="profile">
+        <span class="avatar">HR</span>
+        <div>
+          <strong>HR Officer</strong>
+          <small>Bakery Operations</small>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <div class="page-heading">
+        <div>
+          <h1>Daily Attendance &amp; Shifts</h1>
+          <p class="page-description">Monitor morning and afternoon bakery shift logs and time-in/time-out records.</p>
+        </div>
+      </div>
+
+      <section class="surface" aria-labelledby="attendance-title">
+        <div class="panel-heading">
+          <h2 id="attendance-title">Shift Log</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Shift</th>
+                <th>Time In</th>
+                <th>Time Out</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="attendance-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
+  </div>
+
+  <script src="../hr.js"></script>
+</body>
+</html>

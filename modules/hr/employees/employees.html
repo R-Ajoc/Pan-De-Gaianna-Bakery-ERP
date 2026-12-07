@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employee Directory | Pan De Gaianna Bakery ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../hr.css">
+</head>
+<body class="hr-app" data-page="employees">
+  <aside class="hr-sidebar" aria-label="HR workspace">
+    <div class="brand">
+      <span class="brand-mark">🥐</span>
+      <span>Pan De Gaianna</span>
+    </div>
+    <div class="workspace-name">Human Resources</div>
+    <nav aria-label="HR navigation">
+      <div class="nav-group">
+        <div class="nav-group-title">Overview</div>
+        <a class="nav-link" href="../index.html">HR Overview</a>
+        <a class="nav-link is-active" href="employees.html">Employee Directory</a>
+        <a class="nav-link" href="../attendance/attendance.html">Attendance &amp; Shifts</a>
+        <a class="nav-link" href="../leave/leave.html">Leave Requests</a>
+        <a class="nav-link" href="../payroll/payroll.html">Payroll Calculator</a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">ERP Modules</div>
+        <a class="nav-link" href="../../../index.html">Main Dashboard</a>
+      </div>
+    </nav>
+  </aside>
+
+  <div class="hr-workspace">
+    <header class="hr-header">
+      <div class="breadcrumb">
+        <span>Human Resources</span>
+        <span>&rsaquo;</span>
+        <span class="breadcrumb-current">Employee Directory</span>
+      </div>
+      <div class="profile">
+        <span class="avatar">HR</span>
+        <div>
+          <strong>HR Officer</strong>
+          <small>Bakery Operations</small>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <div class="page-heading">
+        <div>
+          <h1>Employee Directory</h1>
+          <p class="page-description">View and register bakery staff, roles, shifts, and employment statuses.</p>
+        </div>
+        <div class="header-actions">
+          <button id="open-employee-modal-btn" class="button button-primary" type="button">+ Add Employee</button>
+        </div>
+      </div>
+
+      <section class="surface" aria-labelledby="employees-title">
+        <div class="panel-heading">
+          <h2 id="employees-title">Staff List</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Employee ID</th>
+                <th>Full Name</th>
+                <th>Position</th>
+                <th>Shift Schedule</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="employee-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Modal Card -->
+    <dialog id="employee-modal" aria-labelledby="modal-title">
+      <div class="dialog-header">
+        <div>
+          <h2 id="modal-title">Add New Employee</h2>
+          <p>Register a bakery staff member and assign their shift schedule.</p>
+        </div>
+        <button type="button" class="dialog-close" id="close-employee-modal-btn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="employee-form">
+        <div class="dialog-body">
+          <div class="field-grid">
+            <div class="field">
+              <label for="emp_id">Employee ID</label>
+              <input type="text" id="emp_id" placeholder="EMP-004" required>
+            </div>
+            <div class="field">
+              <label for="full_name">Full Name</label>
+              <input type="text" id="full_name" placeholder="Juan Dela Cruz" required>
+            </div>
+            <div class="field">
+              <label for="role">Position</label>
+              <select id="role">
+                <option value="Head Baker">Head Baker</option>
+                <option value="Assistant Baker">Assistant Baker</option>
+                <option value="Pastry Chef">Pastry Chef</option>
+                <option value="Cashier">Cashier</option>
+                <option value="Store Crew">Store Crew</option>
+                <option value="Delivery Rider">Delivery Rider</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="status">Status</label>
+              <select id="status">
+                <option value="Active">Active</option>
+                <option value="On Leave">On Leave</option>
+              </select>
+            </div>
+            <div class="field field-span">
+              <label for="shift">Shift Schedule</label>
+              <select id="shift">
+                <option value="Morning (4:00 AM - 12:00 PM)">Morning (4:00 AM - 12:00 PM)</option>
+                <option value="Afternoon (12:00 PM - 8:00 PM)">Afternoon (12:00 PM - 8:00 PM)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" class="button" id="cancel-employee-modal-btn">Cancel</button>
+          <button type="submit" class="button button-primary">Save Employee</button>
+        </div>
+      </form>
+    </dialog>
+
+    <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
+  </div>
+
+  <script src="../hr.js"></script>
+</body>
+</html>

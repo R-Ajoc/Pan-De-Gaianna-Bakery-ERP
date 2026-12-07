@@ -1,240 +1,106 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HR | Pan De Gaianna Bakery ERP</title>
+  <title>HR Overview | Pan De Gaianna Bakery ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="hr.css">
 </head>
-<body>
-
-  <!-- Espresso Left Sidebar -->
-  <aside class="sidebar">
-    <div class="brand">🥐 Bakery ERP</div>
-    <ul class="nav-links">
-      <li><a href="../../index.html">Dashboard</a></li>
-      <li><a href="../purchasing/index.html">Purchasing</a></li>
-      <li><a href="../inventory/index.html">Inventory</a></li>
-      <li><a href="../operations/index.html">Operations</a></li>
-      <li><a href="../sales/index.html">Sales</a></li>
-      <li><a href="../finance/index.html">Finance</a></li>
-      <li><a href="index.html" class="active">HR</a></li>
-    </ul>
+<body class="hr-app" data-page="overview">
+  <aside class="hr-sidebar" aria-label="HR workspace">
+    <div class="brand">
+      <span class="brand-mark">🥐</span>
+      <span>Pan De Gaianna</span>
+    </div>
+    <div class="workspace-name">Human Resources</div>
+    <nav aria-label="HR navigation">
+      <div class="nav-group">
+        <div class="nav-group-title">Overview</div>
+        <a class="nav-link is-active" href="index.html">HR Overview</a>
+        <a class="nav-link" href="employees/employees.html">Employee Directory</a>
+        <a class="nav-link" href="attendance/attendance.html">Attendance &amp; Shifts</a>
+        <a class="nav-link" href="leave/leave.html">Leave Requests</a>
+        <a class="nav-link" href="payroll/payroll.html">Payroll Calculator</a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">ERP Modules</div>
+        <a class="nav-link" href="../../index.html">Main Dashboard</a>
+      </div>
+    </nav>
   </aside>
 
-  <!-- Cream Main Canvas -->
-  <main class="main-content">
-    <div class="page-header">
-      <h1>HR</h1>
-      <p>Human Resources &amp; Staff Overview</p>
-    </div>
+  <div class="hr-workspace">
+    <header class="hr-header">
+      <div class="breadcrumb">
+        <span>Human Resources</span>
+        <span>&rsaquo;</span>
+        <span class="breadcrumb-current">HR Overview</span>
+      </div>
+      <div class="profile">
+        <span class="avatar">HR</span>
+        <div>
+          <strong>HR Officer</strong>
+          <small>Bakery Operations</small>
+        </div>
+      </div>
+    </header>
 
-    <div class="hr-tabs">
-      <a href="#employees">Employee Directory</a>
-      <a href="#attendance">Attendance &amp; Shifts</a>
-      <a href="#leave">Leave Requests</a>
-      <a href="#payroll">Payroll Calculator</a>
-    </div>
-
-    <!-- Summary Cards -->
-    <section class="stats-grid">
-      <div class="stat-card">
-        <div class="label">Total employees</div>
-        <div class="value" id="total-employees">3</div>
-      </div>
-      <div class="stat-card">
-        <div class="label">On duty today</div>
-        <div class="value" id="on-duty-count">2</div>
-      </div>
-      <div class="stat-card">
-        <div class="label">On leave</div>
-        <div class="value" id="on-leave-count">1</div>
-      </div>
-      <div class="stat-card">
-        <div class="label">Pending requests</div>
-        <div class="value" id="pending-leave-count">1</div>
-      </div>
-    </section>
-
-    <!-- Employee Directory Card -->
-    <section class="card" id="employees">
-      <div class="card-header">
-        <h2>Employee directory</h2>
-        <button type="button" class="btn-primary" id="toggle-form-btn">+ New Employee</button>
+    <main id="main-content">
+      <div class="page-heading">
+        <div>
+          <h1>HR Overview</h1>
+          <p class="page-description">Summary of bakery staff headcount, daily shifts, leave requests, and payroll tools.</p>
+        </div>
+        <div class="header-actions">
+          <a class="button button-primary" href="employees/employees.html">+ Add Employee</a>
+        </div>
       </div>
 
-      <div class="highlight-banner">
-        Morning Shift Active: Head Baker &amp; Assistant Baker (4:00 AM &ndash; 12:00 PM)
-      </div>
+      <section aria-label="HR summary">
+        <div class="summary-grid">
+          <article class="summary-card tone-success">
+            <span class="summary-card-label">Total Employees</span>
+            <strong class="summary-card-value" id="total-employees">0</strong>
+            <span class="summary-card-detail">Registered bakery staff</span>
+          </article>
+          <article class="summary-card">
+            <span class="summary-card-label">On Duty Today</span>
+            <strong class="summary-card-value" id="on-duty-count">0</strong>
+            <span class="summary-card-detail">Morning &amp; afternoon shifts</span>
+          </article>
+          <article class="summary-card tone-warning">
+            <span class="summary-card-label">On Leave</span>
+            <strong class="summary-card-value" id="on-leave-count">0</strong>
+            <span class="summary-card-detail">Approved absence</span>
+          </article>
+          <article class="summary-card tone-danger">
+            <span class="summary-card-label">Pending Leave</span>
+            <strong class="summary-card-value" id="pending-leave-count">0</strong>
+            <span class="summary-card-detail">Awaiting review</span>
+          </article>
+        </div>
+      </section>
 
-      <form id="employee-form" style="display: none; margin-bottom: 20px;">
-        <div class="form-grid">
-          <div class="form-group">
-            <label for="emp_id">Employee ID</label>
-            <input type="text" id="emp_id" placeholder="EMP-004" required>
-          </div>
-          <div class="form-group">
-            <label for="full_name">Full Name</label>
-            <input type="text" id="full_name" placeholder="Juan Dela Cruz" required>
-          </div>
-          <div class="form-group">
-            <label for="role">Position</label>
-            <select id="role">
-              <option value="Head Baker">Head Baker</option>
-              <option value="Assistant Baker">Assistant Baker</option>
-              <option value="Pastry Chef">Pastry Chef</option>
-              <option value="Cashier">Cashier</option>
-              <option value="Store Crew">Store Crew</option>
-              <option value="Delivery Rider">Delivery Rider</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="shift">Shift Schedule</label>
-            <select id="shift">
-              <option value="Morning (4:00 AM - 12:00 PM)">Morning (4:00 AM - 12:00 PM)</option>
-              <option value="Afternoon (12:00 PM - 8:00 PM)">Afternoon (12:00 PM - 8:00 PM)</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="status">Status</label>
-            <select id="status">
-              <option value="Active">Active</option>
-              <option value="On Leave">On Leave</option>
-            </select>
+      <section class="surface" aria-labelledby="quick-links-title">
+        <div class="panel-heading">
+          <h2 id="quick-links-title">HR Sub-Modules</h2>
+        </div>
+        <div class="panel-body">
+          <div class="header-actions">
+            <a class="button" href="employees/employees.html">Open Employee Directory</a>
+            <a class="button" href="attendance/attendance.html">View Attendance &amp; Shifts</a>
+            <a class="button" href="leave/leave.html">Review Leave Requests</a>
+            <a class="button" href="payroll/payroll.html">Open Payroll Calculator</a>
           </div>
         </div>
-        <button type="submit" class="btn-primary">Save Employee</button>
-      </form>
+      </section>
+    </main>
 
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Full Name</th>
-            <th>Position</th>
-            <th>Shift Schedule</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody id="employee-table-body">
-          <tr>
-            <td>EMP-001</td>
-            <td>Maria Santos</td>
-            <td>Head Baker</td>
-            <td>Morning (4:00 AM - 12:00 PM)</td>
-            <td><span class="badge badge-active">Active</span></td>
-          </tr>
-          <tr>
-            <td>EMP-002</td>
-            <td>Carlo Reyes</td>
-            <td>Cashier</td>
-            <td>Afternoon (12:00 PM - 8:00 PM)</td>
-            <td><span class="badge badge-active">Active</span></td>
-          </tr>
-          <tr>
-            <td>EMP-003</td>
-            <td>Ana Lim</td>
-            <td>Assistant Baker</td>
-            <td>Morning (4:00 AM - 12:00 PM)</td>
-            <td><span class="badge badge-leave">On Leave</span></td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-
-    <!-- Attendance & Shifts -->
-    <section class="card" id="attendance">
-      <div class="card-header">
-        <h2>Daily attendance &amp; shifts</h2>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Employee</th>
-            <th>Shift</th>
-            <th>Time In</th>
-            <th>Time Out</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Maria Santos</td>
-            <td>Morning</td>
-            <td>03:55 AM</td>
-            <td>12:05 PM</td>
-            <td>Completed</td>
-          </tr>
-          <tr>
-            <td>Carlo Reyes</td>
-            <td>Afternoon</td>
-            <td>12:02 PM</td>
-            <td>--:--</td>
-            <td>On Duty</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-
-    <!-- Leave Requests -->
-    <section class="card" id="leave">
-      <div class="card-header">
-        <h2>Leave requests</h2>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Employee</th>
-            <th>Type</th>
-            <th>Dates</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Carlo Reyes</td>
-            <td>Vacation Leave</td>
-            <td>Dec 24 - Dec 26, 2026</td>
-            <td class="leave-status">Pending</td>
-            <td>
-              <button type="button" class="btn-sm btn-approve" onclick="updateLeaveStatus(this, 'Approved')">Approve</button>
-              <button type="button" class="btn-sm btn-reject" onclick="updateLeaveStatus(this, 'Rejected')">Reject</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-
-    <!-- Quick Payroll Calculator -->
-    <section class="card" id="payroll">
-      <div class="card-header">
-        <h2>Quick payroll calculator</h2>
-      </div>
-      <form id="payroll-form">
-        <div class="form-grid">
-          <div class="form-group">
-            <label for="days_worked">Days Worked</label>
-            <input type="number" id="days_worked" min="0" value="15" required>
-          </div>
-          <div class="form-group">
-            <label for="daily_rate">Daily Rate (PHP)</label>
-            <input type="number" id="daily_rate" min="0" step="0.01" value="550" required>
-          </div>
-          <div class="form-group">
-            <label for="overtime_pay">Overtime Pay (PHP)</label>
-            <input type="number" id="overtime_pay" min="0" step="0.01" value="0">
-          </div>
-          <div class="form-group">
-            <label for="deductions">Deductions (PHP)</label>
-            <input type="number" id="deductions" min="0" step="0.01" value="0">
-          </div>
-        </div>
-        <button type="submit" class="btn-primary">Compute Net Pay</button>
-      </form>
-      <p id="payroll-result" style="margin-top: 14px; font-size: 1rem;"><strong>Net Pay:</strong> ₱8,250.00</p>
-    </section>
-  </main>
+    <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
+  </div>
 
   <script src="hr.js"></script>
 </body>

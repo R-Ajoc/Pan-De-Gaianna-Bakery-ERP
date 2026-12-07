@@ -1,0 +1,61 @@
+import { filterProductionOrders, startBlocker } from '../data/production-orders-model.js';
+
+export function allMaterialsIssued(order) {
+  return (
+    order.materials.length > 0
+    && order.materials.every(material => material.issued >= material.required)
+  );
+}
+
+export function materialReceiptStatus(order) {
+  if (!allMaterialsIssued(order)) {
+    return order.materials.some(material => material.issued > 0)
+      ? 'Partially issued'
+      : 'Awaiting issuance';
+  }
+  return order.receiptAcknowledged ? 'Acknowledged' : 'Awaiting acknowledgement';
+}
+
+export function orderNextAction(order) {
+  if (['Completed', 'Cancelled'].includes(order.status)) {
+    return { type: 'none', label: '', reason: 'This order is closed.' };
+  }
+  if (order.status === 'In progress') {
+    return { type: 'method', label: 'View method', reason: `Current stage: ${order.stage}.` };
+  }
+  if (order.cancellationRequest) {
+    return { type: 'none', label: '', reason: 'Cancellation requested. Admin review is pending. The order has not been cancelled.' };
+  }
+  if (!allMaterialsIssued(order)) {
+    return { type: 'materials', label: 'Review materials', reason: 'Inventory must issue all required materials before production can start.' };
+  }
+  if (!order.receiptAcknowledged) {
+    return { type: 'acknowledge', label: 'Acknowledge receipt', reason: 'All required materials are issued. Acknowledge receipt before starting production.' };
+  }
+  const blocker = startBlocker(order);
+  if (blocker) {
+    return { type: 'overview', label: 'Review start checks', reason: blocker };
+  }
+  return { type: 'start', label: 'Start production', reason: 'All start checks have passed.' };
+}
+
+export function filterOrderWorklist(
+  orders,
+  { query = '', date = '', status = '', view = 'today', today = '' } = {},
+) {
+  return filterProductionOrders(orders, { query, date, status })
+    .filter(order => {
+      if (view === 'today') {
+        return order.date === today;
+      }
+      if (view === 'active') {
+        return !['Completed', 'Cancelled'].includes(order.status);
+      }
+      return true;
+    })
+    .sort((first, second) => (
+      first.date.localeCompare(second.date)
+      || first.startTime.localeCompare(second.startTime)
+      || first.reference.localeCompare(second.reference)
+    ));
+}
