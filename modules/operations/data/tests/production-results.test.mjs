@@ -84,14 +84,27 @@ test('local results persist, transfers are idempotent and receipt-gated finaliza
     store.prepareFinishedGoodsTransfer('PO-002');store.prepareFinishedGoodsTransfer('PO-002');
     snapshot=store.getProductionResultSnapshot();assert.equal(snapshot.records['PO-002'].transfer.reference,'FGT-002');
     assert.equal(snapshot.records['PO-002'].transfer.quantity,490);
-    assert.equal(resultStatus(snapshot.records['PO-002']),'Awaiting Inventory');
-    assert.equal(snapshot.orders.find(order=>order.reference==='PO-002').stage,'Awaiting Inventory receipt');
+    assert.equal(resultStatus(snapshot.records['PO-002']),'Transfer prepared');
+    assert.equal(snapshot.orders.find(order=>order.reference==='PO-002').stage,'Transfer prepared');
+    // Preparation remains editable, and saving revised quantities discards its draft transfer.
+    store.saveProductionResult('PO-002',draft());
+    assert.equal(store.getProductionResultSnapshot().records['PO-002'].transfer,undefined);
+    store.prepareFinishedGoodsTransfer('PO-002');
+    store.submitProductionReport('PO-002');
     assert.throws(()=>store.saveProductionResult('PO-002',draft()),/locked/);
-    assert.throws(()=>store.finalizeProductionResult('PO-002'),/Inventory must confirm/);
-    const reloaded=await import('../production-results-state.js?reload-test');assert.deepEqual(reloaded.readResultRecords(),snapshot.records);
-    // Simulate the trusted Inventory adapter in the test only. The Baker UI has
-    // no function to create this confirmation or edit receipt quantities.
-    const records=state.readResultRecords();records['PO-002'].transfer.status='Received';records['PO-002'].transfer.receipt={reference:'IGR-002',quantity:490};state.writeResultRecords(records);
+    assert.throws(()=>store.finalizeProductionResult('PO-002'),/acknowledge/);
+    store.submitFinishedGoods('PO-002');
+    snapshot=store.getProductionResultSnapshot();
+    assert.equal(resultStatus(snapshot.records['PO-002']),'Awaiting Inventory');
+    const handoffs=await import('../handoff-store.js');
+    const receiver=await import('../mock-receiver.js');
+    const report=handoffs.readHandoffs().find(item=>item.kind==='production-report');
+    const goods=handoffs.readHandoffs().find(item=>item.kind==='finished-goods');
+    assert.throws(()=>receiver.receiveHandoff(goods.reference,'acknowledge'),/report/);
+    receiver.receiveHandoff(report.reference,'acknowledge');
+    receiver.receiveHandoff(goods.reference,'acknowledge');
+    const reloaded=await import('../production-results-state.js?reload-test');
+    assert.deepEqual(reloaded.readResultRecords(),store.getProductionResultSnapshot().records);
     store.finalizeProductionResult('PO-002');snapshot=store.getProductionResultSnapshot();
     assert.equal(snapshot.records['PO-002'].finalized,true);
     assert.equal(snapshot.orders.find(order=>order.reference==='PO-002').status,'Completed');

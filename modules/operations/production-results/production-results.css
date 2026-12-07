@@ -60,3 +60,7 @@
 .operations-app .results-page [hidden] { display: none; }
 @media(max-width:1000px) { .operations-app .result-table :is(th,td) { padding-inline: 14px; } }
 @media(max-width:700px) { .operations-app .results-toolbar { padding: 18px; } .operations-app .result-search { max-width: none; flex-basis: 100%; } .operations-app .result-field:not(.result-search) { flex: 1 1 160px; } .operations-app .result-totals { gap: 10px; padding: 0 18px 18px; } .operations-app .result-totals > div { padding: 12px; } .operations-app .result-totals dd { font-size: 18px; } .operations-app .result-dialog { padding: 20px; } .operations-app .result-dialog-heading { top: -20px; flex-wrap: wrap; gap: 10px; } .operations-app .result-summary { grid-template-columns: 1fr; } }
+
+.operations-app .result-tabs { display:flex; overflow-x:auto; border-bottom:1px solid var(--border); margin-top:20px; }
+.operations-app .result-tabs button { flex-shrink:0; padding:16px 18px; background:transparent; border:0; border-bottom:3px solid transparent; color:var(--muted); font:500 14px var(--body-font); cursor:pointer; }
+.operations-app .result-tabs button[aria-selected=true] { color:var(--espresso); border-bottom-color:var(--cinnamon); }

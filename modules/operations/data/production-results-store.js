@@ -1,6 +1,7 @@
+import { submitHandoff } from './handoff-store.js';
 import { getProductionOrders } from './production-orders-store.js';
 import { readResultRecords, writeResultRecords } from './production-results-state.js';
-import { validateResult, resultEditBlocker, finalizeBlocker } from './production-results-model.js';
+import { validateResult, resultEditBlocker, finalizeBlocker, productionReportPayload, unusedMaterials } from './production-results-model.js';
 
 function orderFor(reference){const order=getProductionOrders().find(item=>item.reference===reference);if(!order)throw new Error('Production order not found.');return order;}
 export function getProductionResultSnapshot(){return {orders:getProductionOrders(),records:readResultRecords()};}
@@ -9,7 +10,7 @@ export function saveProductionResult(reference,draft) {
   const blocker=resultEditBlocker(order,records[reference]);if(blocker)throw new Error(blocker);
   validateResult(order,draft);
   const number=Math.max(0,...Object.values(records).map(record=>Number(record.reference.split('-')[1])||0))+1;
-  records[reference]={reference:records[reference]?.reference||`RES-${String(number).padStart(3,'0')}`,orderReference:reference,
+  records[reference]={reference:records[reference]?.reference||`RES-${String(number).padStart(3,'0')}`,orderReference:reference,revision:(records[reference]?.revision||0)+1,
     actual:draft.actual,accepted:draft.accepted,defective:draft.defective,defectReason:draft.defective?draft.defectReason.trim():'',
     materials:draft.materials.map(line=>({...line,wasteReason:line.waste?line.wasteReason.trim():''})),finalized:false};
   writeResultRecords(records);return getProductionResultSnapshot();
@@ -18,15 +19,40 @@ export function prepareFinishedGoodsTransfer(reference) {
   const order=orderFor(reference),records=readResultRecords(),record=records[reference];
   if(!record)throw new Error('Save the result before preparing a transfer.');
   if(record.transfer)return getProductionResultSnapshot();
-  const blocker=resultEditBlocker(order,record);if(blocker)throw new Error(blocker);
+  const blocker=resultEditBlocker(order,{...record,inventoryReport:undefined});if(blocker)throw new Error(blocker);
   validateResult(order,record);
   if(record.accepted===0)throw new Error('There are no accepted products to transfer.');
   const number=Math.max(0,...Object.values(records).map(item=>Number(item.transfer?.reference.split('-')[1])||0))+1;
-  record.transfer={reference:`FGT-${String(number).padStart(3,'0')}`,quantity:record.accepted,status:'Pending Inventory handoff'};
+  record.transfer={reference:`FGT-${String(number).padStart(3,'0')}`,quantity:record.accepted,status:'Prepared'};
   writeResultRecords(records);return getProductionResultSnapshot();
 }
 export function finalizeProductionResult(reference) {
   const order=orderFor(reference),records=readResultRecords(),record=records[reference];
   const blocker=finalizeBlocker(order,record);if(blocker)throw new Error(blocker);
   record.finalized=true;writeResultRecords(records);return getProductionResultSnapshot();
+}
+
+export function submitProductionReport(reference) {
+  const order=orderFor(reference), record=readResultRecords()[reference];
+  if (!record || record.finalized || order.status !== 'In progress') throw new Error('Save an active production result first.');
+  validateResult(order,record);
+  if (order.cancellationRequest) throw new Error('Cancellation review is pending.');
+  submitHandoff('production-report',record.reference,'Inventory',productionReportPayload(order,record));
+  return getProductionResultSnapshot();
+}
+export function submitFinishedGoods(reference) {
+  const order=orderFor(reference), record=readResultRecords()[reference];
+  if (!record?.transfer || !record.inventoryReport) throw new Error('Prepare the transfer and submit the production report first.');
+  if (record.finalized || order.cancellationRequest) throw new Error('This batch cannot submit a transfer.');
+  validateResult(order,record);
+  submitHandoff('finished-goods',record.transfer.reference,'Inventory',{order:order.reference,batch:order.batchReference,product:order.product,quantity:record.accepted,unit:order.unit,revision:record.revision||0});
+  return getProductionResultSnapshot();
+}
+export function submitUnusedReturn(reference) {
+  const order=orderFor(reference), record=readResultRecords()[reference];
+  if (!record?.inventoryReport || order.cancellationRequest) throw new Error('Submit the production report first.');
+  const materials=unusedMaterials(order,record);
+  if (!materials.length) throw new Error('No unused materials to return.');
+  submitHandoff('unused-return',record.reference,'Inventory',{order:order.reference,revision:record.revision||0,materials});
+  return getProductionResultSnapshot();
 }

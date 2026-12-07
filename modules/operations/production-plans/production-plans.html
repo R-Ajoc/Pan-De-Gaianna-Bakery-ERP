@@ -54,7 +54,7 @@
             <div class="plan-field">
               <label for="plan-status">Plan status</label>
               <select id="plan-status" aria-controls="plan-rows">
-                <option value="">All statuses</option><option>Draft</option><option>Awaiting approval</option><option>Confirmed</option>
+                <option value="">All statuses</option><option>Draft</option><option>Awaiting approval</option><option>Confirmed</option><option>Rejected</option>
               </select>
             </div>
             <div class="plan-field">
@@ -303,7 +303,7 @@
             <tbody id="shortage-rows"></tbody>
           </table>
         </div>
-        <p class="record-note">Saved in this browser for internal review. Purchasing handoff is pending. Purchasing receipt and approval have not been recorded.</p>
+        <div id="shortage-submission"></div><p class="record-note">Admin reviews shortage requests before Purchasing handoff.</p>
       </dialog>
     </main>
     <noscript><p class="noscript-notice">Enable JavaScript to load the Operations navigation, profile and page content.</p></noscript>

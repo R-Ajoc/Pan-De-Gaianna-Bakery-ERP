@@ -4,9 +4,10 @@ const confirmedTransfer=record=>record.transfer?.status==='Received'&&record.tra
 export function resultStatus(record) {
   if(!record)return 'Not recorded';
   if(record.finalized)return 'Completed';
-  if(record.accepted===0)return 'Ready to finalize';
-  if(confirmedTransfer(record))return 'Ready to finalize';
-  return record.transfer?'Awaiting Inventory':'Draft';
+  const settled=!record.revision || (record.inventoryReport?.receivedAt && (!record.inventoryReport.requiresReturn || record.materialReturn?.receivedAt));
+  if(record.accepted===0 && settled)return 'Ready to finalize';
+  if(confirmedTransfer(record) && settled)return 'Ready to finalize';
+  return record.transfer?.status==='Received' || record.transfer?.submittedAt || record.inventoryReport?.submittedAt ? 'Awaiting Inventory' : record.transfer ? 'Transfer prepared' : 'Draft';
 }
 export function resultEditBlocker(order,record) {
   if(record?.finalized||order.status==='Completed')return 'This completed record is read-only.';
@@ -14,7 +15,8 @@ export function resultEditBlocker(order,record) {
   if(order.planningStatus!=='Confirmed'||!order.authorized)return 'A confirmed plan and authorized order are required.';
   if(order.cancellationRequest)return 'A cancellation request is awaiting review.';
   if(!order.materials.length||order.materials.some(material=>material.issued<material.required)||!order.receiptAcknowledged)return 'Complete material issuance and receipt acknowledgement first.';
-  if(record?.transfer)return record.transfer.status==='Received'?'Inventory has received the transfer. The recorded quantities are locked.':'The transfer is awaiting Inventory review. The submitted record is locked.';
+  if(record?.transfer?.submittedAt||record?.transfer?.receipt)return record.transfer.status==='Received'?'Inventory has received the transfer. The recorded quantities are locked.':'The transfer is awaiting Inventory review. The submitted record is locked.';
+  if(record?.inventoryReport?.submittedAt)return 'The production report is submitted. Recorded quantities are locked.';
   return '';
 }
 export function validateResult(order,draft) {
@@ -39,6 +41,8 @@ export function finalizeBlocker(order,record) {
   if(order.status!=='In progress'||order.cancellationRequest)return 'An active order without pending cancellation is required.';
   if(order.planningStatus!=='Confirmed'||!order.authorized||!order.receiptAcknowledged||!order.materials.length||order.materials.some(material=>material.issued<material.required))return 'Order authorization and acknowledged material issuance are required.';
   try{validateResult(order,record);}catch(error){return error.message;}
+  if(record.revision && !record.inventoryReport?.receivedAt)return 'Inventory must acknowledge the production consumption and waste report.';
+  if(record.revision && unusedMaterials(order,record).length && !record.materialReturn?.receivedAt)return 'Inventory must confirm unused-material returns.';
   if(record.accepted>0&&!confirmedTransfer(record))return 'Inventory must confirm receipt of all accepted products before finalization.';
   return '';
 }
@@ -58,4 +62,13 @@ export function resultCsv(order,record) {
   const rows=[['Production record',record.reference],['Record status',resultStatus(record)],['Order',order.reference],['Batch',order.batchReference],['Plan',order.planReference],['Product',order.product],['Date',order.date],['Unit',order.unit],['Planned',order.quantity],['Actual',record.actual],['Accepted',record.accepted],['Defective',record.defective],['Variance',record.actual-order.quantity],['Defect reason',record.defectReason],['Transfer',record.transfer?.reference||'Not prepared'],['Inventory receipt',record.transfer?.receipt?.reference||'Not confirmed'],[],['Ingredient','Unit','Issued','Consumed','Wasted','Unused','Waste reason']];
   for(const material of order.materials){const line=record.materials.find(row=>row.ingredientKey===resultMaterialKey(material));rows.push([material.name,material.unit,material.issued,line.consumed,line.waste,Number((material.issued-line.consumed-line.waste).toFixed(6)),line.wasteReason]);}
   return '\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
+}
+
+export function unusedMaterials(order,record) {
+  return order.materials.map(material => {const line=record.materials.find(item=>item.ingredientKey===resultMaterialKey(material)); return {name:material.name, unit:material.unit, quantity:Number((material.issued-line.consumed-line.waste).toFixed(6))};}).filter(item=>item.quantity>0);
+}
+export function productionReportPayload(order,record) {
+  return {order:order.reference, batch:order.batchReference, plan:order.planReference, product:order.product, recipeReference:order.recipeReference,
+    revision:record.revision||0, actual:record.actual, accepted:record.accepted, defective:record.defective, defectReason:record.defectReason,
+    materials:order.materials.map(material=>{const line=record.materials.find(item=>item.ingredientKey===resultMaterialKey(material));return {name:material.name,unit:material.unit,issued:material.issued,consumed:line.consumed,wasted:line.waste,wasteReason:line.wasteReason,unused:Number((material.issued-line.consumed-line.waste).toFixed(6))};})};
 }

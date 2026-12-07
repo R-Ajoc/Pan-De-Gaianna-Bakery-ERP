@@ -1,3 +1,5 @@
+// Includes Admin-released batches and mock Inventory receiver events.
+import { readReceiverState } from './mock-receiver-state.js';
 import { getPlanningSnapshot } from './planning-store.js';
 import { buildProductionOrders, startBlocker } from './production-orders-model.js';
 import { readResultRecords } from './production-results-state.js';
@@ -15,11 +17,12 @@ function load() {
 }
 export function getProductionOrders(){
   const results=readResultRecords();
-  return buildProductionOrders(getPlanningSnapshot().plans,structuredClone(load())).map(order=>{
+  const receiver=readReceiverState();
+  return buildProductionOrders(getPlanningSnapshot().plans,structuredClone(load()),receiver.releases,receiver).map(order=>{
     const result=results[order.reference];
     if(!result||order.status==='Cancelled')return order;
     if(result.finalized)return {...order,status:'Completed',stage:'Batch finished'};
-    return {...order,stage:result.transfer?'Awaiting Inventory receipt':result.accepted===0?'Awaiting finalization':'Output recorded'};
+    return {...order,stage:result.transfer?.receipt?'Awaiting finalization':result.transfer?.submittedAt?'Awaiting Inventory receipt':result.transfer?'Transfer prepared':result.accepted===0?'Awaiting finalization':'Output recorded'};
   });
 }
 function commit(next) {

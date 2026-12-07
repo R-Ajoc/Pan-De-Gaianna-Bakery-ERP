@@ -1,3 +1,4 @@
+import { renderHandoff } from '../components/handoff-action.js';
 import { initializeLayout } from '../components/operations-layout.js';
 import { icon } from '../components/icons.js';
 import {
@@ -323,34 +324,12 @@ function renderDemand() {
     }
     const actions = document.createElement('div');
     actions.className = 'demand-row-actions';
-    if (demand.additionalRequired > 0) {
-      const candidates = demandPlanCandidates(snapshot, demand.reference);
-      if (candidates.length) {
-        const usePlan = button(
-          'Use existing plan',
-          `Allocate an existing draft to ${demand.reference}`,
-          trigger => openAllocation(demand.reference, trigger),
-        );
-        usePlan.className = 'plan-button primary';
-        usePlan.dataset.demand = demand.reference;
-        usePlan.dataset.action = 'allocate';
-        usePlan.setAttribute('aria-haspopup', 'dialog');
-        actions.append(usePlan);
-      }
-      const create = button(
-        'Create draft plan',
-        `Create draft production plan for ${demand.reference}`,
-        trigger => createDemandPlan(demand.reference, trigger),
-      );
-      create.className = candidates.length ? 'plan-button secondary' : 'plan-button primary';
-      create.dataset.demand = demand.reference;
-      create.dataset.action = 'create';
-      actions.append(create);
-    } else if (demand.planReferences.length === 1) {
+    if (demand.planReferences.length === 1) {
       const view = demandPlanButton(demand, demand.planReferences[0]);
       view.textContent = 'View plan';
       actions.append(view);
     }
+    if (!actions.childElementCount) actions.append(textElement('span', demand.additionalRequired > 0 ? 'Awaiting Admin planning' : 'View demand details'));
     records.push(row([
       identity,
       product(demand.recipeReference),
@@ -819,10 +798,7 @@ function renderOrders(plan) {
 }
 
 function applyEditMode() {
-  const editable = (
-    currentPlan().planningStatus === 'Draft'
-    && !currentPlan().executionLinked
-  );
+  const editable = false; // Baker planning view is read-only.
   find('#edit-plan').hidden = !editable || isEditing;
   find('#submit-plan').hidden = !editable || isEditing;
   find('#save-plan').hidden = !isEditing;
@@ -864,7 +840,7 @@ function renderDetails() {
   find('#plan-schedule-time').textContent = formatPlanTime(plan.startTime);
   find('#draft-date').value = plan.date;
   find('#draft-time').value = plan.startTime;
-  let lockMessage = '';
+  let lockMessage = 'Admin maintains production quantities and schedules.';
   if (plan.executionLinked) {
     lockMessage = 'Schedule and quantities locked · Production orders released';
   } else if (plan.planningStatus === 'Awaiting approval') {
@@ -905,10 +881,12 @@ function renderDetails() {
   find('#request-title').textContent = request
     ? `Internal shortage request ${request.reference}`
     : 'Internal shortage request';
+  find('#shortage-submission').hidden = !request;
+  if (request) renderHandoff(find('#shortage-submission'), {kind: 'shortage-review', source: request.reference, destination: 'Admin', payload: {plan: plan.reference, date: plan.date, shortages: shortages.map(m => ({name:m.name, unit:m.unit, required:m.required, shortage:m.shortage}))}, label: 'Submit shortage request for review', disabled: !shortages.length || !plan.materialsChecked, buttonClass: 'plan-button primary'});
   summary(find('#request-summary'), [
     ['Production plan', plan.reference],
     ['Needed by', `${formatPlanDate(plan.date)} · ${formatPlanTime(plan.startTime)}`],
-    ['Internal review status', request?.status || 'Not prepared'],
+    ['Request preparation', request ? 'Prepared' : 'Not prepared'],
     ['Purchasing handoff', 'Pending — receipt and approval are not recorded'],
     ['Created', formatTimestamp(request?.createdAt)],
   ]);
@@ -1083,32 +1061,7 @@ form.addEventListener('input', event => {
   }
   message('#plan-feedback', 'Unsaved changes.');
 });
-form.addEventListener('submit', event => {
-  event.preventDefault();
-  if (isEditing) {
-    perform(() => savePlan(currentReference, draftValues()), 'Draft saved.');
-  }
-});
-find('#edit-plan').addEventListener('click', () => {
-  isEditing = true;
-  applyEditMode();
-  selectTab('overview');
-  find('#draft-date').focus();
-});
-find('#cancel-plan-edit').addEventListener('click', () => {
-  isEditing = false;
-  renderDetails();
-  message('#plan-feedback', '');
-  find('#edit-plan').focus();
-});
-find('#submit-plan').addEventListener('click', () => perform(() => {
-  const latest = getPlanningSnapshot().plans.find(plan => plan.reference === currentReference);
-  if (planAvailability(latest) === 'Not checked') {
-    selectTab('materials');
-    throw new Error('Check materials before submitting for approval.');
-  }
-  savePlan(currentReference, draftValues(), true);
-}, 'Plan saved in this browser for Admin approval.'));
+form.addEventListener('submit', event => event.preventDefault());
 find('#check-materials').addEventListener('click', () => perform(() => {
   if (dirty) {
     throw new Error('Save or cancel your draft changes before checking materials.');
@@ -1263,3 +1216,5 @@ const initialReference = new URL(location.href).searchParams.get('plan');
 if (initialReference) {
   openPlan(initialReference, null, false);
 }
+
+window.addEventListener('storage', event => { if (['pan-de-gaianna.operations.receiver.v1','pan-de-gaianna.operations.handoffs.v1'].includes(event.key)) location.reload(); });

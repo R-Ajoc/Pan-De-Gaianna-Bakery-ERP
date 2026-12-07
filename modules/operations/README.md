@@ -1,5 +1,30 @@
 # Operations Module — Baker Prototype
 
+## Current workflow revision
+
+This section supersedes the historical feature notes below. Baker Planning is read-only for targets, schedules, allocations and approvals. Bakers can review material readiness and prepare/submit shortages. Recipe creation/editing remains outside the Baker view.
+
+The separate demo receiver is `/modules/operations/mock-receiver/mock-receiver.html`. It is not linked in the Baker navigation and is not the real Admin, Inventory, Purchasing or Finance implementation. Its role selector simulates departmental responses locally; it does not enforce authentication or authorization.
+
+Results use Output & quality, Consumption & waste, and Transfers & completion tabs. Preparing a finished-goods transfer leaves results editable. Saving revised results discards the draft transfer. Submitting the Inventory production report locks its revision. Its payload includes batch/plan/recipe references, output, accepted/defective pieces, issued/consumed/wasted/unused ingredients, units and reasons. Accepted goods and unused returns are separate submissions, linked to that revision. Finance receives the finalized production report and transfer/return evidence.
+
+Finalization of newly recorded results requires Inventory acknowledgement of the production report, full receipt of accepted goods (unless accepted quantity is zero), and confirmed returns when unused quantities remain. Preparing or submitting never impersonates Inventory receipt. The completed historical seed remains readable without fabricating new submission events.
+
+### Demonstration journey
+
+1. Open the receiver as Admin. Create a plan from DEM-004, check materials, approve the plan, and release its batches. Confirmation is approval, not material readiness. Release generates unique orders, one per standard recipe batch; repeating release does not duplicate them.
+2. In Baker Planning, view All plans and open the new plan. Prepare its shortage request and submit for review.
+3. At the receiver, Admin approves/forwards that request to Purchasing. Purchasing acknowledges it. Inventory then records the mock replenishment separately. Only this explicit delivery updates the local planning stock projection.
+4. In Baker Orders, prepare and submit material requests for the released batches. At the receiver, Inventory issues ingredients only when the plan's requirements are covered. Baker acknowledges receipt and starts the authorized batch.
+5. Record output, defects, consumption and waste. Save results, optionally prepare a transfer, then submit the production report to Inventory. Submit accepted goods and any unused-material return request.
+6. At the receiver, Inventory acknowledges the report and confirms goods and returns. Baker can now finalize and submit the finalized record to Finance. Finance can acknowledge it at the receiver.
+
+Receiver responses are saved under `pan-de-gaianna.operations.receiver.v1`; submissions are immutable snapshots under `pan-de-gaianna.operations.handoffs.v1`. Related tabs reload on receiver/submission changes. Use the same server origin and port for both desks. After code updates, hard-refresh older open pages. No real Inventory ledger, Sales fulfillment, purchase order, accounting posting, or backend access control is implemented. Issuance/report/return events are reconciliation evidence, not repeated deductions from raw stock.
+
+Cancellation review is demonstrated for unstarted orders. If materials were issued, Admin approval waits for a separate Inventory unused-material return confirmation before the order becomes Cancelled. Started batches remain pending manual review or can be rejected; this prototype does not guess unused quantities for an unfinished batch. Admin planning target editing and recipe administration still require their full Admin pages.
+
+Run `node --test modules/operations/data/tests/*.test.mjs` from the repository root. The workflow test covers Sales demand, plan approval/release, shortage forwarding, Purchasing acknowledgement, Inventory delivery/issuance, Baker start, report locking, receipt-gated finalization, returns, Finance acknowledgement and cancellation returns. All submissions and receiver effects remain browser-local mock data.
+
 The interface is branded **Pan De Gaianna**. The shared sidebar is defined in `components/operations-sidebar.js`; its styling is in `styles/operations.css`. The sidebar Logout button is intentionally disabled until Administration supplies authentication and sign-out behavior. Prototype labels and decorative development text are omitted from the interface; the current profile and production records remain fixtures.
 
 Code & Commerce's frontend prototype uses HTML, scoped CSS, and vanilla JavaScript ES Modules. It opens directly with a sample Baker profile and illustrative production records.

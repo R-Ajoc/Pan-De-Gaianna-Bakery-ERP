@@ -1,3 +1,4 @@
+import { renderHandoff } from '../components/handoff-action.js';
 import { initializeLayout } from '../components/operations-layout.js';
 import { icon } from '../components/icons.js';
 import {
@@ -329,7 +330,7 @@ function renderDetails() {
   find('#issued-region').hidden = !order.materials.length;
   find('#materials-empty').hidden = order.materials.length > 0;
   const request = order.materialRequest;
-  const requestEntries = [['Request status', request?.status || 'No material request recorded']];
+  const requestEntries = [['Request preparation', request ? 'Prepared' : 'No material request recorded']];
   if (request) {
     requestEntries.push(['Request reference', request.reference]);
   }
@@ -342,11 +343,19 @@ function renderDetails() {
     || Boolean(request)
     || !order.materials.length
   );
+  find('#material-submission').hidden = !request;
+  if (request) renderHandoff(find('#material-submission'), {kind: 'material-request', source: request.reference, destination: 'Inventory', payload: {order: order.reference, materials: order.materials.map(({name, required, unit}) => ({name, required, unit})), note: request.notes}, label: 'Submit material request to Inventory', disabled: closed, buttonClass: 'order-button primary'});
+  let resultLink=find('#order-results-link');
+  if (!resultLink) { resultLink=document.createElement('a'); resultLink.id='order-results-link'; resultLink.className='order-button secondary'; find('#order-stage').after(resultLink); }
+  resultLink.textContent=order.status==='Completed'?'View results':'Record results';
+  resultLink.href=`../production-results/production-results.html?order=${encodeURIComponent(order.reference)}`;
+  resultLink.hidden=!['In progress','Completed'].includes(order.status);
   renderMethod(order);
   const cancellation = order.cancellationRequest;
   find('#cancellation-record').hidden = !cancellation;
+  if (cancellation) renderHandoff(find('#cancellation-submission'), {kind: 'cancellation-review', source: order.reference, destination: 'Admin', payload: cancellation, label: 'Submit cancellation request', disabled: closed, buttonClass: 'order-button primary'});
   summary(find('#cancellation-summary'), cancellation ? [
-    ['Request status', cancellation.status],
+    ['Request preparation', 'Prepared for review'],
     ['Reason', cancellation.reason],
     ['Material returns', cancellation.materialReturn],
   ] : []);
@@ -589,3 +598,5 @@ route();
 if (orderStorageNotice) {
   message('#orders-notice', orderStorageNotice, true);
 }
+
+window.addEventListener('storage', event => { if (['pan-de-gaianna.operations.receiver.v1','pan-de-gaianna.operations.handoffs.v1'].includes(event.key)) location.reload(); });

@@ -1,7 +1,8 @@
+import { renderHandoff } from '../components/handoff-action.js';
 import { initializeLayout } from '../components/operations-layout.js';
-import { getProductionResultSnapshot, saveProductionResult, prepareFinishedGoodsTransfer, finalizeProductionResult } from '../data/production-results-store.js';
+import { getProductionResultSnapshot, saveProductionResult, prepareFinishedGoodsTransfer, finalizeProductionResult, submitProductionReport, submitFinishedGoods, submitUnusedReturn } from '../data/production-results-store.js';
 import { resultStorageKey, resultStorageNotice } from '../data/production-results-state.js';
-import { listProductionResults, resultTotals, resultStatus, resultEditBlocker, finalizeBlocker, resultMaterialKey, resultCsv } from '../data/production-results-model.js';
+import { listProductionResults, resultTotals, resultStatus, resultEditBlocker, finalizeBlocker, resultMaterialKey, resultCsv, productionReportPayload, unusedMaterials } from '../data/production-results-model.js';
 import { formatQuantity } from '../recipes/recipe-list.js';
 import { formatPlanDate } from '../production-plans/plan-list.js';
 
@@ -55,12 +56,24 @@ function renderDetails(){
   const transfer=record?.transfer;
   summary(find('#transfer-summary'),[['Accepted for transfer',record?pieces(record.accepted):'Save output and quality first'],['Transfer status',transfer?.status||(record?.accepted===0?'Not required — no accepted products':'Not prepared')],...(transfer?[['Transfer reference',transfer.reference],['Transfer quantity',pieces(transfer.quantity)],['Inventory receipt',transfer.receipt?.reference||'Awaiting Inventory confirmation'],['Received quantity',transfer.receipt?pieces(transfer.receipt.quantity):'Not confirmed']]:[])]);
   find('#prepare-transfer').hidden=!!transfer||!!record?.finalized||record?.accepted===0;
-  find('#prepare-transfer').disabled=!record||!!resultEditBlocker(order,record);
+  find('#prepare-transfer').disabled=!record||!!resultEditBlocker(order,record ? {...record,inventoryReport:undefined} : record);
   const finalBlocker=finalizeBlocker(order,record);
   find('#completion-reason').textContent=finalBlocker||'The result and required Inventory receipt are complete.';
   find('#finalize-result').hidden=!!record?.finalized;find('#finalize-result').disabled=!!finalBlocker;
   find('#finance-section').hidden=!record;
-  summary(find('#finance-summary'),record?[['Record reference',record.reference],['Record status',resultStatus(record)],['Actual / accepted / defective',`${record.actual} / ${record.accepted} / ${record.defective} pcs`],['Production variance',varianceText(record.actual-order.quantity)],['Finance handoff','Not sent']]:[]);
+  summary(find('#finance-summary'),record?[['Record reference',record.reference],['Record status',resultStatus(record)],['Actual / accepted / defective',`${record.actual} / ${record.accepted} / ${record.defective} pcs`],['Production variance',varianceText(record.actual-order.quantity)],['Finance submission','See submission status below']]:[]);
+  const guard = () => { if (dirty) throw new Error('Save results before submitting.'); };
+  const handoff = (id, options, action) => renderHandoff(find(id), {...options, beforeSubmit: () => {guard(); if(action)action(currentReference);}, afterSubmit: () => {snapshot=getProductionResultSnapshot();renderList();renderDetails();}, buttonClass: 'result-button primary'});
+  find('#report-submission').hidden=!record || Boolean(record.finalized);
+  if (record) handoff('#report-submission', {kind:'production-report', source:record.reference, destination:'Inventory', payload:productionReportPayload(order,record), label:'Submit production report to Inventory', disabled:Boolean(record.finalized || order.cancellationRequest)}, submitProductionReport);
+  find('#report-receipt').textContent=record?.inventoryReport?.receivedAt ? `Report acknowledged · ${record.inventoryReport.reference}` : record?.inventoryReport ? 'Report submitted · Awaiting Inventory acknowledgement' : record?.finalized ? 'Completed sample record' : 'Report not submitted';
+  find('#goods-submission').hidden = !transfer || Boolean(transfer.receipt);
+  if (transfer) handoff('#goods-submission', {kind:'finished-goods', source:transfer.reference, destination:'Inventory', payload:{order:order.reference, batch:order.batchReference, product:order.product, quantity:transfer.quantity, unit:order.unit,revision:record.revision||0}, label:'Submit finished goods to Inventory', disabled:Boolean(record.finalized || transfer.receipt || !record.inventoryReport || order.cancellationRequest)}, submitFinishedGoods);
+  const unused = record ? unusedMaterials(order,record) : [];
+  find('#unused-return-summary').textContent = record ? (unused.length ? unused.map(item=>`${item.name}: ${formatQuantity(item.quantity)} ${item.unit}`).join(' · ') : 'No unused materials to return.') : 'Save material consumption first.';
+  find('#return-submission').hidden = !unused.length;
+  if (unused.length) handoff('#return-submission', {kind:'unused-return', source:record.reference, destination:'Inventory', payload:{order:order.reference, revision:record.revision||0,materials:unused}, label:'Request unused-material return',disabled:!record.inventoryReport || Boolean(order.cancellationRequest)}, submitUnusedReturn);
+  if (record) handoff('#finance-submission', {kind:'production-record', source:record.reference, destination:'Finance', payload:{...productionReportPayload(order,record),resultReference:record.reference,finalized:record.finalized,transfer:record.transfer,materialReturn:record.materialReturn}, label:'Submit production record to Finance', disabled:!record.finalized});
   updateLiveValues();
 }
 function updateLiveValues(){
@@ -75,7 +88,7 @@ function updateLiveValues(){
   });
 }
 function draftValues(){return {actual:find('#actual-output').value.trim()===''?NaN:Number(find('#actual-output').value),accepted:find('#accepted-output').value.trim()===''?NaN:Number(find('#accepted-output').value),defective:find('#defective-output').value.trim()===''?NaN:Number(find('#defective-output').value),defectReason:find('#defect-reason').value,materials:currentOrder().materials.map((material,index)=>({ingredientKey:resultMaterialKey(material),consumed:find(`#consumed-${index}`).value.trim()===''?NaN:Number(find(`#consumed-${index}`).value),waste:find(`#waste-${index}`).value.trim()===''?NaN:Number(find(`#waste-${index}`).value),wasteReason:find(`#waste-reason-${index}`).value}))};}
-function openResult(reference,trigger){currentReference=reference;opener=trigger;message('#result-feedback','');find('#finance-section').open=false;renderDetails();dialog.showModal();dialog.scrollTop=0;close.focus();}
+function openResult(reference,trigger){currentReference=reference;opener=trigger;message('#result-feedback','');find('#finance-section').open=false;renderDetails();selectResultTab('output');dialog.showModal();dialog.scrollTop=0;close.focus();}
 function perform(action,success){try{action();snapshot=getProductionResultSnapshot();renderList();renderDetails();message('#result-feedback',success);}catch(error){message('#result-feedback',error.message,true);}}
 form.addEventListener('input',()=>{dirty=true;updateLiveValues();message('#result-feedback','Unsaved changes. Save results before preparing a transfer.');});
 form.addEventListener('submit',event=>{event.preventDefault();perform(()=>saveProductionResult(currentReference,draftValues()),'Production results saved in this browser.');});
@@ -89,5 +102,18 @@ function clearFilters(){for(const selector of ['#result-search','#result-date','
 find('#result-search').addEventListener('input',renderList);for(const selector of ['#result-date','#result-status'])find(selector).addEventListener('change',renderList);
 find('#clear-result-filters').addEventListener('click',clearFilters);find('#empty-clear-result-filters').addEventListener('click',clearFilters);
 close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>{if(dirty)message('#results-notice','Unsaved changes were discarded.');dirty=false;const replacement=find(`#result-rows button[data-order="${currentReference}"]`);(opener?.isConnected?opener:replacement||find('#result-search')).focus();});
-window.addEventListener('storage',event=>{if([resultStorageKey,'pan-de-gaianna.operations.orders.v1','pan-de-gaianna.operations.planning.v1'].includes(event.key))location.reload();});
-renderList();if(resultStorageNotice)message('#results-notice',resultStorageNotice,true);
+window.addEventListener('storage',event=>{if([resultStorageKey,'pan-de-gaianna.operations.orders.v1','pan-de-gaianna.operations.planning.v1','pan-de-gaianna.operations.receiver.v1','pan-de-gaianna.operations.handoffs.v1'].includes(event.key))location.reload();});
+const resultTabs=[...document.querySelectorAll('[data-result-tab]')];
+function selectResultTab(name, focus=false) {
+  for (const tab of resultTabs) { const selected=tab.dataset.resultTab===name; tab.setAttribute('aria-selected',String(selected)); tab.tabIndex=selected?0:-1; find('#'+tab.getAttribute('aria-controls')).hidden=!selected; if(selected&&focus)tab.focus(); }
+  find('#save-result').parentElement.hidden=name==='transfer';
+}
+for (const [index,tab] of resultTabs.entries()) {
+  tab.addEventListener('click',()=>selectResultTab(tab.dataset.resultTab));
+  tab.addEventListener('keydown',event=>{const next=event.key==='ArrowRight'?(index+1)%3:event.key==='ArrowLeft'?(index+2)%3:event.key==='Home'?0:event.key==='End'?2:null;if(next!==null){event.preventDefault();selectResultTab(resultTabs[next].dataset.resultTab,true);}});
+}
+renderList();
+const requestedOrder=new URL(location.href).searchParams.get('order');
+const requestedTrigger=[...find('#result-rows').querySelectorAll('button')].find(button=>button.dataset.order===requestedOrder);
+if(requestedTrigger)openResult(requestedOrder,requestedTrigger);
+if(resultStorageNotice)message('#results-notice',resultStorageNotice,true);
