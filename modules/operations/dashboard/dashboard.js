@@ -64,5 +64,5 @@ for (const shortage of sampleShortages) {
 
 // Reflect planning changes made from another tab on the same local origin.
 window.addEventListener('storage', event => {
-  if (['pan-de-gaianna.operations.planning.v1', 'pan-de-gaianna.operations.orders.v1'].includes(event.key)) location.reload();
+  if (['pan-de-gaianna.operations.planning.v1', 'pan-de-gaianna.operations.orders.v1', 'pan-de-gaianna.operations.results.v1'].includes(event.key)) location.reload();
 });

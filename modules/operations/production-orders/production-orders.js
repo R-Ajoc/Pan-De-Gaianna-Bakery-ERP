@@ -569,7 +569,7 @@ find('#order-actions-menu').addEventListener('keydown', event => {
   }
 });
 window.addEventListener('storage', event => {
-  if ([orderStorageKey, 'pan-de-gaianna.operations.planning.v1'].includes(event.key)) {
+  if ([orderStorageKey, 'pan-de-gaianna.operations.planning.v1', 'pan-de-gaianna.operations.results.v1'].includes(event.key)) {
     location.reload();
   }
 });
