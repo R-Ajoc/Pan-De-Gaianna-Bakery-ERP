@@ -1,4 +1,4 @@
-# Operations Module — Frontend Foundation, Recipes and Planning
+# Operations Module — Baker Prototype
 
 The interface is branded **Pan De Gaianna**. The shared sidebar is defined in `components/operations-sidebar.js`; its styling is in `styles/operations.css`. The sidebar Logout button is intentionally disabled until Administration supplies authentication and sign-out behavior. Prototype labels and decorative development text are omitted from the interface; the current profile and production records remain fixtures.
 
@@ -52,17 +52,21 @@ modules/operations/
     sample-scenario.js
     tests/sample-consistency.test.mjs
     tests/planning-workflow.test.mjs
+    tests/production-orders.test.mjs
     sample-recipes.js
     sample-production-plans.js
     planning-seed.js
     planning-model.js
     planning-store.js
+    production-order-seed.js
+    production-orders-model.js
+    production-orders-store.js
   styles/
     operations.css
   README.md
 ```
 
-The dashboard includes status counts calculated from sample records, a production queue, a shortage alert, links to Production Orders, and the current date in Asia/Manila. Recipes now provides the list and details described below. Production Planning provides schedules, targets, demand references, materials and shortage previews. Production Orders and Production Results retain their placeholders. Navigation and the header are rendered by reusable ES Modules. Status text, keyboard focus indicators, a skip link, and scrollable tables support accessibility.
+The dashboard includes status counts calculated from sample records, a production queue, a shortage alert, links to Production Orders, and the current date in Asia/Manila. Recipes now provides the list and details described below. Production Planning provides schedules, targets, demand references, materials and shortage previews. Production Orders now has the Baker-facing execution layout described below; Production Results retains its placeholder. Navigation and the header are rendered by reusable ES Modules. Status text, keyboard focus indicators, a skip link, and scrollable tables support accessibility.
 
 ## Recipe Management layout
 
@@ -161,7 +165,7 @@ Changes save under `pan-de-gaianna.operations.planning.v1` in localStorage on th
 
 For a clean demonstration, remove that one key using browser development tools after preserving any desired local edits. This discards prototype changes; it must be a deliberate user action. No enterprise files or remote records are deleted.
 
-The Dashboard's four explicit execution snapshots still reference PLN-001/002: two 500 pcs Pandesal batches for PLN-001 (Completed/In progress), and one 500 pcs Pandesal plus one 240 pcs Spanish Bread batch for PLN-002 (On hold). The total is 1,740 pcs. Its flour/butter alerts come from the exact plan material rows, with no double-counting per batch. New drafts and pending approval do not automatically create execution batches. Orders and Results remain placeholders and must reuse the same references when developed.
+The Dashboard's four explicit execution snapshots still reference PLN-001/002: two 500 pcs Pandesal batches for PLN-001 (Completed/In progress), and one 500 pcs Pandesal plus one 240 pcs Spanish Bread batch for PLN-002 (On hold). The total is 1,740 pcs. Its flour/butter alerts come from the exact plan material rows, with no double-counting per batch. New drafts and pending approval do not automatically create execution batches. Production Orders uses these same execution references; Production Results must reuse them when developed.
 
 ### Verification and review
 
@@ -176,6 +180,51 @@ Eleven checks cover fixture references and dates, full recipe requirements/units
 Browser verification created PLN-005 for DEM-004, saved a 240 pcs Ensaymada target at 06:30, rejected a 120 pcs under-target draft and a 121 pcs partial batch, calculated its 1.4 kg butter shortage, prepared local MSR-002, submitted the plan for Admin review and verified it after reload. That illustrative plan remains in this browser's local data. Checks also covered sales history, draft filtering, preserved filters/focus, Escape cancellation, desktop/tablet table scrolling and navigation back to the unchanged Dashboard totals/alerts. No console warnings or errors were captured. Storage quota failure and invalid data states were checked in automated tests rather than by changing browser settings.
 
 Admin approval, real Sales retrieval, Inventory services, actual Purchasing transmission, capacity checks and production transactions remain deferred. Review the prototype before moving to Production Order Management. Do not automatically commit or push.
+
+## Production Order Management — Baker layout
+
+Production Planning was committed and pushed as `39287b1` on `feat/production-planning-layout` before creating the local `feat/production-orders-layout` branch. The new Orders changes are not automatically committed or pushed.
+
+Open <http://127.0.0.1:8765/modules/operations/production-orders/production-orders.html>. The page uses the shared sidebar/header, Recipes/Planning typography, isolated Orders CSS, a searchable/filterable table, and a native details dialog. Date and status filters combine with case/whitespace-insensitive order, batch, plan and product search. No-result and empty-list presentations are distinct. All statuses and dates remain available for viewing prior orders rather than deleting closed records.
+
+### Role boundary and functionality map
+
+The enterprise permissions matrix is still empty. The following is a provisional Baker-facing boundary for lead-developer review, not a claim of established authorization policy. It supplies no authentication or security enforcement.
+
+| ID | Baker-facing prototype | Deferred responsibility |
+| --- | --- | --- |
+| PO-01 Production order creation | View orders released from confirmed plans; no creation control | Authorized planner/Admin order creation, subject to the team's final policy |
+| PO-02 Batch identification | Read-only unique order and batch references | System/upstream generation; Baker never enters or edits IDs |
+| PO-03 Material issuance request | Prepare a local ingredient request using the batch formula and optional note | Actual Inventory submission/processing |
+| PO-04 Issuance confirmation | Read Inventory-issued quantities and acknowledge receipt when issuance is complete | Inventory alone supplies official issuance records and balances |
+| PO-05 Production initiation | Start checks and a guarded local start action for authorized Ready orders with full issuance and acknowledged receipt | Real execution service and permission checks |
+| PO-06 Status tracking | Status, current stage and six readable milestones; no invented percentage or automatic completion | Live progress reporting and final Output workflow |
+| PO-07 Cancellation | Reasoned local cancellation request plus unused-material return guidance | Final Admin cancellation and Inventory return posting |
+| PO-08 Viewing | Search, date/status filters, counts, details and retained closed-record display | Real historical order retrieval |
+
+The Baker interface contains no Create order, Approve, Cancel order, Edit issued quantity or Return stock action. A cancellation request is not a cancelled order. Material availability is not proof of issuance. Physical/recorded issuance and acknowledgement must pass before start; available Planning stock alone never enables it. Completed orders are read-only and expose neither start nor cancellation actions.
+
+### Shared records and interactions
+
+`production-order-seed.js` assigns PO-001–004 to the existing PRD-001–004 batches. In this prototype, one order is one standard recipe batch. All orders require a valid recipe and Confirmed plan. Product quantities and materials come from the same recipes; order schedules come from the same saved Planning snapshot. Batch totals reconcile to each represented plan target. All four orders are explicitly authorized seed snapshots; this is not authorization granted by a Baker action.
+
+PO-001 is Completed and PO-002 is In progress/Baking, both under PLN-001 with full issued materials, acknowledgement and issuance references ISS-001/002. PO-003/004 remain On hold under PLN-002 with zero issued quantities. Earlier issued requests use MIR-001/002. The four records intentionally contain no Ready order; the Start button therefore remains blocked or hidden with its actual prerequisite reason. A temporary eligible Ready candidate tests the positive start guard without inventing an extra batch or changing confirmed plan totals. Real Ready records will eventually arrive from the authorized order/Inventory workflow.
+
+`production-orders-model.js` supplies pure projection, search and start checks. `production-orders-store.js` saves only local Baker request/receipt/start overlays under `pan-de-gaianna.operations.orders.v1`. Requests are idempotent. Optional material notes are limited to 500 characters; cancellation reasons require 5–500 characters. Missing/incomplete issuance blocks acknowledgement and start. Missing authorization, a non-Ready status, closed order or pending cancellation also blocks start. No code modifies the raw-material or finished-goods pools.
+
+A prepared material request is Pending Inventory handoff, with no network transmission. Cancellation remains Awaiting Admin review and records whether issued materials need Inventory return review; no return quantities are fabricated from incomplete consumption data. Final cancellation and actual stock returns are not implemented. Receipt acknowledgement confirms only the Baker's local acknowledgement, never official issuance. A local start updates the order status/stage only; production output and completion entry are deferred.
+
+`sample-production.js` now projects these Orders records for the Dashboard rather than maintaining separate batch statuses. Dashboard/Orders reload on relevant local storage changes. The base Dashboard still totals four batches and 1,740 pcs, with the same 8 kg flour and 0.5 kg butter shortage in PLN-002. Local material/cancellation requests do not alter that total or the order's production status. Browser origin, persistence and single-user limitations are the same as Planning. For a clean demonstration, deliberately remove only the Orders storage key after preserving any desired mock requests; there is no remote data to reset.
+
+View order opens a modal with initial/return focus, Escape dismissal, Tab containment and a sticky Close button. Ingredient issuance is read-only. Recipe instructions expand from the shared recipe notes without duplicating them. Material/cancellation forms live inside expandable sections rather than nested dialogs. Filters remain after dismissal, and focus returns to the replacement row button after an action refreshes the table.
+
+### Verification and handoff
+
+The full suite now contains 15 checks. Four new Order checks cover unique/resolvable references, confirmed-plan prerequisites, batch/material reconciliation, positive and negative start prerequisites, combined filters, request idempotency, invalid cancellation reasons, closed-order restrictions, unchanged Inventory/planning data, local reload persistence and failed-write rollback. Prior Planning/Dashboard checks continue passing.
+
+Browser checks prepared MIR-003 for PO-003 with an optional note, verified start remained blocked, and requested cancellation of PO-004 while its status stayed On hold and issued quantities stayed zero. Those two local mock requests remain in this browser for review. Reload retained MIR-003. Completed PO-001 hid start/cancellation actions; PO-002 displayed recorded progress and issuance. Search/status combination, Escape/filter/focus preservation, no-result recovery, keyboard containment, scrolling with visible Close, desktop/tablet sizing, all five sidebar destinations and unchanged Dashboard totals were verified. No console warnings or errors were captured. No positive start was clicked in the browser because the shared seed contains no eligible Ready order; that eligibility path was checked in the pure model.
+
+Next review the Baker layout with the lead developer. Establish official order creation/cancellation capabilities and Inventory handoff contracts before implementing external writes. Production Results remains the next layout feature, using these same order/batch references. No HR integration is included.
 
 ## Styling and dependencies
 
@@ -193,7 +242,7 @@ Keep interface text tied to a task: labels, units, status, instructions needed t
 
 Before implementing each feature, map every agreed responsibility to working behavior and an acceptance check. Complete and verify the selected feature's workflow, including validation, cancellation, empty states, and persistence where required. Identify dependencies explicitly; fixtures must not be presented as a live inter-module integration.
 
-Recipes and Production Planning now have their reviewed prototype workflows. The next layout feature after approval is Production Order Management, followed by Production Results. Admin-specific actions and live integration contracts remain deferred.
+Recipes and Production Planning now have their reviewed prototype workflows. The next layout feature after the Orders review is Production Results. Admin-specific actions and live integration contracts remain deferred.
 
 ## Future authentication and integrations
 
