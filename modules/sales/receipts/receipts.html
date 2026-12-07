@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Search and reprint completed Sales receipts.">
+  <title>Receipts | Pan De Gaianna ERP</title><link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="stylesheet" href="../styles/sales.css"><link rel="stylesheet" href="./receipts.css"><link rel="stylesheet" href="../styles/receipt-print.css">
+  <script type="module" src="./receipts.js"></script>
+</head>
+<body class="sales-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <aside id="sales-sidebar" class="sales-sidebar" aria-label="Sales workspace"></aside>
+  <div class="sales-workspace">
+    <header id="sales-header" class="sales-header"></header>
+    <main id="main-content" tabindex="-1">
+      <div class="page-heading"><div><h1>Receipts</h1><p class="page-description">Search, view, and print receipts for completed sales.</p></div></div>
+      <p id="storage-notice" class="notice" role="status" hidden></p>
+      <section class="receipt-history" aria-labelledby="receipt-history-title">
+        <div class="history-heading"><div><h2 id="receipt-history-title">Receipt history</h2><p id="receipt-count" class="history-count"></p></div>
+          <div class="history-search"><label for="receipt-search">Search receipts</label><input id="receipt-search" type="search" placeholder="Receipt, order, or customer" autocomplete="off"><label for="receipt-type">Receipt type</label><select id="receipt-type"><option value="all">All types</option><option value="walk-in">Walk-in sale</option><option value="pre-order">Pre-order deposit</option></select></div></div>
+        <div class="receipt-table-scroll" role="region" aria-label="Sales receipt history" tabindex="0">
+          <table><caption class="sr-only">Walk-in sale receipts and pre-order deposit acknowledgments</caption><thead><tr><th scope="col">Type</th><th scope="col">Receipt reference</th><th scope="col">Transaction / Pre-order</th><th scope="col">Customer</th><th scope="col">Date and time</th><th scope="col">Cashier</th><th scope="col">Items</th><th scope="col">Total</th><th scope="col">Payment</th><th scope="col">Actions</th></tr></thead><tbody id="receipt-rows"></tbody></table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="receipt-dialog" class="receipt-dialog" aria-labelledby="receipt-dialog-title">
+    <div class="receipt-dialog-heading"><h2 id="receipt-dialog-title">Receipt</h2><button id="close-receipt" class="dialog-close" type="button" aria-label="Close receipt">×</button></div>
+    <p id="receipt-error" class="receipt-error" role="alert" hidden></p>
+    <div id="receipt-content"></div>
+    <div class="receipt-dialog-actions"><button id="receipt-print" class="button button-secondary" type="button">Print / Reprint</button><button id="receipt-done" class="button button-primary" type="button">Close</button></div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Cashier dashboard for Pan De Gaianna Sales.">
+  <title>Cashier Dashboard | Pan De Gaianna ERP</title><link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="stylesheet" href="../styles/sales.css"><link rel="stylesheet" href="./dashboard.css"><script type="module" src="./dashboard.js"></script>
+</head>
+<body class="sales-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <aside id="sales-sidebar" class="sales-sidebar" aria-label="Sales workspace"></aside>
+  <div class="sales-workspace"><header id="sales-header" class="sales-header"></header>
+    <main id="main-content" tabindex="-1">
+      <div class="page-heading"><div><h1>Cashier Dashboard</h1><p class="page-description">Welcome back, <span id="welcome-name">Cashier</span>. Here is today's sales activity.</p></div><time id="current-date" class="date-block"></time></div>
+      <p id="storage-notice" class="notice" role="status" hidden></p>
+      <section aria-labelledby="overview-title"><h2 id="overview-title" class="sr-only">Today's overview</h2><div id="sales-overview" class="stat-grid"></div></section>
+      <nav class="quick-actions" aria-label="Cashier actions"><a class="button button-primary" href="../pos/pos.html">New Sale</a><a class="button button-secondary" href="../pre-orders/pre-orders.html">Create Pre-order</a></nav>
+      <div class="dashboard-grid">
+        <section class="panel" aria-labelledby="transactions-title"><div class="panel-heading"><h2 id="transactions-title">Recent transactions</h2><span id="transaction-count" class="record-sub"></span></div><div class="table-scroll" role="region" aria-label="Recent transactions" tabindex="0"><table><caption class="sr-only">Recent sales transactions</caption><thead><tr><th scope="col">Reference</th><th scope="col">Date and time</th><th scope="col">Items</th><th scope="col">Total</th><th scope="col">Status</th></tr></thead><tbody id="recent-transactions"></tbody></table></div></section>
+        <section class="panel pickup-panel" aria-labelledby="pickups-title"><div class="panel-heading pickup-heading"><div><h2 id="pickups-title">Upcoming Pickups</h2><span id="pickup-month" class="record-sub"></span></div><div class="calendar-nav"><button id="calendar-prev" type="button" class="button button-secondary" aria-label="Previous month">‹</button><button id="calendar-today" type="button" class="button button-secondary">Today</button><button id="calendar-next" type="button" class="button button-secondary" aria-label="Next month">›</button></div></div><div class="calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div id="pickup-calendar" class="pickup-calendar" role="grid" aria-label="Monthly pickup calendar"></div><div class="calendar-legend"><span><i class="legend-confirmed"></i> Confirmed</span><span><i class="legend-ready"></i> Ready</span></div><section class="selected-pickups" aria-labelledby="selected-date-title"><div class="selected-date-heading"><h3 id="selected-date-title">Pickups</h3><span id="pickup-count" class="record-sub"></span></div><div id="selected-pickup-list" class="selected-pickup-list"></div></section></section>
+      </div>
+    </main><noscript><p class="noscript-notice">Enable JavaScript to load the Sales navigation and dashboard.</p></noscript>
+  </div>
+  <dialog id="pickup-detail-dialog" class="pickup-detail-dialog" aria-labelledby="pickup-detail-title"><div class="panel-heading"><h2 id="pickup-detail-title">Pre-order details</h2><button id="close-pickup-detail" class="button button-secondary" type="button">Close</button></div><div id="pickup-detail-content"></div><div class="detail-dialog-actions"><a id="open-preorders" class="button button-secondary" href="../pre-orders/pre-orders.html">Pre-order management</a></div></dialog>
+</body></html>

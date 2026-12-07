@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Build, take cash payment for, and receipt a bakery sales order.">
+  <title>Point of Sale | Pan De Gaianna ERP</title><link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="stylesheet" href="../styles/sales.css"><link rel="stylesheet" href="./pos.css"><link rel="stylesheet" href="../styles/receipt-print.css">
+  <script type="module" src="./pos.js"></script>
+</head>
+<body class="sales-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <aside id="sales-sidebar" class="sales-sidebar" aria-label="Sales workspace"></aside>
+  <div class="sales-workspace">
+    <header id="sales-header" class="sales-header"></header>
+    <main id="main-content" class="pos-main" tabindex="-1">
+      <div class="page-heading"><div><h1>Point of Sale</h1><p class="page-description">Search products, check demo availability, and prepare an order.</p></div></div>
+      <p id="pos-feedback" class="pos-feedback no-print" role="status" aria-live="polite" hidden></p>
+      <div class="pos-workspace">
+        <section class="catalog-panel" aria-labelledby="catalog-title">
+          <div class="catalog-heading"><div><h2 id="catalog-title">Product catalog</h2><p>Availability shown is local demo stock.</p></div></div>
+          <div class="catalog-filters">
+            <div class="search-control"><label for="product-search">Search products</label><input id="product-search" type="search" placeholder="Name or product ID" autocomplete="off"></div>
+            <div class="category-control"><label for="category-filter">Category</label><select id="category-filter"><option value="all">All Products</option></select></div>
+          </div>
+          <p id="catalog-error" class="pos-error" role="alert" hidden></p>
+          <div id="product-grid" class="product-grid" aria-live="polite"></div>
+        </section>
+        <aside class="order-panel" aria-labelledby="order-title">
+          <div class="order-heading"><div><h2 id="order-title">Current Order</h2><p id="cart-count"></p></div><button id="clear-cart" class="button button-secondary clear-button" type="button" disabled>Clear Cart</button></div>
+          <p id="cart-error" class="pos-error" role="alert" hidden></p>
+          <div id="cart-lines" class="cart-lines" aria-live="polite"></div>
+          <div class="cart-empty" id="cart-empty"><span id="cart-empty-icon" class="cart-empty-icon" aria-hidden="true"></span><strong>Your cart is empty</strong><p>Add products from the catalog to start an order.</p></div>
+          <div class="order-totals" aria-label="Order totals"><div><span>Total items</span><strong id="total-quantity"></strong></div><div><span>Subtotal</span><strong id="order-subtotal"></strong></div><div class="grand-total"><span>Total amount</span><strong id="order-total"></strong></div></div>
+          <button id="proceed-payment" class="button button-primary proceed-button" type="button" disabled>Proceed to Payment</button>
+          <p class="payment-note">Demo stock only. Cash is the temporary prototype payment method.</p>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="order-review" class="order-review" aria-labelledby="payment-title">
+    <section id="payment-panel">
+      <div class="review-heading"><div><h2 id="payment-title">Cash Payment</h2><p>Review this order, enter the cash received, and confirm payment.</p></div><button id="close-payment" class="dialog-close" type="button" aria-label="Cancel payment and return to cart">×</button></div>
+      <p id="payment-error" class="pos-error dialog-error" role="alert" hidden></p>
+      <div id="review-lines" class="review-lines"></div>
+      <div class="review-totals"><div><span>Total items</span><strong id="review-quantity"></strong></div><div><span>Total amount due</span><strong id="review-total"></strong></div></div>
+      <div class="payment-fields">
+        <div class="payment-method"><span>Payment method</span><strong>Cash</strong><small>Cash only is supported in this prototype.</small></div>
+        <div class="cash-input-group"><label for="cash-received">Cash received (PHP)</label><input id="cash-received" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="cash-feedback"></div>
+        <p id="cash-feedback" class="cash-feedback" role="status" aria-live="polite"></p>
+        <div class="change-row"><span>Customer change</span><strong id="customer-change"></strong></div>
+      </div>
+      <div class="payment-actions"><button id="cancel-payment" class="button button-secondary" type="button">Return to Cart</button><button id="confirm-payment" class="button button-primary" type="button" disabled>Confirm Payment</button></div>
+    </section>
+    <section id="payment-success" class="payment-success" aria-labelledby="payment-success-title" hidden>
+      <div class="review-heading"><div><h2 id="payment-success-title">Payment successful</h2><p id="payment-success-reference"></p></div></div>
+      <p class="payment-success-note">The completed sale, cash payment, and demo stock movements were saved together.</p>
+      <dl class="success-payment-summary"><div><dt>Amount paid</dt><dd id="success-amount-paid"></dd></div><div><dt>Change</dt><dd id="success-change"></dd></div></dl>
+      <div class="success-dialog-actions"><button id="dialog-print-receipt" class="button button-secondary" type="button">Print Receipt</button><button id="dialog-new-sale" class="button button-primary" type="button">New Sale</button></div>
+      <div id="dialog-receipt"></div>
+    </section>
+  </dialog>
+</body>
+</html>
