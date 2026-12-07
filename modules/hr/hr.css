@@ -1,0 +1,302 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  --espresso: #3D2B1F;
+  --cinnamon: #A66A3F;
+  --wheat: #DDB892;
+  --cream: #FAF6EF;
+  --white: #FFFFFF;
+  --text-muted: #7A6A5E;
+  --border-light: #EFE6DC;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'DM Sans', Arial, Helvetica, sans-serif;
+  background-color: var(--cream);
+  color: var(--espresso);
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Espresso Left Sidebar */
+.sidebar {
+  width: 240px;
+  background-color: var(--espresso);
+  color: var(--white);
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.brand {
+  font-size: 1.2rem;
+  font-weight: 700;
+  padding: 0 12px 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-links {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-links a {
+  display: block;
+  color: var(--white);
+  text-decoration: none;
+  padding: 11px 14px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  transition: background-color 0.2s;
+}
+
+.nav-links a:hover {
+  background-color: rgba(166, 106, 63, 0.35);
+}
+
+.nav-links a.active {
+  background-color: var(--cinnamon);
+  font-weight: 600;
+}
+
+/* Cream Main Content Area */
+.main-content {
+  flex: 1;
+  padding: 32px 36px;
+  max-width: 1200px;
+}
+
+.page-header {
+  margin-bottom: 20px;
+}
+
+.page-header h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--espresso);
+}
+
+.page-header p {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  margin-top: 4px;
+}
+
+/* Sub-navigation pills */
+.hr-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.hr-tabs a {
+  text-decoration: none;
+  color: var(--espresso);
+  background-color: var(--white);
+  border: 1px solid var(--border-light);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background-color 0.2s;
+}
+
+.hr-tabs a:hover {
+  background-color: var(--wheat);
+}
+
+/* Summary Stat Cards */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background-color: var(--white);
+  padding: 20px 24px;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(61, 43, 31, 0.04);
+}
+
+.stat-card .label {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 10px;
+}
+
+.stat-card .value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--espresso);
+}
+
+/* Section Cards */
+.card {
+  background-color: var(--white);
+  padding: 24px;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(61, 43, 31, 0.04);
+  margin-bottom: 24px;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.card h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+/* Wheat Highlight Strip (same as Pandesal highlight bar in mockup) */
+.highlight-banner {
+  background-color: var(--wheat);
+  color: var(--espresso);
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-weight: 500;
+  margin-bottom: 16px;
+  font-size: 0.92rem;
+}
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+th, td {
+  text-align: left;
+  padding: 13px 10px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+th {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+/* Forms */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+  background-color: var(--cream);
+  padding: 16px;
+  border-radius: 10px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: var(--espresso);
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #D8CBB8;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  background-color: var(--white);
+  color: var(--espresso);
+}
+
+/* Espresso & Cinnamon Buttons */
+.btn-primary {
+  background-color: var(--espresso);
+  color: var(--white);
+  border: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-primary:hover {
+  background-color: var(--cinnamon);
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.btn-approve {
+  background-color: var(--cinnamon);
+  color: var(--white);
+}
+
+.btn-reject {
+  background-color: var(--cream);
+  color: var(--espresso);
+  border: 1px solid #D8CBB8;
+}
+
+/* Status Badges */
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.badge-active {
+  background-color: var(--wheat);
+  color: var(--espresso);
+}
+
+.badge-leave {
+  background-color: var(--cream);
+  color: var(--cinnamon);
+  border: 1px solid var(--cinnamon);
+}
+
+/* Responsive adjustment for smaller screens */
+@media (max-width: 768px) {
+  body {
+    flex-direction: column;
+  }
+  .sidebar {
+    width: 100%;
+  }
+  .main-content {
+    padding: 20px;
+  }
+}
