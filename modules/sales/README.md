@@ -20,6 +20,7 @@ The prototype is desktop-first and uses browser-native HTML, CSS, and JavaScript
 - Cash-only walk-in checkout with payment/change validation and a single-write Sales data update.
 - Historical receipt generation, search, viewing, print, and reprint for walk-in sales and pre-order deposits.
 - Pre-order customer and pickup validation, configurable provisional minimum deposit, cash change/balance calculation, one-write confirmation, history filters, and saved acknowledgment rendering.
+- Pre-order Confirmed → Ready → Collected lifecycle, pickup balance payment, final receipt, and stock validation with a single saved Sales update.
 - Dashboard reporting from completed transaction records.
 - Validated, replaceable Sales storage boundary at `pan-de-gaianna.sales.v1`.
 - Integer-centavo currency data and Philippine Peso display formatting.
@@ -91,7 +92,7 @@ There is no separate receipt collection: receipt history is a projection of save
 Run all Sales model, checkout, payment, stock adapter, and receipt model tests from the repository root:
 
 ```powershell
-node --test modules/sales/pos/pos-model.test.mjs modules/sales/pos/payment-model.test.mjs modules/sales/data/sales-checkout.test.mjs modules/sales/pre-orders/pre-order-model.test.mjs modules/sales/dashboard/pickup-calendar-model.test.mjs modules/sales/receipts/receipt-model.test.mjs
+node --test modules/sales/pos/pos-model.test.mjs modules/sales/pos/payment-model.test.mjs modules/sales/data/sales-checkout.test.mjs modules/sales/data/sales-fulfillment.test.mjs modules/sales/pre-orders/pre-order-model.test.mjs modules/sales/dashboard/pickup-calendar-model.test.mjs modules/sales/receipts/receipt-model.test.mjs
 ```
 
 Transactions hold `reference`, ISO `createdAt`, integer `totalCentavos`, `status`, and optionally `itemCount`. Pre-orders may hold `reference`, `customerName`, ISO `pickupAt`, `remainingBalanceCentavos`, and `status`. The dashboard counts only completed transactions on today's Asia/Manila business date; sums their integer-centavo totals; counts confirmed pre-orders awaiting readiness; and counts ready, uncollected pre-orders separately. Completed and cancelled/collected orders do not appear in upcoming pickups.
@@ -104,11 +105,11 @@ First and last names are converted to uppercase as typed/pasted and normalized a
 
 Pickup date and time are selected through a calendar-style date picker and 12-hour hour/minute/AM-PM controls. The calendar shares the dashboard's month grid/date utilities, defaults to the current Asia/Manila month, disables past days, and requires an explicit date click. The picker converts the chosen time to 24-hour form and validates a future timestamp interpreted in `Asia/Manila` (UTC+08:00), including same-day time checks. No opening hours, lead time, holiday schedule, or order capacity is assumed. Scheduling a pickup does not verify production availability or guarantee fulfillment.
 
-`PREORDER_DEPOSIT_PERCENT` centralizes the provisional 50% minimum deposit. It is not an approved bakery policy and is not adjustable per cashier/order. Fractional-centavo requirements round up. Applied deposit may be from that minimum through the order total. Cash tendered must cover the deposit; change is cash less deposit, and remaining balance is total less deposit. Fully prepaid orders remain confirmed and unfulfilled. Current sellable stock is displayed as demo reference only; confirmation creates no stock reservation, deduction, movement, or Operations/Inventory record. Prompt #06 will own readiness, collection, balance payment, and fulfillment transitions; no such actions are exposed here.
+`PREORDER_DEPOSIT_PERCENT` centralizes the provisional 50% minimum deposit. It is not an approved bakery policy and is not adjustable per cashier/order. Fractional-centavo requirements round up. Applied deposit may be from that minimum through the order total. Cash tendered must cover the deposit; change is cash less deposit, and remaining balance is total less deposit. Fully prepaid orders remain confirmed and unfulfilled until pickup is completed.
 
 `data/sales-preorder.js` refreshes the current valid Sales/catalog snapshot immediately before confirmation, revalidates customer, future pickup, sellable catalog membership, prices, quantities, totals, and cash, then prepares the pre-order and payment before one `saveSalesData` write. Secure random IDs and references are collision checked. A request ID plus canonical fingerprint makes identical retry idempotent and conflicting reuse fail. Write failure leaves the browser draft available and adds no partial record. LocalStorage single-key writes do not provide database-grade transactions or multi-tab concurrency guarantees.
 
-The create-order catalog is retrieved from the existing Sales catalog/availability adapter and rendered as searchable local product cards with combined category filters. Current stock quantity and status are informational; zero-stock sellable items and quantities above today's stock can still be ordered as future demand. Editable positive whole-number line quantities, duplicate additions, removal, and confirmed clear-order action update safe centavo totals. No stock reservation/deduction occurs. Pre-order acknowledgments are projections of saved pre-order/payment snapshots, without a separate receipt collection. They are available from the success view and unified Receipts history, searchable by acknowledgment/pre-order/payment reference, formatted customer name, or contact. Printing/viewing does not write records. They are demo deposit acknowledgments, not official tax invoices. The dashboard's monthly pickup calendar uses saved pre-orders and Asia/Manila business dates, distinguishes confirmed/ready counts, excludes collected/cancelled/completed records, and opens selected saved details. Dashboard sales metrics remain derived from completed walk-in transactions only. Product and cashier data remain demo fixtures, and live ERP integrations are pending.
+The create-order catalog is retrieved from the existing Sales catalog/availability adapter and rendered as searchable local product cards with combined category filters. Current stock quantity and status are informational; zero-stock sellable items and quantities above today's stock can still be ordered as future demand. Editable positive whole-number line quantities, duplicate additions, removal, and confirmed clear-order action update safe centavo totals. No stock reservation/deduction occurs at confirmation. Pre-order acknowledgments are projections of saved pre-order/payment snapshots, without a separate receipt collection. They are available from the success view and unified Receipts history, searchable by acknowledgment/pre-order/payment reference, formatted customer name, or contact. Printing/viewing does not write records. They are demo deposit acknowledgments, not official tax invoices. The dashboard's monthly pickup calendar uses saved pre-orders and Asia/Manila business dates, distinguishes confirmed/ready counts, excludes collected/cancelled/completed records, and opens selected saved details. Dashboard sales metrics include completed transactions only; a pre-order contributes once when collected. Product and cashier data remain demo fixtures, and live ERP integrations are pending.
 
 Additional tests:
 
@@ -119,6 +120,22 @@ node --test modules/sales/pre-orders/pre-order-model.test.mjs
 The test uses isolated in-memory LocalStorage and fictional customer data; it does not read or modify browser storage.
 
 Prompt #05.2 adds actual uppercase normalization at both input and model/service boundaries, preserving note whitespace and line breaks and preserving all historical records as stored. The date picker retains its selected date while its displayed month/year changes; the hour/minute/AM-PM selector requires all components and correctly handles midnight/noon. The standard full test command above includes uppercase, date-selection, calendar, time conversion, historical snapshot, and legacy-data tests.
+
+## Pickup fulfillment (Prompt #06)
+
+The Pre-orders detail view offers **Mark Ready** for a confirmed order and **Collect & Complete** for a ready order. Mark Ready is currently a manual Sales action using the demo cashier identity; it does not claim that Operations approved production readiness. Business owners must confirm who may declare an order ready and the conditions for doing so.
+
+Collection reloads the Sales snapshot and validates every ordered product against the current sellable catalog and the replaceable local Inventory adapter before processing any payment. If any product is unavailable or the remaining cash balance is insufficient, collection stops without saving a payment, completed sale, or stock movement. The order's original item names and unit prices are retained. The final update sets the order to Collected, completes exactly one sale for the full historical order total, adds one balance payment only when a balance is due, and records one outbound movement per product. These records and the order state are prepared together and persisted with one `localStorage.setItem` to the Sales data key. A fully prepaid pickup creates no zero-value payment. Repeated collection is rejected after the saved Collected state is observed.
+
+Completed pickups appear once in dashboard sales metrics and in Receipts as **Pre-order fulfillment**. The final receipt shows the original deposit and any balance paid at pickup; the earlier deposit acknowledgment remains available. The Sales store is still a browser-local prototype, so a single-key write is not a database transaction and does not protect concurrent updates from multiple tabs.
+
+No active Inventory, Finance, or cross-module API contract is present in this repository. `pos/pos-stock.js` remains demo stock only, and Sales does not write Operations planning or production-order records. A live handoff needs module-owner agreement on product IDs, stock validation/issuance, readiness authority, payment records, permissions, and persistence before replacing the local adapters. In particular, policy decisions about deposits, refunds/cancellations, pickup hours, and readiness are not assumed by this implementation.
+
+Focused fulfillment tests:
+
+```powershell
+node --test modules/sales/data/sales-fulfillment.test.mjs modules/sales/pre-orders/pre-order-model.test.mjs modules/sales/receipts/receipt-model.test.mjs
+```
 
 ## Future integration boundaries
 
@@ -137,7 +154,7 @@ The Sales module does not modify Operations planning records or any other group'
 
 ## Pending features and limitations
 
-- Prompt #06 order readiness, pickup, remaining-balance payment, final sales completion, and fulfillment coordination.
+- Approved bakery policies, real Operations readiness confirmation, and live Inventory/Finance integration contracts.
 - Real authentication, authorization, shared catalog, live inventory, backend persistence, and cross-module contracts.
 - Dashboard has meaningful empty states until real local Sales records exist; the prototype foundation does not seed transactions or pre-orders.
 - Cart drafts are intentionally not persisted. A completed local demo sale is persisted in the browser's Sales key.

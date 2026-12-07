@@ -6,7 +6,10 @@ import { getPosSnapshot } from '../pos/pos-stock.js';
 import { parseCashCentavos } from '../pos/payment-model.js';
 import { calculatePreOrderPayment, filterPreOrderProducts, filterPreOrders, formatTwelveHourTime, normalizeCustomer, normalizePreOrderItems, parsePickupSchedule, twelveHourTimeTo24, uppercaseInputPreservingSelection } from './pre-order-model.js';
 import { confirmPreOrder } from '../data/sales-preorder.js';
+import { collectPreOrder, markPreOrderReady } from '../data/sales-fulfillment.js';
 import { renderPreOrderAcknowledgment } from '../receipts/pre-order-receipt-renderer.js';
+import { getReceiptRecord } from '../receipts/receipt-model.js';
+import { renderReceipt } from '../receipts/receipt-renderer.js';
 import { buildPickupCalendar } from '../dashboard/pickup-calendar-model.js';
 
 initializeLayout('pre-orders', 'Pre-orders');
@@ -173,6 +176,7 @@ function showRecord(order) {
   const data = refreshSalesData(); const latest = data.preOrders.find(item => item.reference === order.reference) || order;
   const payment = data.payments.find(p => p.reference === latest.depositPaymentReference);
   activeRecord = { preOrder: latest, payment };
+  setMessage($('#detail-error'), '');
   const content = $('#detail-content');
   if (payment) renderPreOrderAcknowledgment(content, activeRecord);
   else {
@@ -186,7 +190,22 @@ function showRecord(order) {
     const balance = document.createElement('p'); balance.textContent = `Remaining balance: ${formatPeso(latest.remainingBalanceCentavos || 0)}`;
     card.append(heading, reference, contact, pickup, status, total, balance); content.replaceChildren(card);
   }
-  $('#detail-print').disabled = !payment; $('#detail-dialog').showModal();
+  $('#detail-ready').hidden = latest.status !== 'confirmed';
+  $('#detail-collect').hidden = latest.status !== 'ready';
+  $('#detail-final-receipt').hidden = latest.status !== 'collected';
+  $('#detail-print').disabled = !payment;
+  $('#detail-print').textContent = 'Print Acknowledgment';
+  if (!$('#detail-dialog').open) $('#detail-dialog').showModal();
+}
+function showFinalReceipt() {
+  const record = getReceiptRecord(refreshSalesData(), activeRecord?.preOrder?.saleReference);
+  if (!record) return setMessage($('#detail-error'), 'The saved final receipt is unavailable. Refresh Sales data and try again.');
+  try {
+    renderReceipt($('#detail-content'), record);
+    $('#detail-print').textContent = 'Print Final Receipt';
+    $('#detail-print').disabled = false;
+    setMessage($('#detail-error'), '');
+  } catch (error) { setMessage($('#detail-error'), error.message); }
 }
 
 $('#create-order').addEventListener('click', openForm); $('#close-form').addEventListener('click', closeForm); $('#cancel-form').addEventListener('click', closeForm);
@@ -242,10 +261,49 @@ $('#review-confirm').addEventListener('click', () => {
 rows.addEventListener('click', event => { const ref = event.target.closest('[data-view]')?.dataset.view; if (!ref) return; const order = refreshSalesData().preOrders.find(item => item.reference === ref); if (order) showRecord(order); });
 ['#order-search', '#status-filter', '#pickup-filter'].forEach(selector => $(selector).addEventListener('input', renderHistory));
 $('#detail-close').addEventListener('click', () => $('#detail-dialog').close()); $('#detail-print').addEventListener('click', () => window.print());
+$('#detail-ready').addEventListener('click', () => {
+  try { showRecord(markPreOrderReady(activeRecord.preOrder.reference)); renderHistory(); }
+  catch (error) { setMessage($('#detail-error'), error.message); }
+});
+$('#detail-collect').addEventListener('click', () => {
+  const order = activeRecord?.preOrder;
+  if (!order) return;
+  $('#collection-reference').textContent = order.reference;
+  $('#collection-balance').textContent = formatPeso(order.remainingBalanceCentavos);
+  $('#collection-change').textContent = '—';
+  $('#collection-cash').value = '';
+  $('#collection-cash-field').hidden = order.remainingBalanceCentavos === 0;
+  $('#prepaid-pickup-note').hidden = order.remainingBalanceCentavos !== 0;
+  $('#collection-confirm').disabled = false;
+  setMessage($('#collection-error'), '');
+  $('#collection-dialog').showModal();
+});
+$('#detail-final-receipt').addEventListener('click', showFinalReceipt);
+$('#collection-cash').addEventListener('input', () => {
+  const cash = parseCashCentavos($('#collection-cash').value);
+  const balance = activeRecord?.preOrder?.remainingBalanceCentavos ?? 0;
+  $('#collection-change').textContent = cash.valid && cash.centavos >= balance ? formatPeso(cash.centavos - balance) : '—';
+});
+$('#collection-close').addEventListener('click', () => $('#collection-dialog').close());
+$('#collection-cancel').addEventListener('click', () => $('#collection-dialog').close());
+$('#collection-confirm').addEventListener('click', () => {
+  const order = activeRecord?.preOrder;
+  if (!order) return;
+  const cash = order.remainingBalanceCentavos === 0 ? { valid: true, centavos: 0 } : parseCashCentavos($('#collection-cash').value);
+  if (!cash.valid) return setMessage($('#collection-error'), cash.error || 'Enter a valid cash amount.');
+  const button = $('#collection-confirm'); button.disabled = true;
+  try {
+    const result = collectPreOrder({ reference: order.reference, cashTenderedCentavos: cash.centavos });
+    $('#collection-dialog').close();
+    showRecord(result.preOrder);
+    renderHistory();
+  } catch (error) { setMessage($('#collection-error'), error.message || 'The order was not collected.'); }
+  finally { button.disabled = false; }
+});
 $('#success-close').addEventListener('click', () => $('#success-dialog').close()); $('#success-print').addEventListener('click', () => window.print());
 $('#success-view').addEventListener('click', () => { $('#success-dialog').close(); if (activeRecord?.preOrder) showRecord(activeRecord.preOrder); });
 $('#new-order').addEventListener('click', () => { $('#success-dialog').close(); openForm(); });
-for (const id of ['review-dialog', 'detail-dialog', 'success-dialog']) { $(`#${id}`).addEventListener('close', () => { const paper = $(`#${id} .receipt-print-surface`); if (paper) paper.classList.add('print-target'); }); }
+for (const id of ['review-dialog', 'detail-dialog', 'collection-dialog', 'success-dialog']) { $(`#${id}`).addEventListener('close', () => { const paper = $(`#${id} .receipt-print-surface`); if (paper) paper.classList.add('print-target'); }); }
 window.addEventListener('storage', event => { if (event.key === 'pan-de-gaianna.sales.v1') renderHistory(); });
 initializePickupPicker();
 try { refreshCatalog(); } catch (error) { setMessage($('#storage-notice'), error.message); }

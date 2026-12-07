@@ -29,6 +29,7 @@ function isNonnegativeCentavos(value) {
 }
 
 function isValidWalkInTransaction(record) {
+  if (record.type === 'pre-order-fulfillment') return isValidPreOrderFulfillmentTransaction(record);
   if (record.type !== 'walk-in-sale' && record.checkoutId === undefined) return true;
   if (record.type !== 'walk-in-sale' || typeof record.id !== 'string' || !record.id
     || typeof record.checkoutId !== 'string' || typeof record.requestFingerprint !== 'string'
@@ -55,6 +56,33 @@ function isValidWalkInTransaction(record) {
     && record.subtotalCentavos === record.totalCentavos;
 }
 
+function isValidPreOrderFulfillmentTransaction(record) {
+  if (typeof record.id !== 'string' || !record.id || typeof record.reference !== 'string'
+    || typeof record.preOrderReference !== 'string' || typeof record.receiptReference !== 'string'
+    || typeof record.paymentReference !== 'string' || !Array.isArray(record.paymentReferences)
+    || !record.paymentReferences.includes(record.paymentReference)
+    || record.status !== 'completed' || !/^\d{4}-\d{2}-\d{2}$/.test(record.businessDate)
+    || typeof record.createdAt !== 'string' || Number.isNaN(Date.parse(record.createdAt))
+    || !isRecord(record.cashier) || typeof record.cashier.id !== 'string'
+    || typeof record.cashier.displayName !== 'string'
+    || !Number.isSafeInteger(record.itemCount) || record.itemCount <= 0
+    || !isNonnegativeCentavos(record.subtotalCentavos) || !isNonnegativeCentavos(record.totalCentavos)
+    || record.subtotalCentavos !== record.totalCentavos || !Array.isArray(record.items) || !record.items.length) return false;
+  let quantity = 0;
+  let total = 0;
+  for (const item of record.items) {
+    if (!isRecord(item) || typeof item.productId !== 'string' || typeof item.productName !== 'string'
+      || !Number.isSafeInteger(item.unitPriceCentavos) || item.unitPriceCentavos <= 0
+      || !Number.isSafeInteger(item.quantity) || item.quantity <= 0
+      || !isNonnegativeCentavos(item.lineSubtotalCentavos)
+      || item.lineSubtotalCentavos !== item.unitPriceCentavos * item.quantity) return false;
+    quantity += item.quantity;
+    total += item.lineSubtotalCentavos;
+  }
+  return Number.isSafeInteger(quantity) && quantity === record.itemCount
+    && Number.isSafeInteger(total) && total === record.totalCentavos;
+}
+
 function isValidPreOrder(record) {
   if (!record.id) return true; // retain compatibility with legacy v1 records
   const hasStructuredCustomer = isRecord(record.customer);
@@ -78,7 +106,15 @@ function isValidPreOrder(record) {
     || !Number.isSafeInteger(record.downPaymentPercent) || record.downPaymentPercent < 1 || record.downPaymentPercent > 100
     || !isNonnegativeCentavos(record.minimumDownPaymentCentavos) || !isNonnegativeCentavos(record.amountPaidCentavos)
     || !isNonnegativeCentavos(record.remainingBalanceCentavos)
-    || record.amountPaidCentavos + record.remainingBalanceCentavos !== record.totalCentavos
+    || (record.status === 'collected'
+      ? (!isNonnegativeCentavos(record.balancePaidCentavos)
+        || record.amountPaidCentavos + record.balancePaidCentavos !== record.totalCentavos
+        || record.remainingBalanceCentavos !== 0
+        || typeof record.saleReference !== 'string' || typeof record.finalReceiptReference !== 'string'
+        || typeof record.collectedAt !== 'string' || Number.isNaN(Date.parse(record.collectedAt)))
+      : (record.amountPaidCentavos + record.remainingBalanceCentavos !== record.totalCentavos
+        || record.balancePaidCentavos !== undefined || record.saleReference !== undefined
+        || record.finalReceiptReference !== undefined || record.collectedAt !== undefined))
     || typeof record.depositPaymentReference !== 'string' || typeof record.acknowledgmentReference !== 'string'
     || !Array.isArray(record.paymentReferences) || !record.paymentReferences.includes(record.depositPaymentReference)
     || !Array.isArray(record.items) || !record.items.length || !isRecord(record.cashier)
@@ -103,27 +139,54 @@ export function isValidSalesData(data) {
     .every(key => Array.isArray(data[key]))
     && data.transactions.every(record => isRecord(record) && typeof record.reference === 'string'
       && typeof record.createdAt === 'string' && !Number.isNaN(Date.parse(record.createdAt))
-      && isNonnegativeCentavos(record.totalCentavos) && isValidWalkInTransaction(record))
+      && isNonnegativeCentavos(record.totalCentavos) && isValidWalkInTransaction(record)
+      && (record.type !== 'pre-order-fulfillment' || data.preOrders.some(order => order.reference === record.preOrderReference
+        && order.status === 'collected' && order.saleReference === record.reference
+        && order.finalReceiptReference === record.receiptReference
+        && order.totalCentavos === record.totalCentavos && order.items.length === record.items.length
+        && record.items.every((item, index) => item.productId === order.items[index].productId
+          && item.quantity === order.items[index].quantity && item.unitPriceCentavos === order.items[index].unitPriceCentavos)
+        && record.paymentReferences.includes(order.depositPaymentReference)
+        && record.paymentReferences.every(reference => data.payments.some(payment => payment.reference === reference
+          && payment.preOrderReference === order.reference))
+        && (order.balancePaidCentavos === 0
+          ? record.paymentReference === order.depositPaymentReference
+          : data.payments.some(payment => payment.reference === record.paymentReference
+            && payment.purpose === 'pre-order-balance' && payment.amountAppliedCentavos === order.balancePaidCentavos)))))
     && data.preOrders.every(record => isRecord(record) && typeof record.reference === 'string' && typeof record.status === 'string' && isValidPreOrder(record)
       && (!record.id || data.payments.some(payment => payment.reference === record.depositPaymentReference
         && payment.preOrderReference === record.reference && payment.amountAppliedCentavos === record.amountPaidCentavos
-        && payment.acknowledgmentReference === record.acknowledgmentReference)))
+        && payment.acknowledgmentReference === record.acknowledgmentReference))
+      && (record.status !== 'collected' || data.transactions.some(transaction => transaction.type === 'pre-order-fulfillment'
+        && transaction.reference === record.saleReference && transaction.preOrderReference === record.reference)))
     && data.payments.every(record => isRecord(record) && (record.preOrderReference !== undefined
-      ? (typeof record.id === 'string' && typeof record.reference === 'string' && record.purpose === 'pre-order-deposit'
+      ? (typeof record.id === 'string' && typeof record.reference === 'string'
+        && ['pre-order-deposit', 'pre-order-balance'].includes(record.purpose)
         && record.method === 'cash' && record.status === 'paid' && typeof record.preOrderReference === 'string'
         && isNonnegativeCentavos(record.amountAppliedCentavos) && record.amountAppliedCentavos > 0
         && isNonnegativeCentavos(record.cashTenderedCentavos) && isNonnegativeCentavos(record.changeCentavos)
         && record.cashTenderedCentavos === record.amountAppliedCentavos + record.changeCentavos
-        && typeof record.paidAt === 'string' && !Number.isNaN(Date.parse(record.paidAt)) && isRecord(record.cashier))
+        && typeof record.paidAt === 'string' && !Number.isNaN(Date.parse(record.paidAt)) && isRecord(record.cashier)
+        && (record.purpose !== 'pre-order-balance' || (typeof record.transactionReference === 'string'
+          && data.transactions.some(transaction => transaction.type === 'pre-order-fulfillment'
+            && transaction.reference === record.transactionReference && transaction.preOrderReference === record.preOrderReference)
+          && data.preOrders.some(order => order.reference === record.preOrderReference
+            && order.status === 'collected' && order.balancePaidCentavos === record.amountAppliedCentavos))))
       : (record.transactionReference === undefined || (typeof record.reference === 'string' && record.method === 'cash' && record.status === 'paid'
         && typeof record.transactionReference === 'string' && isNonnegativeCentavos(record.amountAppliedCentavos)
         && isNonnegativeCentavos(record.cashTenderedCentavos) && isNonnegativeCentavos(record.changeCentavos)
         && record.cashTenderedCentavos === record.amountAppliedCentavos + record.changeCentavos
         && typeof record.paidAt === 'string' && !Number.isNaN(Date.parse(record.paidAt)) && isRecord(record.cashier)))))
-    && data.stockMovements.every(record => isRecord(record) && (record.movementType !== 'walk-in-sale'
+    && data.stockMovements.every(record => isRecord(record) && (!['walk-in-sale', 'pre-order-fulfillment'].includes(record.movementType)
       || (typeof record.id === 'string' && typeof record.productId === 'string' && record.direction === 'out'
         && Number.isSafeInteger(record.quantity) && record.quantity > 0 && typeof record.transactionReference === 'string'
-        && typeof record.occurredAt === 'string' && !Number.isNaN(Date.parse(record.occurredAt))))));
+        && typeof record.occurredAt === 'string' && !Number.isNaN(Date.parse(record.occurredAt))
+        && (record.movementType !== 'pre-order-fulfillment' || (typeof record.preOrderReference === 'string'
+          && data.transactions.some(transaction => transaction.type === 'pre-order-fulfillment'
+            && transaction.reference === record.transactionReference && transaction.preOrderReference === record.preOrderReference)
+          && data.preOrders.some(order => order.reference === record.preOrderReference
+            && order.status === 'collected' && order.items.some(item => item.productId === record.productId
+              && item.quantity === record.quantity))))))));
 }
 
 export function deriveDashboardMetrics(data, date = businessDate()) {

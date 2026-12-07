@@ -16,17 +16,24 @@ function button(parent, label, action, reference) { const b = document.createEle
 function render() {
   const data = refreshSalesData(); const notice = document.querySelector('#storage-notice'); notice.hidden = !salesStorageNotice; notice.textContent = salesStorageNotice;
   const type = document.querySelector('#receipt-type').value; const query = search.value;
-  const walkIns = type === 'pre-order' ? [] : searchReceiptHistory(getReceiptHistory(data), query).map(record => ({ kind: 'walk-in', ...record, date: record.transaction.createdAt }));
-  const preOrders = type === 'walk-in' ? [] : searchPreOrderAcknowledgments(getPreOrderAcknowledgments(data), query).map(record => ({ kind: 'pre-order', ...record, date: record.preOrder.createdAt }));
-  records = [...walkIns, ...preOrders].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const salesReceipts = type === 'pre-order' ? [] : searchReceiptHistory(getReceiptHistory(data), query)
+    .filter(record => type !== 'pre-order-fulfillment' || record.transaction.type === 'pre-order-fulfillment')
+    .filter(record => type !== 'walk-in' || record.transaction.type !== 'pre-order-fulfillment')
+    .map(record => ({ kind: record.transaction.type === 'pre-order-fulfillment' ? 'fulfillment' : 'walk-in', ...record, date: record.transaction.createdAt }));
+  const preOrders = ['walk-in', 'pre-order-fulfillment'].includes(type) ? [] : searchPreOrderAcknowledgments(getPreOrderAcknowledgments(data), query)
+    .map(record => ({ kind: 'pre-order', ...record, date: record.preOrder.createdAt }));
+  records = [...salesReceipts, ...preOrders].sort((a, b) => String(b.date).localeCompare(String(a.date)));
   document.querySelector('#receipt-count').textContent = `${records.length} ${records.length === 1 ? 'record' : 'records'}`;
   if (salesStorageNotice) return empty('Receipt history is unavailable until Sales data access is restored.');
   if (!records.length) return empty('No matching saved receipts or pre-order acknowledgments.');
   rows.replaceChildren(...records.map(record => {
     const row = document.createElement('tr');
-    if (record.kind === 'walk-in') {
-      const t = record.transaction; cell(row, 'Walk-in sale'); cell(row, t.receiptReference, 'receipt-reference'); cell(row, t.reference); cell(row, '—');
-      cell(row, formatDateTime(t.createdAt)); cell(row, t.cashier?.displayName); cell(row, t.itemCount ?? t.items?.length); cell(row, formatPeso(t.totalCentavos)); cell(row, record.payment?.method === 'cash' ? 'Cash' : record.payment?.method);
+    if (record.kind === 'walk-in' || record.kind === 'fulfillment') {
+      const t = record.transaction; const isFulfillment = record.kind === 'fulfillment';
+      cell(row, isFulfillment ? 'Pre-order fulfillment' : 'Walk-in sale'); cell(row, t.receiptReference, 'receipt-reference'); cell(row, isFulfillment ? t.preOrderReference : t.reference);
+      cell(row, isFulfillment ? customerDisplayName(record.preOrder) : '—');
+      cell(row, formatDateTime(t.createdAt)); cell(row, t.cashier?.displayName); cell(row, t.itemCount ?? t.items?.length); cell(row, formatPeso(t.totalCentavos));
+      cell(row, isFulfillment ? (record.payment?.purpose === 'pre-order-balance' ? `Cash balance ${formatPeso(record.payment.amountAppliedCentavos)}` : 'Fully prepaid') : record.payment?.method === 'cash' ? 'Cash' : record.payment?.method);
       const actions = document.createElement('td'); actions.className = 'receipt-actions-cell'; button(actions, 'View Receipt', 'view', t.reference); button(actions, 'Print / Reprint', 'print', t.reference); row.append(actions);
     } else {
       const p = record.preOrder; cell(row, 'Pre-order deposit'); cell(row, p.acknowledgmentReference, 'receipt-reference'); cell(row, p.reference); cell(row, customerDisplayName(p));
@@ -37,9 +44,10 @@ function render() {
   }));
 }
 function open(reference, shouldPrint = false) {
-  const record = records.find(item => item.kind === 'walk-in' ? item.transaction.reference === reference : item.preOrder.reference === reference);
+  const record = records.find(item => ['walk-in', 'fulfillment'].includes(item.kind)
+    ? item.transaction.reference === reference : item.preOrder.reference === reference);
   const content = document.querySelector('#receipt-content'); const error = document.querySelector('#receipt-error'); error.hidden = true; error.textContent = '';
-  try { if (!record) throw new Error('This saved receipt is no longer available. Refresh history and retry.'); record.kind === 'walk-in' ? renderReceipt(content, record) : renderPreOrderAcknowledgment(content, record); }
+  try { if (!record) throw new Error('This saved receipt is no longer available. Refresh history and retry.'); ['walk-in', 'fulfillment'].includes(record.kind) ? renderReceipt(content, record) : renderPreOrderAcknowledgment(content, record); }
   catch (e) { content.replaceChildren(); error.textContent = e.message; error.hidden = false; }
   returnFocus = document.activeElement; dialog.showModal(); document.querySelector('#receipt-done').focus(); if (shouldPrint && !error.textContent) window.print();
 }

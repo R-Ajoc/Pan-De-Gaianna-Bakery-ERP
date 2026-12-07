@@ -1,4 +1,5 @@
 import { formatPeso } from '../data/sales-model.js';
+import { customerDisplayName } from '../data/customer-model.js';
 import { receiptDateTime } from './receipt-model.js';
 
 function textElement(tagName, className, text) {
@@ -15,9 +16,23 @@ function detailLine(container, label, value) {
 }
 
 export function renderReceipt(container, record) {
-  const { transaction, payment } = record;
-  if (!transaction || transaction.status !== 'completed' || !transaction.receiptReference || !payment
-    || payment.reference !== transaction.paymentReference || payment.transactionReference !== transaction.reference) {
+  const { transaction, payment, preOrder, payments = [] } = record;
+  const fulfillment = transaction?.type === 'pre-order-fulfillment';
+  const depositPayment = fulfillment ? payments.find(item => item.reference === preOrder?.depositPaymentReference) : null;
+  const balancePayment = fulfillment ? payments.find(item => item.purpose === 'pre-order-balance'
+    && item.transactionReference === transaction.reference) : null;
+  const validFulfillment = fulfillment && preOrder?.reference === transaction.preOrderReference
+    && depositPayment?.purpose === 'pre-order-deposit'
+    && (!balancePayment || balancePayment.preOrderReference === preOrder.reference)
+    && (!balancePayment || balancePayment.amountAppliedCentavos === preOrder.balancePaidCentavos)
+    && depositPayment.amountAppliedCentavos + (balancePayment?.amountAppliedCentavos || 0) === transaction.totalCentavos
+    && transaction.paymentReference === (balancePayment?.reference || depositPayment.reference)
+    && transaction.paymentReferences.includes(depositPayment.reference)
+    && (!balancePayment || transaction.paymentReferences.includes(balancePayment.reference))
+    && preOrder.status === 'collected' && preOrder.saleReference === transaction.reference;
+  const validWalkIn = !fulfillment && payment
+    && payment.reference === transaction?.paymentReference && payment.transactionReference === transaction.reference;
+  if (!transaction || transaction.status !== 'completed' || !transaction.receiptReference || !(validFulfillment || validWalkIn)) {
     throw new Error('The saved receipt is missing its completed transaction or payment record.');
   }
 
@@ -30,7 +45,11 @@ export function renderReceipt(container, record) {
   detailLine(details, 'Receipt', transaction.receiptReference);
   detailLine(details, 'Transaction', transaction.reference);
   detailLine(details, 'Date and time', receiptDateTime(transaction));
-  detailLine(details, 'Cashier', transaction.cashier?.displayName || payment.cashier?.displayName || '—');
+  detailLine(details, 'Cashier', transaction.cashier?.displayName || payment?.cashier?.displayName || '—');
+  if (fulfillment) {
+    detailLine(details, 'Pre-order', preOrder.reference);
+    detailLine(details, 'Customer', customerDisplayName(preOrder));
+  }
   paper.append(details);
 
   const table = document.createElement('table'); table.className = 'receipt-items';
@@ -53,8 +72,15 @@ export function renderReceipt(container, record) {
   detailLine(totals, 'Subtotal', formatPeso(transaction.subtotalCentavos));
   detailLine(totals, 'Total', formatPeso(transaction.totalCentavos));
   detailLine(totals, 'Payment method', 'Cash');
-  detailLine(totals, 'Cash received', formatPeso(payment.cashTenderedCentavos));
-  detailLine(totals, 'Change', formatPeso(payment.changeCentavos));
+  if (fulfillment) {
+    detailLine(totals, 'Deposit paid', formatPeso(depositPayment.amountAppliedCentavos));
+    detailLine(totals, 'Balance paid at pickup', formatPeso(balancePayment?.amountAppliedCentavos || 0));
+    detailLine(totals, 'Cash tendered', formatPeso(depositPayment.cashTenderedCentavos + (balancePayment?.cashTenderedCentavos || 0)));
+    detailLine(totals, 'Total change', formatPeso(depositPayment.changeCentavos + (balancePayment?.changeCentavos || 0)));
+  } else {
+    detailLine(totals, 'Cash received', formatPeso(payment.cashTenderedCentavos));
+    detailLine(totals, 'Change', formatPeso(payment.changeCentavos));
+  }
   paper.append(totals, textElement('p', 'receipt-thanks', 'Thank you for your purchase!'));
   container.replaceChildren(paper);
   return paper;

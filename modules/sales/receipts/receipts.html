@@ -17,9 +17,9 @@
       <p id="storage-notice" class="notice" role="status" hidden></p>
       <section class="receipt-history" aria-labelledby="receipt-history-title">
         <div class="history-heading"><div><h2 id="receipt-history-title">Receipt history</h2><p id="receipt-count" class="history-count"></p></div>
-          <div class="history-search"><label for="receipt-search">Search receipts</label><input id="receipt-search" type="search" placeholder="Receipt, order, or customer" autocomplete="off"><label for="receipt-type">Receipt type</label><select id="receipt-type"><option value="all">All types</option><option value="walk-in">Walk-in sale</option><option value="pre-order">Pre-order deposit</option></select></div></div>
+          <div class="history-search"><label for="receipt-search">Search receipts</label><input id="receipt-search" type="search" placeholder="Receipt, order, or customer" autocomplete="off"><label for="receipt-type">Receipt type</label><select id="receipt-type"><option value="all">All types</option><option value="walk-in">Walk-in sale</option><option value="pre-order">Pre-order deposit</option><option value="pre-order-fulfillment">Pre-order fulfillment</option></select></div></div>
         <div class="receipt-table-scroll" role="region" aria-label="Sales receipt history" tabindex="0">
-          <table><caption class="sr-only">Walk-in sale receipts and pre-order deposit acknowledgments</caption><thead><tr><th scope="col">Type</th><th scope="col">Receipt reference</th><th scope="col">Transaction / Pre-order</th><th scope="col">Customer</th><th scope="col">Date and time</th><th scope="col">Cashier</th><th scope="col">Items</th><th scope="col">Total</th><th scope="col">Payment</th><th scope="col">Actions</th></tr></thead><tbody id="receipt-rows"></tbody></table>
+          <table><caption class="sr-only">Walk-in sale receipts, pre-order deposit acknowledgments, and completed pickup receipts</caption><thead><tr><th scope="col">Type</th><th scope="col">Receipt reference</th><th scope="col">Transaction / Pre-order</th><th scope="col">Customer</th><th scope="col">Date and time</th><th scope="col">Cashier</th><th scope="col">Items</th><th scope="col">Total</th><th scope="col">Payment</th><th scope="col">Actions</th></tr></thead><tbody id="receipt-rows"></tbody></table>
         </div>
       </section>
     </main>

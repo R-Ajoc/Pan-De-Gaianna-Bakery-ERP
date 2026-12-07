@@ -21,7 +21,14 @@ export function renderPreOrderAcknowledgment(container, record) {
   table.append(body); paper.append(table); const totals = document.createElement('dl'); totals.className = 'receipt-totals';
   line(totals, 'Order total', formatPeso(preOrder.totalCentavos)); line(totals, `Required minimum (${preOrder.downPaymentPercent}%)`, formatPeso(preOrder.minimumDownPaymentCentavos));
   line(totals, 'Deposit applied', formatPeso(preOrder.amountPaidCentavos)); line(totals, 'Cash tendered', formatPeso(payment.cashTenderedCentavos));
-  line(totals, 'Change', formatPeso(payment.changeCentavos)); line(totals, 'Remaining balance', formatPeso(preOrder.remainingBalanceCentavos));
-  line(totals, 'Status', 'Confirmed — pending fulfillment'); paper.append(totals, el('p', 'receipt-thanks', 'Future production and pickup availability are subject to coordination. This is not a tax invoice.'));
+  line(totals, 'Change', formatPeso(payment.changeCentavos));
+  if (preOrder.status === 'collected') line(totals, 'Balance paid at pickup', formatPeso(preOrder.balancePaidCentavos));
+  line(totals, 'Remaining balance', formatPeso(preOrder.remainingBalanceCentavos));
+  const status = preOrder.status === 'collected' ? 'Collected — completed'
+    : preOrder.status === 'ready' ? 'Ready for pickup' : 'Confirmed — pending fulfillment';
+  line(totals, 'Status', status);
+  paper.append(totals, el('p', 'receipt-thanks', preOrder.status === 'collected'
+    ? 'Pickup completed. This is a demo receipt, not a tax invoice.'
+    : 'Future production and pickup availability are subject to coordination. This is not a tax invoice.'));
   container.replaceChildren(paper); return paper;
 }
