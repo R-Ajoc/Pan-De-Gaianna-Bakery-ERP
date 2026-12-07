@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" role="img" aria-label="Soda drink icon">
+  <rect width="96" height="72" rx="12" fill="#FAF6EF"/>
+  <path d="M37 20h22l-2 42H39z" fill="#DDB892" stroke="#A66A3F" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M38 27h20v7H38z" fill="#FAF6EF" stroke="#A66A3F" stroke-width="2"/>
+  <path d="M43 17h10m-3 0v-5m-6 28h8m-8 6h8" fill="none" stroke="#A66A3F" stroke-width="2" stroke-linecap="round"/>
+  <path d="M43 12h10" stroke="#3D2B1F" stroke-width="2" stroke-linecap="round"/>
+</svg>

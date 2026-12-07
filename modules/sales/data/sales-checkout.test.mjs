@@ -9,7 +9,7 @@ import { getReceiptHistory } from '../receipts/receipt-model.js';
 const sampleCart = [
   { productId: 'PRD-001', name: 'Pandesal', quantity: 2, unitPriceCentavos: 500 },
   { productId: 'PRD-002', name: 'Spanish Bread', quantity: 1, unitPriceCentavos: 1000 },
-  { productId: 'PRD-003', name: 'Ensaymada', quantity: 1, unitPriceCentavos: 1500 },
+  { productId: 'PRD-003', name: 'Ensaymada', quantity: 1, unitPriceCentavos: 600 },
 ];
 const fixedNow = new Date('2026-12-07T04:00:00.000Z');
 
@@ -43,12 +43,12 @@ test('successful checkout persists one sale, payment, and movement set in one wr
     assert.equal(saved.stockMovements.length, 3);
     assert.equal(result.transaction.type, 'walk-in-sale');
     assert.equal(result.transaction.status, 'completed');
-    assert.equal(result.transaction.totalCentavos, 3500);
+    assert.equal(result.transaction.totalCentavos, 2600);
     assert.equal(result.transaction.itemCount, 4);
     assert.equal(result.transaction.businessDate, businessDate(fixedNow));
-    assert.equal(result.payment.amountAppliedCentavos, 3500);
+    assert.equal(result.payment.amountAppliedCentavos, 2600);
     assert.equal(result.payment.cashTenderedCentavos, 10000);
-    assert.equal(result.payment.changeCentavos, 6500);
+    assert.equal(result.payment.changeCentavos, 7400);
     assert.match(result.transaction.receiptReference, /^RCP-/);
     assert.ok(result.transaction.id);
     assert.ok(result.payment.id);
@@ -58,8 +58,8 @@ test('successful checkout persists one sale, payment, and movement set in one wr
     assert.deepEqual(saved.stockMovements.map(move => move.quantity), [2, 1, 1]);
     assert.equal(getReceiptHistory(saved).length, 1);
     const stock = getPosSnapshot().availabilityById;
-    assert.deepEqual(salesProducts.map(product => stock.get(product.productId)), [98, 29, 19]);
-    assert.deepEqual(deriveDashboardMetrics(saved, businessDate(fixedNow)), { salesCentavos: 3500, transactionCount: 1, pendingPreOrders: 0, readyForPickup: 0 });
+    assert.deepEqual(salesProducts.slice(0, 3).map(product => stock.get(product.productId)), [98, 99, 99]);
+    assert.deepEqual(deriveDashboardMetrics(saved, businessDate(fixedNow)), { salesCentavos: 2600, transactionCount: 1, pendingPreOrders: 0, readyForPickup: 0 });
   });
 });
 
@@ -75,7 +75,7 @@ test('repeated checkout with the same ID is idempotent and cannot deduct twice',
     assert.equal(state.read().transactions.length, 1);
     assert.equal(state.read().payments.length, 1);
     assert.equal(state.read().stockMovements.length, 3);
-    assert.deepEqual(salesProducts.map(product => getPosSnapshot().availabilityById.get(product.productId)), [98, 29, 19]);
+    assert.deepEqual(salesProducts.slice(0, 3).map(product => getPosSnapshot().availabilityById.get(product.productId)), [98, 99, 99]);
   });
 });
 

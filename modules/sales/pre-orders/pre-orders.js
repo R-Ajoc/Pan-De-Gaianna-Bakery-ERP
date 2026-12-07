@@ -11,15 +11,18 @@ import { renderPreOrderAcknowledgment } from '../receipts/pre-order-receipt-rend
 import { getReceiptRecord } from '../receipts/receipt-model.js';
 import { renderReceipt } from '../receipts/receipt-renderer.js';
 import { buildPickupCalendar } from '../dashboard/pickup-calendar-model.js';
+import { paginateItems, renderPagination } from '../components/pagination.js';
+import { productIconFor } from '../components/product-icons.js';
 
 initializeLayout('pre-orders', 'Pre-orders');
 const $ = selector => document.querySelector(selector);
-const draft = new Map(); let products = []; let activeRecord = null; let requestId = '';
+const draft = new Map(); let products = []; let activeRecord = null; let requestId = ''; let historyPage = 1;
 let selectedPickupDate = '';
 const initialBusinessDate = businessDate();
 let displayedPickupMonth = new Date(`${initialBusinessDate}T12:00:00+08:00`);
 const formPanel = $('#order-form-panel'); const form = $('#pre-order-form'); const rows = $('#order-rows');
 function setMessage(node, message) { node.textContent = message; node.hidden = !message; }
+function categoryName(category) { return category.replaceAll('-', ' ').replace(/\b\w/g, char => char.toUpperCase()); }
 function visibleProducts() {
   return filterPreOrderProducts(products, { query: $('#product-search').value, category: $('#category-filter').value });
 }
@@ -28,11 +31,11 @@ function renderCatalog() {
   if (!matches.length) { const empty = document.createElement('p'); empty.className = 'catalog-empty'; empty.textContent = 'No products match this search and category.'; catalog.replaceChildren(empty); return; }
   catalog.replaceChildren(...matches.map(product => {
     const card = document.createElement('article'); card.className = 'pre-product-card';
-    const image = document.createElement('img'); image.src = '../assets/product-bread.svg'; image.alt = ''; image.width = 76; image.height = 58;
+    const image = document.createElement('img'); image.src = `../assets/${productIconFor(product)}`; image.alt = ''; image.width = 76; image.height = 58;
     const info = document.createElement('div'); info.className = 'pre-product-info';
     const id = document.createElement('small'); id.textContent = product.productId;
     const name = document.createElement('h4'); name.textContent = product.name;
-    const category = document.createElement('span'); category.className = 'product-category'; category.textContent = product.category.replaceAll('-', ' ');
+    const category = document.createElement('span'); category.className = 'product-category'; category.textContent = categoryName(product.category);
     const price = document.createElement('strong'); price.className = 'pre-product-price'; price.textContent = formatPeso(product.priceCentavos);
     const stock = document.createElement('span'); stock.className = `stock-status stock-${product.stockStatus}`;
     const statusLabel = product.stockStatus === 'out' ? 'Out of stock today' : product.stockStatus === 'low' ? 'Low stock today' : 'In stock today';
@@ -46,7 +49,7 @@ function refreshCatalog() {
   const snapshot = getPosSnapshot(); products = snapshot.products;
   const categories = [...new Set(products.map(product => product.category))].sort();
   const filter = $('#category-filter'); const prior = filter.value || 'all';
-  filter.replaceChildren(new Option('All Products', 'all'), ...categories.map(category => new Option(category.replaceAll('-', ' '), category)));
+  filter.replaceChildren(new Option('All Products', 'all'), ...categories.map(category => new Option(categoryName(category), category)));
   filter.value = categories.includes(prior) || prior === 'all' ? prior : 'all';
   renderCatalog();
 }
@@ -165,8 +168,15 @@ function renderHistory() {
   $('#outstanding-total').textContent = formatPeso(orders.filter(o => o.status !== 'collected').reduce((sum, o) => sum + (o.remainingBalanceCentavos || 0), 0));
   const filtered = filterPreOrders(orders, { query: $('#order-search').value, status: $('#status-filter').value, pickupDate: $('#pickup-filter').value });
   $('#order-count').textContent = `${filtered.length} ${filtered.length === 1 ? 'pre-order' : 'pre-orders'}`;
-  if (salesStorageNotice || !filtered.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 10; td.textContent = salesStorageNotice ? 'Pre-order history is unavailable until Sales data access is restored.' : orders.length ? 'No pre-orders match those filters.' : 'No pre-orders recorded yet. Create one to begin.'; tr.append(td); rows.replaceChildren(tr); return; }
-  rows.replaceChildren(...filtered.map(order => {
+  const pagination = $('#order-pagination');
+  if (salesStorageNotice || !filtered.length) {
+    renderPagination(pagination, paginateItems([], 1), () => {});
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 10; td.textContent = salesStorageNotice ? 'Pre-order history is unavailable until Sales data access is restored.' : orders.length ? 'No pre-orders match those filters.' : 'No pre-orders recorded yet. Create one to begin.'; tr.append(td); rows.replaceChildren(tr); return;
+  }
+  const pageInfo = paginateItems(filtered, historyPage);
+  historyPage = pageInfo.page;
+  renderPagination(pagination, pageInfo, page => { historyPage = page; renderHistory(); });
+  rows.replaceChildren(...pageInfo.items.map(order => {
     const tr = document.createElement('tr');
     [order.reference, customerDisplayName(order), customerContactNumber(order), formatDateTime(order.createdAt), formatDateTime(order.pickupAt), formatPeso(order.totalCentavos), formatPeso(order.amountPaidCentavos), formatPeso(order.remainingBalanceCentavos), order.status].forEach(value => { const td = document.createElement('td'); td.textContent = String(value ?? '—'); tr.append(td); });
     const actions = document.createElement('td'); const view = document.createElement('button'); view.type = 'button'; view.dataset.view = order.reference; view.className = 'text-button'; view.textContent = 'View Details'; actions.append(view); tr.append(actions); return tr;
@@ -252,14 +262,14 @@ $('#review-confirm').addEventListener('click', () => {
     if (!requestId) requestId = `POR-${crypto.randomUUID().replaceAll('-', '').toUpperCase()}`;
     const saved = confirmPreOrder({ customer: { ...current.customer.customer }, notes: current.customer.notes, pickupDate: current.pickup.pickupDate, pickupTime: current.pickup.pickupTime, items: [...draft].map(([productId, entry]) => ({ productId, quantity: entry.quantity, unitPriceCentavos: entry.unitPriceCentavos })), amountPaidCentavos: current.payment.amountPaidCentavos, cashTenderedCentavos: current.payment.cashTenderedCentavos, requestId });
     activeRecord = saved; $('#review-dialog').close(); $('#success-reference').textContent = `${saved.preOrder.reference} · ${saved.duplicate ? 'Previously saved confirmation' : 'Saved successfully'}`;
-    renderPreOrderAcknowledgment($('#success-content'), saved); $('#success-dialog').showModal(); resetDraft(); requestId = ''; renderHistory();
+    renderPreOrderAcknowledgment($('#success-content'), saved); $('#success-dialog').showModal(); resetDraft(); requestId = ''; historyPage = 1; renderHistory();
   } catch (error) {
     if (error.code === 'PRICE_CHANGED') { refreshCatalog(); [...draft].forEach(([id, entry]) => { const p = products.find(item => item.productId === id); if (p) entry.unitPriceCentavos = p.priceCentavos; }); $('#deposit-applied').value = ''; $('#deposit-cash').value = ''; renderDraft(); setMessage($('#review-error'), 'Prices changed. Updated prices are shown and payment fields cleared; review the order and retry.'); }
     else setMessage($('#review-error'), error.message || 'The pre-order was not saved. Your draft remains available for retry.');
   } finally { button.disabled = false; }
 });
 rows.addEventListener('click', event => { const ref = event.target.closest('[data-view]')?.dataset.view; if (!ref) return; const order = refreshSalesData().preOrders.find(item => item.reference === ref); if (order) showRecord(order); });
-['#order-search', '#status-filter', '#pickup-filter'].forEach(selector => $(selector).addEventListener('input', renderHistory));
+['#order-search', '#status-filter', '#pickup-filter'].forEach(selector => $(selector).addEventListener('input', () => { historyPage = 1; renderHistory(); }));
 $('#detail-close').addEventListener('click', () => $('#detail-dialog').close()); $('#detail-print').addEventListener('click', () => window.print());
 $('#detail-ready').addEventListener('click', () => {
   try { showRecord(markPreOrderReady(activeRecord.preOrder.reference)); renderHistory(); }

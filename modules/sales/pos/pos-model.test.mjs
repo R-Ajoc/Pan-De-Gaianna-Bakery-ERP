@@ -7,10 +7,15 @@ import { calculateCart, filterProducts, quantityError, validateCartForPayment } 
 const catalog = salesProducts.map(product => ({ ...product, sellable: true }));
 
 test('catalog search is case-insensitive and category filters combine with product ID/name search', () => {
+  assert.deepEqual([...new Set(salesProducts.map(product => product.category))].sort(), ['beverages', 'bread', 'drinks', 'ice-cream']);
   assert.deepEqual(filterProducts(catalog, 'PANDESAL'), [catalog[0]]);
   assert.deepEqual(filterProducts(catalog, 'prd-002'), [catalog[1]]);
-  assert.deepEqual(filterProducts(catalog, 'bread', 'filled'), [catalog[1]]);
-  assert.deepEqual(filterProducts(catalog, 'pandesal', 'sweet'), []);
+  assert.deepEqual(filterProducts(catalog, '', 'bread'), catalog.filter(product => product.category === 'bread'));
+  const beverages = filterProducts(catalog, '', 'beverages');
+  assert.deepEqual(beverages.map(product => product.name), ['Coffee (Cup)', 'Milo (Cup)', 'Energen (Cup)']);
+  assert.deepEqual(beverages.map(product => product.priceCentavos), [1500, 1500, 1500]);
+  assert.deepEqual(beverages.map(product => product.initialStock), [100, 100, 100]);
+  assert.deepEqual(filterProducts(catalog, 'pandesal', 'ice-cream'), []);
 });
 
 test('cart calculations use integer centavos for all lines and grand total', () => {
@@ -18,17 +23,17 @@ test('cart calculations use integer centavos for all lines and grand total', () 
   const result = calculateCart([
     { productId: 'PRD-001', name: 'Pandesal', quantity: 2, unitPriceCentavos: 500 },
     { productId: 'PRD-002', name: 'Spanish Bread', quantity: 1, unitPriceCentavos: 1000 },
-    { productId: 'PRD-003', name: 'Ensaymada', quantity: 1, unitPriceCentavos: 1500 },
+    { productId: 'PRD-003', name: 'Ensaymada', quantity: 1, unitPriceCentavos: 600 },
   ]);
   assert.equal(result.totalQuantity, 4);
-  assert.deepEqual(result.lines.map(line => line.lineSubtotalCentavos), [1000, 1000, 1500]);
-  assert.equal(result.subtotalCentavos, 3500);
-  assert.equal(result.totalCentavos, 3500);
+  assert.deepEqual(result.lines.map(line => line.lineSubtotalCentavos), [1000, 1000, 600]);
+  assert.equal(result.subtotalCentavos, 2600);
+  assert.equal(result.totalCentavos, 2600);
   const changedQuantity = result.lines.map(line => ({ ...line }));
   changedQuantity[0].quantity = 3;
-  assert.equal(calculateCart(changedQuantity).totalCentavos, 4000);
+  assert.equal(calculateCart(changedQuantity).totalCentavos, 3100);
   changedQuantity[0].quantity = 2;
-  assert.equal(calculateCart(changedQuantity).totalCentavos, 3500);
+  assert.equal(calculateCart(changedQuantity).totalCentavos, 2600);
   assert.equal(calculateCart(changedQuantity.filter(line => line.productId !== 'PRD-003')).totalCentavos, 2000);
   assert.throws(() => calculateCart([{ quantity: 1.5, unitPriceCentavos: 500 }]), /invalid quantity/);
 });
@@ -66,8 +71,11 @@ test('local stock adapter reads demo quantities without writing Sales records', 
   globalThis.localStorage = { getItem: () => null, setItem: () => { writes += 1; } };
   try {
     const snapshot = getPosSnapshot();
-    assert.deepEqual(snapshot.products.map(product => product.availableQuantity), [100, 30, 20]);
-    assert.deepEqual(snapshot.products.map(product => product.stockStatus), ['in', 'in', 'in']);
+    assert.equal(snapshot.products.length, 55);
+    assert.deepEqual(snapshot.products.slice(0, 3).map(product => product.availableQuantity), [100, 100, 100]);
+    assert.deepEqual(snapshot.products.slice(0, 3).map(product => product.stockStatus), ['in', 'in', 'in']);
+    assert.equal(snapshot.products.find(product => product.name === 'Pepsi 1.5L').availableQuantity, 27);
+    assert.equal(snapshot.products.find(product => product.name === 'Supreme Rocky Road 1.4L').availableQuantity, 15);
     assert.equal(writes, 0);
   } finally {
     if (previous === undefined) delete globalThis.localStorage;
@@ -86,7 +94,7 @@ test('local stock adapter applies recorded in/out movements and marks zero avail
     const snapshot = getPosSnapshot();
     assert.equal(snapshot.availabilityById.get('PRD-001'), 0);
     assert.equal(snapshot.products[0].stockStatus, 'out');
-    assert.equal(snapshot.availabilityById.get('PRD-002'), 32);
+    assert.equal(snapshot.availabilityById.get('PRD-002'), 102);
   } finally {
     if (previous === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = previous;
@@ -113,7 +121,7 @@ test('invalid Sales storage blocks availability rather than inventing fallback s
     assert.throws(() => getPosSnapshot(), /Sales catalog\/stock data is unavailable/);
     assert.equal(writes, 0);
     stored = JSON.stringify({ version: 1, transactions: [], preOrders: [], payments: [], stockMovements: [] });
-    assert.equal(getPosSnapshot().products.length, 3);
+    assert.equal(getPosSnapshot().products.length, 55);
   } finally {
     if (previous === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = previous;

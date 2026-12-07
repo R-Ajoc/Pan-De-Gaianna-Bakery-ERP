@@ -6,6 +6,7 @@ import { calculateCart, filterProducts, quantityError, validateCartForPayment } 
 import { calculateCashPayment, parseCashCentavos } from './payment-model.js';
 import { getPosSnapshot } from './pos-stock.js';
 import { renderReceipt } from '../receipts/receipt-renderer.js';
+import { productIconFor } from '../components/product-icons.js';
 
 initializeLayout('pos', 'Point of Sale');
 
@@ -51,8 +52,7 @@ function getSnapshot() {
 }
 
 function categoryName(category) {
-  return ({ 'plain-rolls': 'Plain Rolls', filled: 'Filled', sweet: 'Sweet' })[category]
-    || String(category).replaceAll('-', ' ').replace(/\b\w/g, char => char.toUpperCase());
+  return String(category).replaceAll('-', ' ').replace(/\b\w/g, char => char.toUpperCase());
 }
 
 function renderCategoryOptions(products) {
@@ -93,15 +93,16 @@ function renderProducts() {
   const cards = products.map(product => {
     const card = document.createElement('article'); card.className = 'product-card';
     const top = document.createElement('div'); top.className = 'product-card-top';
-    const picture = document.createElement('span'); picture.className = 'product-icon'; picture.innerHTML = icon('bread');
+    const productIcon = document.createElement('img'); productIcon.className = 'product-card-icon';
+    productIcon.src = `../assets/${productIconFor(product)}`; productIcon.alt = '';
     const badge = document.createElement('span'); badge.className = `stock-badge stock-${product.sellable ? product.stockStatus : 'out'}`;
     badge.textContent = stockLabel(product);
-    top.append(picture, badge);
+    top.append(productIcon, badge);
     const name = document.createElement('h3'); name.textContent = product.name;
     const meta = document.createElement('p'); meta.className = 'product-meta'; meta.textContent = `${categoryName(product.category)} · ${product.productId}`;
     const price = document.createElement('strong'); price.className = 'product-price'; price.textContent = formatPeso(product.priceCentavos);
     const availability = document.createElement('p'); availability.className = 'product-availability';
-    availability.textContent = `${product.availableQuantity.toLocaleString('en-PH')} pieces available`;
+    availability.textContent = `${product.availableQuantity.toLocaleString('en-PH')} units available`;
     const add = document.createElement('button'); add.type = 'button'; add.className = 'button button-secondary add-button';
     add.dataset.action = 'add'; add.dataset.productId = product.productId;
     add.disabled = product.availableQuantity === 0 || !product.sellable;

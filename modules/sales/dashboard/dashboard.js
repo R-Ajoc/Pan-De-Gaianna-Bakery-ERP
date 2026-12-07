@@ -1,9 +1,11 @@
 import { initializeLayout } from '../components/sales-layout.js';
 import { demoCashier } from '../data/sales-seed.js';
 import { getSalesData, refreshSalesData, salesStorageNotice } from '../data/sales-store.js';
-import { businessDate, deriveDashboardMetrics, formatBusinessDate, formatDateTime, formatPeso, formatStatus, getRecentTransactions } from '../data/sales-model.js';
+import { businessDate, deriveDashboardMetrics, formatBusinessDate, formatDateTime, formatPeso, formatStatus } from '../data/sales-model.js';
 import { customerDisplayName } from '../data/customer-model.js';
 import { buildPickupCalendar, pickupTime, pickupsForDate } from './pickup-calendar-model.js';
+import { getSalesPeriodHistory } from './sales-history-model.js';
+import { paginateItems, renderPagination } from '../components/pagination.js';
 import { icon } from '../components/icons.js';
 
 initializeLayout('dashboard', 'Cashier Dashboard');
@@ -15,17 +17,29 @@ const definitions = [
   { title: 'Pending Pre-orders', iconName: 'preorder', render: metrics => metrics.pendingPreOrders.toLocaleString('en-PH') },
   { title: 'Ready for Pickup', iconName: 'bread', render: metrics => metrics.readyForPickup.toLocaleString('en-PH') },
 ];
-let displayed = new Date(`${businessDate()}T12:00:00+08:00`); let selectedDate = businessDate(); let currentData;
+let displayed = new Date(`${businessDate()}T12:00:00+08:00`); let selectedDate = businessDate(); let currentData; let historyPage = 1;
 
 function appendTextCell(row, value, className = '') { const cell = document.createElement('td'); if (className) cell.className = className; cell.textContent = value; row.append(cell); return cell; }
 function emptyRow(body, columns, message) { const row = document.createElement('tr'); row.className = 'empty-row'; const cell = document.createElement('td'); cell.colSpan = columns; cell.textContent = message; row.append(cell); body.replaceChildren(row); }
 function tone(status) { if (['completed', 'ready', 'collected'].includes(status)) return 'tone-success'; if (['pending', 'confirmed'].includes(status)) return 'tone-warning'; if (status === 'cancelled') return 'tone-danger'; return ''; }
 
 function renderTransactions(data) {
-  const body = document.querySelector('#recent-transactions'); const records = getRecentTransactions(data);
-  document.querySelector('#transaction-count').textContent = `${records.length} shown`;
-  if (!records.length) return emptyRow(body, 5, 'No completed sales have been recorded yet.');
-  body.replaceChildren(...records.map(record => {
+  const body = document.querySelector('#recent-transactions');
+  const period = document.querySelector('#history-period').value;
+  const selectedHistoryDate = document.querySelector('#history-date').value || businessDate();
+  const history = getSalesPeriodHistory(data.transactions, period, selectedHistoryDate);
+  const pageInfo = paginateItems(history.transactions, historyPage);
+  historyPage = pageInfo.page;
+  document.querySelector('#history-range').textContent = period === 'daily'
+    ? `Daily · ${history.startDate}` : `Weekly · ${history.startDate} to ${history.endDate}`;
+  document.querySelector('#history-sales-label').textContent = period === 'daily' ? 'Sales for this day' : 'Sales for this week';
+  document.querySelector('#history-sales').textContent = formatPeso(history.salesCentavos);
+  document.querySelector('#history-transactions').textContent = history.transactionCount.toLocaleString('en-PH');
+  document.querySelector('#transaction-count').textContent = `${history.transactionCount} ${history.transactionCount === 1 ? 'transaction' : 'transactions'}`;
+  const pagination = document.querySelector('#history-pagination');
+  renderPagination(pagination, pageInfo, page => { historyPage = page; renderTransactions(data); });
+  if (!pageInfo.items.length) return emptyRow(body, 5, 'No completed sales for this period.');
+  body.replaceChildren(...pageInfo.items.map(record => {
     const row = document.createElement('tr'); appendTextCell(row, record.reference, 'record-ref'); appendTextCell(row, formatDateTime(record.createdAt));
     appendTextCell(row, Number.isFinite(record.itemCount) ? `${record.itemCount} ${record.itemCount === 1 ? 'item' : 'items'}` : '—'); appendTextCell(row, formatPeso(record.totalCentavos));
     const statusCell = document.createElement('td'); const badge = document.createElement('span'); badge.className = `status-badge ${tone(record.status)}`; const dot = document.createElement('span'); dot.className = 'status-dot'; badge.append(dot, document.createTextNode(formatStatus(record.status))); statusCell.append(badge); row.append(statusCell); return row;
@@ -86,7 +100,10 @@ function render() {
   renderTransactions(data); renderPickups(data); const notice = document.querySelector('#storage-notice'); notice.hidden = !salesStorageNotice; notice.textContent = salesStorageNotice;
 }
 
+document.querySelector('#history-date').value = businessDate();
 render();
+document.querySelector('#history-period').addEventListener('change', () => { historyPage = 1; renderTransactions(currentData); });
+document.querySelector('#history-date').addEventListener('change', () => { historyPage = 1; renderTransactions(currentData); });
 document.querySelector('#calendar-prev').addEventListener('click', () => { displayed = new Date(Date.UTC(displayed.getUTCFullYear(), displayed.getUTCMonth() - 1, 1)); selectedDate = `${displayed.getUTCFullYear()}-${String(displayed.getUTCMonth() + 1).padStart(2, '0')}-01`; renderPickups(currentData); });
 document.querySelector('#calendar-next').addEventListener('click', () => { displayed = new Date(Date.UTC(displayed.getUTCFullYear(), displayed.getUTCMonth() + 1, 1)); selectedDate = `${displayed.getUTCFullYear()}-${String(displayed.getUTCMonth() + 1).padStart(2, '0')}-01`; renderPickups(currentData); });
 document.querySelector('#calendar-today').addEventListener('click', () => { selectedDate = businessDate(); displayed = new Date(`${selectedDate}T12:00:00+08:00`); renderPickups(currentData); });

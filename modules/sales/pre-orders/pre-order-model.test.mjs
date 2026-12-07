@@ -62,7 +62,7 @@ test('12-hour time picker converts midnight, noon, and validates same-day future
 
 test('order math combines valid products and calculates minimum, change, and balance in centavos', () => {
   const order = normalizePreOrderItems(request.items, salesProducts);
-  assert.equal(order.itemCount, 65); assert.equal(order.totalCentavos, 50000);
+  assert.equal(order.itemCount, 65); assert.equal(order.totalCentavos, 41000);
   assert.equal(calculatePreOrderPayment(50000, 25000, 30000).changeCentavos, 5000);
   assert.equal(calculatePreOrderPayment(50000, 25000, 30000).remainingBalanceCentavos, 25000);
   assert.equal(calculatePreOrderPayment(50000, 50000, 50000).remainingBalanceCentavos, 0);
@@ -74,9 +74,16 @@ test('order math combines valid products and calculates minimum, change, and bal
 
 test('catalog search and category filters combine while zero-stock sellable items remain available', () => {
   const catalog = salesProducts.map((product, index) => ({ ...product, sellable: true, availableQuantity: index ? 2 : 0 }));
-  assert.deepEqual(filterPreOrderProducts(catalog, { query: 'prd-001', category: 'plain-rolls' }).map(product => product.productId), ['PRD-001']);
-  assert.deepEqual(filterPreOrderProducts(catalog, { query: 'ensaymada', category: 'filled' }), []);
-  assert.deepEqual(filterPreOrderProducts(catalog, { category: 'plain-rolls' })[0].availableQuantity, 0);
+  assert.deepEqual(filterPreOrderProducts(catalog, { query: 'prd-001', category: 'bread' }).map(product => product.productId), ['PRD-001']);
+  assert.deepEqual(filterPreOrderProducts(catalog, { query: 'ensaymada', category: 'drinks' }), []);
+  assert.deepEqual(filterPreOrderProducts(catalog, { category: 'bread' })[0].availableQuantity, 0);
+  assert.deepEqual(filterPreOrderProducts(catalog, { category: 'beverages' }).map(product => product.productId), ['PRD-053', 'PRD-054', 'PRD-055']);
+  assert.equal(filterPreOrderProducts(catalog).length, salesProducts.length);
+  assert.deepEqual(filterPreOrderProducts(catalog, { query: 'pepsi' }).map(product => product.productId), ['PRD-023']);
+  const preorderItem = normalizePreOrderItems([{ productId: 'PRD-023', quantity: 1 }], salesProducts).items[0];
+  assert.equal(preorderItem.productName, 'Pepsi 1.5L');
+  assert.equal(preorderItem.unitPriceCentavos, 7500);
+  withStorage({}, () => assert.equal(getPosSnapshot().products.length, 55));
 });
 
 test('confirmation writes only one pre-order and its deposit, is idempotent, and preserves stock and dashboard sales', () => {
@@ -84,12 +91,12 @@ test('confirmation writes only one pre-order and its deposit, is idempotent, and
     const result = confirmPreOrder(request); const saved = state.read();
     assert.equal(state.writes(), 1); assert.equal(saved.preOrders.length, 1); assert.equal(saved.payments.length, 1);
     assert.equal(saved.transactions.length, 0); assert.equal(saved.stockMovements.length, 0);
-    assert.equal(result.preOrder.totalCentavos, 50000); assert.equal(result.preOrder.remainingBalanceCentavos, 25000);
+    assert.equal(result.preOrder.totalCentavos, 41000); assert.equal(result.preOrder.remainingBalanceCentavos, 16000);
     assert.equal(result.payment.changeCentavos, 5000); assert.equal(result.preOrder.status, 'confirmed');
     assert.deepEqual(result.preOrder.customer, { firstName: 'ANA MARIA', lastName: "O'NEIL-SANTOS", middleInitial: 'A', contactNumber: '09171234567' });
     assert.equal(result.preOrder.notes, 'BIRTHDAY ORDER');
     assert.equal(confirmPreOrder(request).duplicate, true); assert.equal(state.writes(), 1);
-    assert.deepEqual(salesProducts.map(p => getPosSnapshot().availabilityById.get(p.productId)), [100, 30, 20]);
+    assert.deepEqual(salesProducts.slice(0, 3).map(p => getPosSnapshot().availabilityById.get(p.productId)), [100, 100, 100]);
     assert.deepEqual(deriveDashboardMetrics(saved, businessDate(now)), { salesCentavos: 0, transactionCount: 0, pendingPreOrders: 1, readyForPickup: 0 });
     assert.equal(getPreOrderAcknowledgments(saved).length, 1); assert.ok(getPreOrderAcknowledgment(saved, result.preOrder.reference));
     assert.equal(searchPreOrderAcknowledgments(getPreOrderAcknowledgments(saved), 'ana').length, 1);
@@ -111,7 +118,7 @@ test('confirming an uppercase new customer leaves prior historical customer snap
 
 test('fully prepaid orders remain confirmed and conflicting retries are blocked', () => {
   withStorage({}, state => {
-    const first = confirmPreOrder({ ...request, amountPaidCentavos: 50000, cashTenderedCentavos: 50000 });
+    const first = confirmPreOrder({ ...request, amountPaidCentavos: 41000, cashTenderedCentavos: 41000 });
     assert.equal(first.preOrder.remainingBalanceCentavos, 0); assert.equal(first.preOrder.status, 'confirmed');
     assert.throws(() => confirmPreOrder({ ...request, customer: { ...request.customer, firstName: 'Another Customer' } }), error => error instanceof PreOrderConfirmationError && error.code === 'IDEMPOTENCY_CONFLICT');
     assert.equal(state.read().payments.length, 1);
@@ -133,7 +140,7 @@ test('future demand above today’s fixture stock is accepted without reservatio
     const saved = confirmPreOrder(overTodayStock);
     assert.equal(saved.preOrder.items[0].quantity, 101);
     assert.equal(state.read().stockMovements.length, 0);
-    assert.deepEqual(salesProducts.map(p => getPosSnapshot().availabilityById.get(p.productId)), [100, 30, 20]);
+    assert.deepEqual(salesProducts.slice(0, 3).map(p => getPosSnapshot().availabilityById.get(p.productId)), [100, 100, 100]);
   });
 });
 
