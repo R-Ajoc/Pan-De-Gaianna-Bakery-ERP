@@ -3,8 +3,6 @@ import { initializeLayout } from '../components/operations-layout.js';
 import { icon } from '../components/icons.js';
 import {
   getProductionOrders,
-  requestOrderMaterials,
-  acknowledgeOrderReceipt,
   startOrder,
   requestOrderCancellation,
   orderStorageKey,
@@ -301,9 +299,7 @@ function renderDetails() {
   const checks = [
     ['Plan approved', order.planningStatus === 'Confirmed'],
     ['Order authorized', order.authorized],
-    ['All required materials issued', allIssued],
-    ['Receipt acknowledged', order.receiptAcknowledged],
-    ['Order released for execution', ['Ready', 'In progress', 'Completed'].includes(order.status)],
+    ['Ingredients available or already deducted', allIssued || order.materials.length > 0 && order.materials.every(line=>Number.isFinite(line.available)&&line.available+1e-8>=line.required)],
   ];
   find('#start-checks').replaceChildren(...checks.map(([label, passed]) => {
     const item = textElement('li', '', passed ? 'check-passed' : 'check-pending');
@@ -314,37 +310,25 @@ function renderDetails() {
     return item;
   }));
   summary(find('#issuance-summary'), [
-    ['Issuance reference', order.issuanceReference || 'Not recorded'],
-    ['Material receipt', materialReceiptStatus(order)],
+    ['Deduction reference', order.deductionReference || 'Recorded when production starts'],
+    ['Ingredients', materialReceiptStatus(order)],
+    ['Started', order.startedAt ? new Date(order.startedAt).toLocaleString('en-PH',{timeZone:'Asia/Manila'}) : ['Completed','In progress'].includes(order.status) ? 'Historical batch' : 'Not started'],
   ]);
   find('#issued-rows').replaceChildren(...order.materials.map(material => {
     const row = document.createElement('tr');
     row.append(
       cell(material.name),
       cell(`${formatQuantity(material.required)} ${material.unit}`, 'numeric'),
+      cell(material.stockAvailable == null ? 'Unknown' : `${formatQuantity(material.stockAvailable)} ${material.unit}`, 'numeric'),
       cell(`${formatQuantity(material.issued)} ${material.unit}`, 'numeric'),
-      cell(material.issued >= material.required ? 'Issued' : 'Awaiting issuance'),
+      cell(material.issued >= material.required ? 'Deducted / allocated' : material.available != null && material.available+1e-8>=material.required ? 'Available' : 'Shortage'),
     );
     return row;
   }));
   find('#issued-region').hidden = !order.materials.length;
   find('#materials-empty').hidden = order.materials.length > 0;
-  const request = order.materialRequest;
-  const requestEntries = [['Request preparation', request ? 'Prepared' : 'No material request recorded']];
-  if (request) {
-    requestEntries.push(['Request reference', request.reference]);
-  }
-  if (request?.notes) {
-    requestEntries.push(['Request note', request.notes]);
-  }
-  summary(find('#material-request-summary'), requestEntries);
-  find('#material-request-form').hidden = (
-    closed
-    || Boolean(request)
-    || !order.materials.length
-  );
-  find('#material-submission').hidden = !request;
-  if (request) renderHandoff(find('#material-submission'), {kind: 'material-request', source: request.reference, destination: 'Inventory', payload: {order: order.reference, materials: order.materials.map(({name, required, unit}) => ({name, required, unit})), note: request.notes}, label: 'Submit material request to Inventory', disabled: closed, buttonClass: 'order-button primary'});
+  find('#review-plan-shortage').hidden=order.status!=='On hold';
+  find('#review-plan-shortage').href=`../production-plans/production-plans.html?plan=${encodeURIComponent(order.planReference)}&tab=materials`;
   let resultLink=find('#order-results-link');
   if (!resultLink) { resultLink=document.createElement('a'); resultLink.id='order-results-link'; resultLink.className='order-button secondary'; find('#order-stage').after(resultLink); }
   resultLink.textContent=order.status==='Completed'?'View results':'Record results';
@@ -360,8 +344,8 @@ function renderDetails() {
     ['Material returns', cancellation.materialReturn],
   ] : []);
   find('#return-guidance').textContent = order.materials.some(material => material.issued > 0)
-    ? 'Unused issued materials require an Inventory return review. Requesting cancellation does not return stock.'
-    : 'No materials have been issued for this order.';
+    ? 'Unused deducted ingredients require an Inventory return review. Requesting cancellation does not restore stock.'
+    : 'No ingredients have been deducted for this order.';
   document.title = `${order.reference} | Production Orders | Pan De Gaianna ERP`;
 }
 
@@ -378,7 +362,6 @@ function openOrder(
   }
   currentReference = reference;
   find('#order-actions-menu').open = false;
-  find('#material-request-note').value = '';
   message('#order-feedback', '');
   renderDetails();
   selectTab(new URL(location.href).searchParams.get('tab'));
@@ -441,27 +424,14 @@ function perform(
 
 find('#order-next-action').addEventListener('click', () => {
   const next = orderNextAction(currentOrder());
-  if (next.type === 'acknowledge') {
-    perform(
-      () => acknowledgeOrderReceipt(currentReference),
-      'Receipt acknowledged locally. Inventory quantities were not changed.',
-    );
-  } else if (next.type === 'start') {
+  if (next.type === 'start') {
     perform(
       () => startOrder(currentReference),
-      'Production started in the local order record.',
+      'Production started. Ingredient deduction recorded once for this batch.',
     );
   } else if (['materials', 'method', 'overview'].includes(next.type)) {
     selectTab(next.type, true, true);
   }
-});
-
-find('#material-request-form').addEventListener('submit', event => {
-  event.preventDefault();
-  perform(
-    () => requestOrderMaterials(currentReference, find('#material-request-note').value),
-    'Material request saved in this browser. Inventory handoff is pending.',
-  );
 });
 
 find('#request-cancellation').addEventListener('click', () => {
@@ -600,3 +570,5 @@ if (orderStorageNotice) {
 }
 
 window.addEventListener('storage', event => { if (['pan-de-gaianna.operations.receiver.v1','pan-de-gaianna.operations.handoffs.v1'].includes(event.key)) location.reload(); });
+
+window.addEventListener('storage',event=>{if(event.key==='pan-de-gaianna.operations.batch-processing.v1')location.reload();});

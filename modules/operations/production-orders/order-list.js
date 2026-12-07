@@ -8,6 +8,11 @@ export function allMaterialsIssued(order) {
 }
 
 export function materialReceiptStatus(order) {
+  if(order.automaticMaterials){
+    if(order.deductionReference && ['In progress','Completed'].includes(order.status))return 'Deducted';
+    if(allMaterialsIssued(order))return 'Previously allocated';
+    return order.materials.length&&order.materials.every(line=>Number.isFinite(line.available)&&line.available+1e-8>=line.required)?'Available':'Shortage';
+  }
   if (!allMaterialsIssued(order)) {
     return order.materials.some(material => material.issued > 0)
       ? 'Partially issued'
@@ -25,6 +30,11 @@ export function orderNextAction(order) {
   }
   if (order.cancellationRequest) {
     return { type: 'none', label: '', reason: 'Cancellation requested. Admin review is pending. The order has not been cancelled.' };
+  }
+  if (order.automaticMaterials) {
+    const blocker=startBlocker(order);
+    const short=!order.materials.length||order.materials.some(line=>!Number.isFinite(line.available)||line.available+1e-8<line.required);
+    return blocker ? {type:short?'materials':'overview',label:short?'Review shortage':'Review start checks',reason:blocker} : {type:'start',label:'Start production',reason:'Starting this batch automatically records its ingredient deduction.'};
   }
   if (!allMaterialsIssued(order)) {
     return { type: 'materials', label: 'Review materials', reason: 'Inventory must issue all required materials before production can start.' };

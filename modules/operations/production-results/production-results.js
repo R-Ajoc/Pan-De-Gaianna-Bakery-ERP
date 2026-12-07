@@ -117,3 +117,5 @@ const requestedOrder=new URL(location.href).searchParams.get('order');
 const requestedTrigger=[...find('#result-rows').querySelectorAll('button')].find(button=>button.dataset.order===requestedOrder);
 if(requestedTrigger)openResult(requestedOrder,requestedTrigger);
 if(resultStorageNotice)message('#results-notice',resultStorageNotice,true);
+
+window.addEventListener('storage',event=>{if(event.key==='pan-de-gaianna.operations.batch-processing.v1')location.reload();});

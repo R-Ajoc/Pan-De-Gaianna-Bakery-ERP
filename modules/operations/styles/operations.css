@@ -82,3 +82,5 @@
 }
 
 .operations-app .handoff-status { font-size: 12px; color: var(--muted); margin: 10px 0 18px; overflow-wrap: anywhere; }
+
+.operations-app .assigned-branch { font-size:12px; color:var(--muted); padding:6px 10px; border:1px solid var(--border); border-radius:6px; white-space:nowrap; }

@@ -48,7 +48,7 @@ test('finalization requires actual receipt for accepted goods, never a transfer 
   assert.equal(resultStatus(record),'Ready to finalize');
   record.transfer.quantity=489;assert.match(finalizeBlocker(active,record),/Inventory must confirm/);assert.equal(resultStatus(record),'Awaiting Inventory');record.transfer.quantity=490;
   assert.match(finalizeBlocker({...active,cancellationRequest:{status:'Pending'}},record),/active order/);
-  assert.match(finalizeBlocker({...active,receiptAcknowledged:false},record),/material issuance/);
+  assert.match(finalizeBlocker({...active,receiptAcknowledged:false},record),/ingredient allocation/);
   const failed={actual:0,accepted:0,defective:0,defectReason:'',materials:active.materials.map(material=>({ingredientKey:resultMaterialKey(material),consumed:0,waste:material.issued,wasteReason:'Batch spoiled before shaping.'})),finalized:false};
   assert.equal(finalizeBlocker(active,failed),'');
 });

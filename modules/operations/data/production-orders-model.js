@@ -30,6 +30,12 @@ export function startBlocker(order) {
   if(order.status==='In progress')return 'Production has already started.';
   if(order.cancellationRequest)return 'A cancellation request is awaiting review.';
   if(order.planningStatus!=='Confirmed'||!order.authorized)return 'Order authorization is required.';
+  if(order.automaticMaterials){
+    if(!order.materials.length||order.materials.some(line=>!Number.isFinite(line.available)||line.required>line.available+1e-8))return 'Insufficient ingredients. Review the shortage before starting production.';
+    if(order.status!=='Ready')return 'The order is not ready to start.';
+    return '';
+  }
+  // Compatibility for historical issued orders. New orders use automatic deduction.
   if(!order.materials.length||order.materials.some(material=>material.issued<material.required))return 'Inventory must issue all required materials before production can start.';
   if(!order.receiptAcknowledged)return 'Acknowledge receipt of the issued materials first.';
   if(order.status!=='Ready')return 'The order must be released as Ready before production can start.';

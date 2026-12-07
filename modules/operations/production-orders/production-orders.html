@@ -54,7 +54,7 @@
             <thead><tr>
               <th scope="col">Order / batch</th><th scope="col">Product</th>
               <th scope="col" class="numeric">Planned quantity</th><th scope="col">Schedule</th>
-              <th scope="col">Production status</th><th scope="col">Material receipt</th>
+              <th scope="col">Production status</th><th scope="col">Ingredients</th>
               <th scope="col"><span class="sr-only">Navigation</span></th>
             </tr></thead>
             <tbody id="order-rows"></tbody>
@@ -102,7 +102,7 @@
           <h2>Current stage</h2><p id="order-stage" class="order-stage"></p>
           <section class="order-section" aria-labelledby="start-title">
             <h2 id="start-title">Start prerequisites</h2>
-            <p class="order-hint">Plan approval, order authorization, material issuance and receipt are separate checks.</p>
+            <p class="order-hint">Starting the batch checks current ingredient balances and records the deduction automatically.</p>
             <ul id="start-checks" class="start-checks"></ul>
           </section>
           <section id="cancellation-record" class="order-section" aria-labelledby="cancellation-record-title" hidden>
@@ -111,29 +111,19 @@
           </section>
         </section>
         <section id="panel-materials" class="order-tab-panel" role="tabpanel" aria-labelledby="tab-materials" tabindex="0" hidden>
-          <h2>Material issuance and receipt</h2>
+          <h2>Ingredient availability and deduction</h2>
           <dl id="issuance-summary" class="order-summary"></dl>
-          <div id="issued-region" class="order-scroll" role="region" aria-label="Issued materials" tabindex="0">
+          <div id="issued-region" class="order-scroll" role="region" aria-label="Batch ingredient requirements" tabindex="0">
             <table class="order-table"><thead><tr>
               <th scope="col">Ingredient</th><th scope="col" class="numeric">Required</th>
-              <th scope="col" class="numeric">Issued</th><th scope="col">Issuance status</th>
+              <th scope="col" class="numeric">Available now</th><th scope="col" class="numeric">Deducted</th><th scope="col">Status</th>
             </tr></thead><tbody id="issued-rows"></tbody></table>
           </div>
           <div id="materials-empty" class="orders-empty" hidden>
             <span class="orders-empty-icon" data-order-icon="bread" aria-hidden="true"></span>
-            <h2>No material requirements recorded</h2><p>Ingredient requirements and issued quantities will appear here when they are recorded for this order.</p>
+            <h2>No material requirements recorded</h2><p>Ingredient requirements will appear here when a valid recipe is assigned.</p>
           </div>
-          <div id="material-submission"></div>
-          <section id="material-request-section" class="order-section" aria-labelledby="material-request-title">
-            <h2 id="material-request-title">Inventory material request</h2>
-            <dl id="material-request-summary" class="order-summary"></dl>
-            <form id="material-request-form">
-              <label for="material-request-note">Request note (optional)</label>
-              <textarea id="material-request-note" rows="3" maxlength="500"></textarea>
-              <p class="order-hint">The request uses the required ingredient quantities above. Saving it locally does not issue materials.</p>
-              <button class="order-button secondary" type="submit">Prepare material request</button>
-            </form>
-          </section>
+          <a id="review-plan-shortage" class="order-button secondary" hidden>Review shortage in plan</a>
         </section>
         <section id="panel-method" class="order-tab-panel" role="tabpanel" aria-labelledby="tab-method" tabindex="0" hidden>
           <div id="order-instructions" class="order-instructions"></div>

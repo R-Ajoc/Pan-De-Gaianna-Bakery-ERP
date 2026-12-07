@@ -69,3 +69,5 @@ window.addEventListener('storage', event => {
 });
 
 window.addEventListener('storage', event => { if (['pan-de-gaianna.operations.receiver.v1','pan-de-gaianna.operations.handoffs.v1'].includes(event.key)) location.reload(); });
+
+window.addEventListener('storage',event=>{if(event.key==='pan-de-gaianna.operations.batch-processing.v1')location.reload();});

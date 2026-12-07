@@ -1,6 +1,29 @@
 # Operations Module — Baker Prototype
 
-## Current workflow revision
+## Final simplified workflow — first revision implemented
+
+Business decision: each branch bakes locally and ingredient deduction happens when a batch is processed. This prototype defines **Start production** as that event. Sales demand, plan creation and viewing availability do not deduct stock. No separate Baker material-request or receipt-acknowledgement action is required.
+
+Revision sequence:
+
+1. **Implemented:** automatic ingredient check/deduction when starting a batch. The Baker Materials tab shows requirements, current available quantities, deducted quantities and a reference. Historical already-issued allocations are preserved without a second deduction.
+2. **Next:** simplify Report shortage routing to Purchasing, with approvals handled inside the agreed purchasing process. Finance is not the Baker's shortage destination. The previous Admin-review mock shortage route remains until this phase is implemented.
+3. **Next:** add the simple batch timeline and recipe-stage updates, retaining separate production statuses.
+4. **Next:** align finalization/Finance submission wording and complete branch-scoped shared contracts with Inventory. The current Results tabs and receiver confirmations remain usable.
+
+The assigned header branch is the demonstration `BR-001` / Branch 01 from `data/operations-context.js`; replace it with authenticated branch context. Existing single-branch fixtures belong to that branch. Full multi-branch datasets and real role enforcement are not implemented by this revision.
+
+### Automatic start and Inventory boundary
+
+`data/batch-inventory-adapter.js` provides the mock Inventory boundary. One write under `pan-de-gaianna.operations.batch-processing.v1` saves both the processed batch event and its deduction evidence. The key is branch + order; repeat starts and reloads reuse it. A failed write starts nothing and deducts nothing. Availability is rechecked when Start is clicked, including other batches already processed. Historical issued quantities and confirmed unused-material returns are reconciled in the same stock projection. Planning reservations are not physical deductions, and already allocated ingredients are not reserved/deducted again.
+
+The adapter derives physical mock balances from the shared ingredient fixtures, explicit replenishments, historical allocations, processed batches and confirmed returns. It does not write to another team's Inventory keys. `issued` remains a compatibility field in result payloads meaning allocated/deducted for the batch; it does not imply a separate handover. Saving consumption or waste never performs another deduction.
+
+Inventory should replace `processBatch` / the snapshot provider with an authenticated branch-scoped atomic check-and-deduct operation, keyed by branch/order and returning a movement reference and timestamp. The browser-local implementation is a single-user demonstration, not a concurrent multi-user stock service. Preserve this boundary when connecting the modules.
+
+For a clean starting fixture, PO-003 can start because its Pandesal ingredients are available; PO-004 is blocked by the Spanish Bread shortage. Starting PO-003 deducts its 15 kg flour once, leaving zero flour in the branch. This means part of a multi-product plan can be executable while another batch remains short. Current individual batch readiness is the authority for Start.
+
+## Previous workflow revision (historical)
 
 This section supersedes the historical feature notes below. Baker Planning is read-only for targets, schedules, allocations and approvals. Bakers can review material readiness and prepare/submit shortages. Recipe creation/editing remains outside the Baker view.
 

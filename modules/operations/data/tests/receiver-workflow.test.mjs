@@ -32,13 +32,11 @@ test('Admin release, Purchasing replenishment, Inventory issuance and result rec
     assert.equal(released.length,2);
     assert.equal(new Set(orders.getProductionOrders().map(item=>item.batchReference)).size,6);
     const batch = released[0];
-    assert.throws(()=>orders.startOrder(batch.reference),/issue/);
-    orders.requestOrderMaterials(batch.reference);
-    const request = orders.getProductionOrders().find(item=>item.reference===batch.reference).materialRequest;
-    const issue = handoffs.submitHandoff('material-request',request.reference,'Inventory',{order:batch.reference,materials:batch.materials});
-    receiver.receiveHandoff(issue.reference,'issue');
-    assert.throws(()=>orders.startOrder(batch.reference),/Acknowledge/);
-    orders.acknowledgeOrderReceipt(batch.reference); orders.startOrder(batch.reference);
+    assert.equal(batch.status,'Ready');
+    const beforeStart=planning.getBranchInventory();
+    orders.startOrder(batch.reference); orders.startOrder(batch.reference);
+    const afterStart=planning.getBranchInventory();
+    assert.equal(afterStart.materials.find(item=>item.name==='Bread flour').quantity,beforeStart.materials.find(item=>item.name==='Bread flour').quantity-5);
     const draft = {actual:120,accepted:115,defective:5,defectReason:'Misshapen rolls.',materials:batch.materials.map((material,index)=>({ingredientKey:resultMaterialKey(material),consumed:material.required-(index===0?0.3:0),waste:index===0?0.1:0,wasteReason:index===0?'Spillage':''}))};
     results.saveProductionResult(batch.reference,draft);
     results.prepareFinishedGoodsTransfer(batch.reference);
