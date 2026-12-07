@@ -39,13 +39,14 @@ test('target validation rejects missing, fractional, invalid, late and locked ch
   assert.throws(()=>validatePlanDraft(state,plan.reference,{...draft,startTime:'25:00'}));
   assert.throws(()=>validatePlanDraft(state,'PLN-001',draft),/locked/);
   const linked={...plan,demandReferences:['DEM-004']};state.plans[2]=linked;
-  assert.throws(()=>validatePlanDraft(state,plan.reference,{...draft,targets:[{recipeReference:'RCP-003',quantity:120}]}),/net demand/);
+  validatePlanDraft(state, plan.reference, {...draft, targets: [{recipeReference: 'RCP-003', quantity: 120}]});
+  assert.equal(derivePlanning(state).demands.find(demand => demand.reference === 'DEM-004').additionalRequired, 60);
   assert.throws(()=>validatePlanDraft(state,plan.reference,{...draft,date:'2099-01-01'}),/required date/);
 });
 
-test('attention sorting prioritizes date, then unchecked/shortage before available; filters combine',()=>{
+test('plan lists default to chronological schedules and combine filters',()=>{
   const plans=derivePlanning(createPlanningSeed()).plans;
-  assert.deepEqual(filterPlans(plans).map(p=>p.reference),['PLN-002','PLN-001','PLN-003','PLN-004']);
+  assert.deepEqual(filterPlans(plans).map(p=>p.reference),['PLN-001','PLN-002','PLN-003','PLN-004']);
   assert.equal(filterPlans(plans,{query:'  DeM-003  ',date:plans[0].date,status:'Confirmed',availability:'Shortage'})[0].reference,'PLN-002');
   assert.equal(filterPlans(plans,{query:'pandesal',status:'Draft'}).length,0);
 });
@@ -73,7 +74,17 @@ test('local draft workflow persists, recalculates, prevents duplicates and defer
   store.savePlan(reference,draft,true);plan=store.getPlanningSnapshot().plans.find(p=>p.reference===reference);
   assert.equal(plan.planningStatus,'Awaiting approval');assert.equal(plan.readiness,'On hold');
   assert.throws(()=>store.savePlan(reference,draft),/locked/);
-  assert.throws(()=>store.checkPlanMaterials('PLN-001'),/locked/);
+  const lockedBefore = store.getPlanningSnapshot().plans.find(plan => plan.reference === 'PLN-002');
+  store.checkPlanMaterials('PLN-002');
+  const lockedAfter = store.getPlanningSnapshot().plans.find(plan => plan.reference === 'PLN-002');
+  assert.deepEqual(lockedAfter.targets, lockedBefore.targets);
+  assert.equal(lockedAfter.date, lockedBefore.date);
+  assert.equal(lockedAfter.startTime, lockedBefore.startTime);
+  assert.equal(lockedAfter.planningStatus, 'Confirmed');
+  assert.deepEqual(lockedAfter.shortageRequest, lockedBefore.shortageRequest);
+  assert.equal(lockedAfter.materials.find(material => material.name === 'Bread flour').shortage, 8);
+  assert.equal(Number.isNaN(Date.parse(lockedAfter.materialsCheckedAt)), false);
+  assert.throws(() => store.savePlan('PLN-002', draft), /locked/);
   const reloaded=await import('../planning-store.js?reload-test');
   assert.deepEqual(reloaded.getPlanningSnapshot(),store.getPlanningSnapshot());
   assert.equal(store.getPlanningSnapshot().demands.find(d=>d.reference==='DEM-004').additionalRequired,0);

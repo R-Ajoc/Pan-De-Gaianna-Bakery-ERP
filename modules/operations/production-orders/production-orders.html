@@ -19,29 +19,139 @@
   <div class="operations-workspace">
     <header id="operations-header" class="operations-header"></header>
     <main id="main-content" class="orders-page" tabindex="-1">
-      <div class="page-heading"><h1>Production Orders</h1></div>
+      <div id="orders-heading" class="page-heading"><h1 id="orders-title" tabindex="-1">Production Orders</h1></div>
       <p id="orders-notice" class="order-feedback" role="status" aria-live="polite" hidden></p>
-      <section class="orders-panel" aria-label="Production orders">
+      <section id="orders-list" class="orders-panel" aria-label="Production orders">
         <div class="orders-toolbar">
-          <div class="order-field order-search"><label for="order-search">Search orders</label><input id="order-search" type="search" placeholder="Order, batch, plan or product" aria-controls="order-rows" autocomplete="off"></div>
-          <div class="order-field"><label for="order-date">Production date</label><input id="order-date" type="date" aria-controls="order-rows"></div>
-          <div class="order-field"><label for="order-status">Production status</label><select id="order-status" aria-controls="order-rows"><option value="">All statuses</option><option>Ready</option><option>In progress</option><option>On hold</option><option>Completed</option><option>Cancelled</option></select></div>
-          <button id="clear-order-filters" class="order-button secondary" type="button" hidden>Clear filters</button>
-          <p id="order-count" class="order-count" role="status" aria-live="polite" aria-atomic="true"></p>
+          <div class="order-views" role="group" aria-label="Order views">
+            <button type="button" data-order-view="today" aria-pressed="true">Today</button>
+            <button type="button" data-order-view="active" aria-pressed="false">Active</button>
+            <button type="button" data-order-view="all" aria-pressed="false">All orders</button>
+          </div>
+          <div class="order-field order-search">
+            <label for="order-search">Search orders</label>
+            <input id="order-search" type="search" placeholder="Order, batch, plan or product" aria-controls="order-rows" autocomplete="off">
+          </div>
+          <button id="toggle-order-filters" class="order-button secondary" type="button" aria-expanded="false" aria-controls="order-filters">Filters</button>
         </div>
-        <div id="order-table-region" class="order-scroll" role="region" aria-label="Production order list" tabindex="0"><table class="order-table"><caption class="sr-only">Production orders from confirmed plans</caption><thead><tr><th scope="col">Order / plan</th><th scope="col">Batch reference</th><th scope="col">Product</th><th scope="col">Planned quantity</th><th scope="col">Schedule</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody id="order-rows"></tbody></table></div>
-        <div id="orders-empty" class="orders-empty" hidden><h2 id="orders-empty-title"></h2><p id="orders-empty-message"></p><button id="empty-clear-order-filters" class="order-button secondary" type="button" hidden>Clear filters</button></div>
+        <div id="order-filters" class="orders-toolbar order-filters" hidden>
+          <div class="order-field"><label for="order-date">Production date</label><input id="order-date" type="date" aria-controls="order-rows"></div>
+          <div class="order-field">
+            <label for="order-status">Production status</label>
+            <select id="order-status" aria-controls="order-rows">
+              <option value="">All statuses</option><option>Ready</option><option>In progress</option><option>On hold</option><option>Completed</option><option>Cancelled</option>
+            </select>
+          </div>
+          <button id="clear-order-filters" class="order-button secondary" type="button" hidden>Clear filters</button>
+        </div>
+        <div class="order-list-context">
+          <p id="order-view-description"></p>
+          <p id="order-count" role="status" aria-live="polite" aria-atomic="true"></p>
+        </div>
+        <div id="order-table-region" class="order-scroll" role="region" aria-label="Production order list" tabindex="0">
+          <table class="order-table order-list-table">
+            <caption class="sr-only">Production orders from confirmed plans</caption>
+            <thead><tr>
+              <th scope="col">Order / batch</th><th scope="col">Product</th>
+              <th scope="col" class="numeric">Planned quantity</th><th scope="col">Schedule</th>
+              <th scope="col">Production status</th><th scope="col">Material receipt</th>
+              <th scope="col"><span class="sr-only">Navigation</span></th>
+            </tr></thead>
+            <tbody id="order-rows"></tbody>
+          </table>
+        </div>
+        <div id="orders-empty" class="orders-empty" hidden>
+          <span id="orders-empty-icon" class="orders-empty-icon" aria-hidden="true"></span>
+          <h2 id="orders-empty-title"></h2><p id="orders-empty-message"></p>
+          <button id="empty-clear-order-filters" class="order-button secondary" type="button" hidden>Clear filters</button>
+          <button id="empty-all-orders" class="order-button secondary" type="button" hidden>View all orders</button>
+        </div>
       </section>
-      <dialog id="order-dialog" class="order-dialog" aria-labelledby="order-detail-title">
-        <div class="order-dialog-heading"><h2 id="order-detail-title"></h2><button id="close-order" class="order-button secondary" type="button" autofocus>Close order</button></div>
+      <section id="order-detail" class="orders-panel" aria-labelledby="order-detail-title" hidden>
+        <header class="order-record-header">
+          <a id="back-to-orders" class="order-button order-back" href="./production-orders.html">Back to orders</a>
+          <div class="order-titlebar">
+            <div class="order-title"><h1 id="order-detail-title" tabindex="-1"></h1><span id="order-status-badge"></span></div>
+            <div class="order-header-actions">
+              <button id="order-next-action" class="order-button primary" type="button" aria-describedby="order-next-reason" hidden></button>
+              <details id="order-actions-menu" class="order-actions-menu">
+                <summary class="order-button secondary">Actions</summary>
+                <div><button id="request-cancellation" class="order-button" type="button" aria-haspopup="dialog" aria-controls="cancellation-dialog">Request cancellation</button></div>
+              </details>
+            </div>
+          </div>
+          <p id="order-product-batch" class="order-secondary-text"></p>
+          <dl class="order-record-context">
+            <div><dt>Planned quantity</dt><dd id="order-quantity"></dd></div>
+            <div><dt>Schedule</dt><dd id="order-schedule"></dd></div>
+            <div><dt>Production plan</dt><dd><a id="order-plan-link" class="order-link"></a></dd></div>
+          </dl>
+          <p id="order-next-reason" class="order-hint"></p>
+        </header>
+        <div id="order-priority" class="order-message-strip" hidden>
+          <span data-order-icon="alert" aria-hidden="true"></span>
+          <p id="order-priority-message"></p>
+        </div>
         <p id="order-feedback" class="order-feedback" role="status" aria-live="polite" hidden></p>
-        <dl id="order-summary" class="order-summary"></dl>
-        <section class="order-section" aria-labelledby="progress-title"><h3 id="progress-title">Production progress</h3><ol id="order-progress" class="order-progress"></ol></section>
-        <section class="order-section" aria-labelledby="issuance-title"><h3 id="issuance-title">Material issuance</h3><dl id="issuance-summary" class="order-summary"></dl><div class="order-scroll" role="region" aria-label="Issued materials" tabindex="0"><table class="order-table"><thead><tr><th scope="col">Ingredient</th><th scope="col">Required</th><th scope="col">Issued</th><th scope="col">Unit</th><th scope="col">Issuance status</th></tr></thead><tbody id="issued-rows"></tbody></table></div></section>
-        <details id="material-request-section" class="order-disclosure"><summary>Material request</summary><div class="order-disclosure-body"><dl id="material-request-summary" class="order-summary"></dl><form id="material-request-form"><label for="material-request-note">Request note (optional)</label><textarea id="material-request-note" rows="3" maxlength="500"></textarea><p class="order-hint">The request uses the ingredient quantities listed above.</p><button class="order-button secondary" type="submit">Prepare material request</button></form></div></details>
-        <section id="start-section" class="order-section" aria-labelledby="start-title"><h3 id="start-title">Start checks</h3><ul id="start-checks" class="start-checks"></ul><div class="order-actions"><button id="acknowledge-receipt" class="order-button secondary" type="button" hidden>Acknowledge receipt</button><button id="start-production" class="order-button primary" type="button" aria-describedby="start-reason">Start production</button></div><p id="start-reason" class="order-hint"></p></section>
-        <details id="recipe-instructions" class="order-disclosure"><summary>Recipe instructions</summary><dl id="order-instructions" class="order-instructions order-disclosure-body"></dl></details>
-        <details id="cancellation-section" class="order-disclosure"><summary>Cancellation request</summary><div class="order-disclosure-body"><dl id="cancellation-summary" class="order-summary"></dl><form id="cancellation-form"><label for="cancellation-reason">Reason for cancellation</label><textarea id="cancellation-reason" rows="3" minlength="5" maxlength="500" required></textarea><p id="return-guidance" class="order-hint"></p><button class="order-button secondary" type="submit">Request cancellation</button></form></div></details>
+        <div class="order-tabs" role="tablist" aria-label="Production order sections">
+          <button id="tab-overview" type="button" role="tab" aria-selected="true" aria-controls="panel-overview" data-order-tab="overview">Overview</button>
+          <button id="tab-materials" type="button" role="tab" aria-selected="false" aria-controls="panel-materials" data-order-tab="materials" tabindex="-1">Materials</button>
+          <button id="tab-method" type="button" role="tab" aria-selected="false" aria-controls="panel-method" data-order-tab="method" tabindex="-1">Method</button>
+        </div>
+        <section id="panel-overview" class="order-tab-panel" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+          <h2>Current stage</h2><p id="order-stage" class="order-stage"></p>
+          <section class="order-section" aria-labelledby="start-title">
+            <h2 id="start-title">Start prerequisites</h2>
+            <p class="order-hint">Plan approval, order authorization, material issuance and receipt are separate checks.</p>
+            <ul id="start-checks" class="start-checks"></ul>
+          </section>
+          <section id="cancellation-record" class="order-section" aria-labelledby="cancellation-record-title" hidden>
+            <h2 id="cancellation-record-title">Cancellation request</h2>
+            <dl id="cancellation-summary" class="order-summary"></dl>
+          </section>
+        </section>
+        <section id="panel-materials" class="order-tab-panel" role="tabpanel" aria-labelledby="tab-materials" tabindex="0" hidden>
+          <h2>Material issuance and receipt</h2>
+          <dl id="issuance-summary" class="order-summary"></dl>
+          <div id="issued-region" class="order-scroll" role="region" aria-label="Issued materials" tabindex="0">
+            <table class="order-table"><thead><tr>
+              <th scope="col">Ingredient</th><th scope="col" class="numeric">Required</th>
+              <th scope="col" class="numeric">Issued</th><th scope="col">Issuance status</th>
+            </tr></thead><tbody id="issued-rows"></tbody></table>
+          </div>
+          <div id="materials-empty" class="orders-empty" hidden>
+            <span class="orders-empty-icon" data-order-icon="bread" aria-hidden="true"></span>
+            <h2>No material requirements recorded</h2><p>Ingredient requirements and issued quantities will appear here when they are recorded for this order.</p>
+          </div>
+          <section id="material-request-section" class="order-section" aria-labelledby="material-request-title">
+            <h2 id="material-request-title">Inventory material request</h2>
+            <dl id="material-request-summary" class="order-summary"></dl>
+            <form id="material-request-form">
+              <label for="material-request-note">Request note (optional)</label>
+              <textarea id="material-request-note" rows="3" maxlength="500"></textarea>
+              <p class="order-hint">The request uses the required ingredient quantities above. Saving it locally does not issue materials.</p>
+              <button class="order-button secondary" type="submit">Prepare material request</button>
+            </form>
+          </section>
+        </section>
+        <section id="panel-method" class="order-tab-panel" role="tabpanel" aria-labelledby="tab-method" tabindex="0" hidden>
+          <div id="order-instructions" class="order-instructions"></div>
+          <div id="method-empty" class="orders-empty" hidden>
+            <span class="orders-empty-icon" data-order-icon="recipes" aria-hidden="true"></span>
+            <h2>No method recorded</h2><p>Mixing, proofing, baking and finishing instructions will appear here when they are recorded for this order.</p>
+          </div>
+        </section>
+      </section>
+      <dialog id="cancellation-dialog" class="cancellation-dialog" aria-labelledby="cancellation-title">
+        <div class="cancellation-heading"><h2 id="cancellation-title">Request cancellation</h2><button id="close-cancellation" class="order-button secondary" type="button">Close</button></div>
+        <p class="order-hint">This saves an internal request for Admin review. The order remains in its current production status. Admin handoff is pending.</p>
+        <p id="cancellation-feedback" class="order-feedback" role="status" aria-live="polite" hidden></p>
+        <form id="cancellation-form">
+          <label for="cancellation-reason">Reason for cancellation</label>
+          <textarea id="cancellation-reason" rows="3" minlength="5" maxlength="500" required></textarea>
+          <p id="return-guidance" class="order-hint"></p>
+          <button class="order-button primary" type="submit">Save cancellation request</button>
+        </form>
       </dialog>
     </main>
     <noscript><p class="noscript-notice">Enable JavaScript to load the Operations navigation, profile and page content.</p></noscript>

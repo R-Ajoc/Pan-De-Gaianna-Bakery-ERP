@@ -1,151 +1,591 @@
 import { initializeLayout } from '../components/operations-layout.js';
-import { getProductionOrders, requestOrderMaterials, acknowledgeOrderReceipt, startOrder, requestOrderCancellation, orderStorageKey, orderStorageNotice } from '../data/production-orders-store.js';
-import { filterProductionOrders, startBlocker } from '../data/production-orders-model.js';
+import { icon } from '../components/icons.js';
+import {
+  getProductionOrders,
+  requestOrderMaterials,
+  acknowledgeOrderReceipt,
+  startOrder,
+  requestOrderCancellation,
+  orderStorageKey,
+  orderStorageNotice,
+} from '../data/production-orders-store.js';
 import { formatPlanDate, formatPlanTime } from '../production-plans/plan-list.js';
 import { getInstructionEntries, formatQuantity } from '../recipes/recipe-list.js';
+import { allMaterialsIssued, materialReceiptStatus, orderNextAction, filterOrderWorklist } from './order-list.js';
 
-initializeLayout('production-orders','Production Orders');
-const find=selector=>document.querySelector(selector);
-const dialog=find('#order-dialog');
-const close=find('#close-order');
-let orders=getProductionOrders();
+initializeLayout('production-orders', 'Production Orders');
+const find = selector => document.querySelector(selector);
+const detail = find('#order-detail');
+const cancellationDialog = find('#cancellation-dialog');
+const tabs = [...detail.querySelectorAll('[role="tab"]')];
+let orders = getProductionOrders();
 let currentReference;
-let opener;
+let returnReference;
+let listScroll = 0;
+let currentView = 'today';
+let routing = false;
 
-function textElement(tag,text,className='') {
-  const element=document.createElement(tag);
-  element.textContent=text;
-  if(className)element.className=className;
+function textElement(
+  tag,
+  text,
+  className = '',
+) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  element.className = className;
   return element;
 }
-function message(selector,text,error=false) {
-  const element=find(selector);
-  element.textContent=text;
-  element.hidden=!text;
-  element.classList.toggle('is-error',error);
+
+function message(
+  selector,
+  text,
+  error = false,
+) {
+  const element = find(selector);
+  element.textContent = text;
+  element.hidden = !text;
+  element.classList.toggle('is-error', error);
 }
-function row(values) {
-  const element=document.createElement('tr');
-  for(const value of values) {
-    const cell=document.createElement('td');
-    if(typeof value==='object'&&value!==null)cell.append(value);
-    else cell.textContent=value;
-    element.append(cell);
-  }
+
+function cell(
+  value,
+  className = '',
+) {
+  const element = textElement('td', '', className);
+  element.append(value);
   return element;
 }
-function summary(container,entries) {
-  container.replaceChildren(...entries.map(([label,value])=>{
-    const group=document.createElement('div');
-    group.append(textElement('dt',label),textElement('dd',value));
+
+function summary(
+  container,
+  entries,
+) {
+  container.replaceChildren(...entries.map(([label, value]) => {
+    const group = document.createElement('div');
+    group.append(textElement('dt', label), textElement('dd', value));
     return group;
   }));
 }
+
 function statusBadge(status) {
-  const tone={Ready:'info','In progress':'warning','On hold':'danger',Completed:'success',Cancelled:'muted'}[status];
-  return textElement('span',status,`order-badge ${tone||'muted'}`);
+  const tone = {
+    Ready: 'info',
+    'In progress': 'warning',
+    'On hold': 'danger',
+    Completed: 'success',
+    Cancelled: 'muted',
+  }[status];
+  return textElement('span', status, `order-badge ${tone || 'muted'}`);
 }
+
+function todayDate() {
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const part = name => parts.find(item => item.type === name).value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+function plainClick(event) {
+  return (
+    event.button === 0
+    && !event.ctrlKey
+    && !event.metaKey
+    && !event.shiftKey
+    && !event.altKey
+  );
+}
+
+function orderUrl(reference) {
+  const url = new URL(location.href);
+  url.searchParams.set('order', reference);
+  url.searchParams.delete('tab');
+  return url;
+}
+
+function listUrl() {
+  const url = new URL(location.href);
+  url.searchParams.delete('order');
+  url.searchParams.delete('tab');
+  return url;
+}
+
+function currentOrder() {
+  return orders.find(order => order.reference === currentReference);
+}
+
+function setFiltersExpanded(expanded) {
+  find('#order-filters').hidden = !expanded;
+  find('#toggle-order-filters').setAttribute('aria-expanded', String(expanded));
+}
+
 function renderList() {
-  const query=find('#order-search').value,date=find('#order-date').value,status=find('#order-status').value;
-  const matches=filterProductionOrders(orders,{query,date,status});
-  const filtered=!!(query||date||status);
-  find('#order-count').textContent=filtered?`${matches.length} of ${orders.length} orders`:`${orders.length} orders`;
-  find('#clear-order-filters').hidden=!filtered;
-  find('#empty-clear-order-filters').hidden=!filtered;
-  find('#order-rows').replaceChildren(...matches.map(order=>{
-    const identity=document.createElement('div');
-    identity.append(textElement('strong',order.reference),textElement('small',order.planReference));
-    const schedule=document.createElement('div');
-    schedule.append(textElement('span',formatPlanDate(order.date)),textElement('small',formatPlanTime(order.startTime)));
-    const action=textElement('button','View order','order-button view-order');
-    action.type='button';
-    action.dataset.order=order.reference;
-    action.setAttribute('aria-label',`View order ${order.reference}`);
-    action.setAttribute('aria-haspopup','dialog');
-    action.addEventListener('click',()=>openOrder(order.reference,action));
-    return row([identity,order.batchReference,order.product,`${formatQuantity(order.quantity)} ${order.unit}`,schedule,statusBadge(order.status),action]);
+  const query = find('#order-search').value;
+  const date = find('#order-date').value;
+  const status = find('#order-status').value;
+  const matches = filterOrderWorklist(orders, {
+    query,
+    date,
+    status,
+    view: currentView,
+    today: todayDate(),
+  });
+  const filtered = Boolean(query.trim() || date || status);
+  find('#order-count').textContent = `${matches.length} of ${orders.length} orders`;
+  find('#order-view-description').textContent = {
+    today: 'Today’s orders · earliest start first',
+    active: 'Active orders · completed and cancelled orders excluded',
+    all: 'All orders · earliest schedule first',
+  }[currentView];
+  find('#toggle-order-filters').textContent = date || status ? 'Filters applied' : 'Filters';
+  find('#clear-order-filters').hidden = !filtered;
+  find('#empty-clear-order-filters').hidden = !filtered;
+  for (const button of document.querySelectorAll('[data-order-view]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.orderView === currentView));
+  }
+  find('#order-rows').replaceChildren(...matches.map(order => {
+    const identity = document.createElement('div');
+    const link = textElement('a', order.reference, 'order-link');
+    link.dataset.order = order.reference;
+    link.href = orderUrl(order.reference).href;
+    link.setAttribute('aria-label', `View production order ${order.reference}`);
+    identity.append(link, textElement('small', order.batchReference, 'order-secondary-text'));
+    const schedule = document.createElement('div');
+    schedule.append(
+      textElement('span', formatPlanDate(order.date)),
+      textElement('small', formatPlanTime(order.startTime), 'order-secondary-text'),
+    );
+    const chevron = textElement('span', '', 'order-row-chevron');
+    chevron.innerHTML = icon('chevron');
+    chevron.setAttribute('aria-hidden', 'true');
+    const row = document.createElement('tr');
+    row.className = 'order-navigation-row';
+    row.append(
+      cell(identity),
+      cell(order.product),
+      cell(`${formatQuantity(order.quantity)} ${order.unit}`, 'numeric'),
+      cell(schedule),
+      cell(statusBadge(order.status)),
+      cell(materialReceiptStatus(order)),
+      cell(chevron, 'order-navigation-cell'),
+    );
+    link.addEventListener('click', event => {
+      if (plainClick(event)) {
+        event.preventDefault();
+        openOrder(order.reference, true);
+      }
+    });
+    row.addEventListener('click', event => {
+      if (
+        !plainClick(event)
+        || event.target.closest('a, button, input, select, textarea, [contenteditable]')
+        || window.getSelection()?.toString()
+      ) {
+        return;
+      }
+      openOrder(order.reference, true);
+    });
+    return row;
   }));
-  find('#order-table-region').hidden=!matches.length;
-  find('#orders-empty').hidden=!!matches.length;
-  find('#orders-empty-title').textContent=orders.length?'No orders found':'No production orders available';
-  find('#orders-empty-message').textContent=orders.length?'Try another search, date or production status.':'Orders will appear after confirmed plans are released for production.';
+  find('#order-table-region').hidden = !matches.length;
+  find('#orders-empty').hidden = matches.length > 0;
+  find('#orders-empty-icon').innerHTML = icon(filtered ? 'search' : 'orders');
+  let emptyTitle = 'No production orders available';
+  let emptyMessage = 'Orders will appear after confirmed plans are released for production.';
+  if (orders.length && filtered) {
+    emptyTitle = 'No matching orders';
+    emptyMessage = 'Try another search, date or production status, or clear your filters.';
+  } else if (orders.length && currentView === 'today') {
+    emptyTitle = 'No orders scheduled for today';
+    emptyMessage = 'Open All orders to review batches scheduled for other dates.';
+  } else if (orders.length && currentView === 'active') {
+    emptyTitle = 'No active production orders';
+    emptyMessage = 'There are no open batches. Completed and cancelled orders remain available in All orders.';
+  }
+  find('#orders-empty-title').textContent = emptyTitle;
+  find('#orders-empty-message').textContent = emptyMessage;
+  find('#empty-all-orders').hidden = !orders.length || currentView === 'all';
 }
-function currentOrder(){return orders.find(order=>order.reference===currentReference);}
+
+function selectTab(
+  name,
+  focus = false,
+  updateUrl = false,
+) {
+  const active = ['materials', 'method'].includes(name) ? name : 'overview';
+  for (const tab of tabs) {
+    const selected = tab.dataset.orderTab === active;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    find(`#${tab.getAttribute('aria-controls')}`).hidden = !selected;
+    if (selected && focus) {
+      tab.focus();
+    }
+  }
+  if (updateUrl) {
+    const url = new URL(location.href);
+    if (active === 'overview') {
+      url.searchParams.delete('tab');
+    } else {
+      url.searchParams.set('tab', active);
+    }
+    history.replaceState(history.state, '', url);
+  }
+}
+
+function renderMethod(order) {
+  const entries = getInstructionEntries(order.instructions);
+  const container = find('#order-instructions');
+  container.replaceChildren();
+  const stages = [
+    { title: 'Mixing and handling', labels: ['Mixing & handling'] },
+    { title: 'Proofing', labels: ['Proofing'] },
+    { title: 'Baking', labels: ['Baking temperature', 'Baking duration'] },
+    { title: 'Cooling and finishing', labels: ['Cooling & finishing'] },
+  ];
+  for (const stage of stages) {
+    const instructions = entries.filter(entry => stage.labels.includes(entry.label));
+    if (!instructions.length) {
+      continue;
+    }
+    const section = textElement('section', '', 'order-method-stage');
+    section.append(textElement('h2', stage.title));
+    for (const instruction of instructions) {
+      if (stage.title === 'Baking') {
+        const setting = textElement('div', '', 'order-baking-setting');
+        setting.append(
+          textElement('span', instruction.label),
+          textElement('strong', instruction.value),
+        );
+        section.append(setting);
+      } else {
+        section.append(textElement('p', instruction.value));
+      }
+    }
+    container.append(section);
+  }
+  container.hidden = !entries.length;
+  find('#method-empty').hidden = entries.length > 0;
+}
+
 function renderDetails() {
-  const order=currentOrder();
-  const closed=['Completed','Cancelled'].includes(order.status);
-  const allIssued=order.materials.length>0&&order.materials.every(material=>material.issued>=material.required);
-  find('#order-detail-title').textContent=`Production order ${order.reference}`;
-  summary(find('#order-summary'),[
-    ['Batch reference',order.batchReference],['Confirmed plan',order.planReference],['Product',order.product],
-    ['Planned batch quantity',`${formatQuantity(order.quantity)} ${order.unit}`],
-    ['Schedule',`${formatPlanDate(order.date)} · ${formatPlanTime(order.startTime)}`],
-    ['Production status',order.status],['Current stage',order.stage],['Authorization',order.authorized?'Authorized':'Awaiting authorization'],
-  ]);
-  const milestones=[['Plan confirmed',order.planningStatus==='Confirmed'],['Order authorized',order.authorized],['Materials issued',allIssued],['Receipt acknowledged',order.receiptAcknowledged],['Production started',['In progress','Completed'].includes(order.status)],['Batch finished',order.status==='Completed']];
-  find('#order-progress').replaceChildren(...milestones.map(([label,done])=>{
-    const item=document.createElement('li');item.className=done?'is-done':'';
-    item.append(textElement('span',done?'Complete':'Pending','milestone-state'),textElement('span',label));return item;
+  const order = currentOrder();
+  const closed = ['Completed', 'Cancelled'].includes(order.status);
+  const allIssued = allMaterialsIssued(order);
+  const next = orderNextAction(order);
+  find('#order-detail-title').textContent = `Production order ${order.reference}`;
+  find('#order-status-badge').replaceChildren(statusBadge(order.status));
+  find('#order-product-batch').textContent = `${order.product} · ${order.batchReference}`;
+  find('#order-quantity').textContent = `${formatQuantity(order.quantity)} ${order.unit}`;
+  find('#order-schedule').textContent = `${formatPlanDate(order.date)} · ${formatPlanTime(order.startTime)}`;
+  find('#order-plan-link').textContent = order.planReference;
+  find('#order-plan-link').href = `../production-plans/production-plans.html?plan=${encodeURIComponent(order.planReference)}`;
+  find('#order-stage').textContent = order.stage;
+  find('#order-next-action').hidden = next.type === 'none';
+  find('#order-next-action').textContent = next.label;
+  find('#order-next-reason').textContent = next.reason;
+  find('#order-actions-menu').hidden = closed || Boolean(order.cancellationRequest);
+  find('#order-priority').hidden = (
+    closed
+    || (!order.cancellationRequest && ['start', 'method'].includes(next.type))
+  );
+  find('#order-priority-message').textContent = order.cancellationRequest
+    ? 'Cancellation requested · Awaiting Admin review. The order has not been cancelled.'
+    : next.reason;
+  // Keep the prominent strip concise; the same reason remains available to assistive technology.
+  find('#order-next-reason').classList.toggle('sr-only', !find('#order-priority').hidden);
+  const checks = [
+    ['Plan approved', order.planningStatus === 'Confirmed'],
+    ['Order authorized', order.authorized],
+    ['All required materials issued', allIssued],
+    ['Receipt acknowledged', order.receiptAcknowledged],
+    ['Order released for execution', ['Ready', 'In progress', 'Completed'].includes(order.status)],
+  ];
+  find('#start-checks').replaceChildren(...checks.map(([label, passed]) => {
+    const item = textElement('li', '', passed ? 'check-passed' : 'check-pending');
+    const symbol = textElement('span', '', 'order-check-icon');
+    symbol.innerHTML = icon(passed ? 'check' : 'clock');
+    symbol.setAttribute('aria-hidden', 'true');
+    item.append(symbol, textElement('span', label), textElement('small', passed ? 'Passed' : 'Pending'));
+    return item;
   }));
-  summary(find('#issuance-summary'),[['Issuance reference',order.issuanceReference||'Awaiting Inventory issuance'],['Receipt',order.receiptAcknowledged?'Acknowledged':'Not acknowledged']]);
-  find('#issued-rows').replaceChildren(...order.materials.map(material=>row([material.name,formatQuantity(material.required),formatQuantity(material.issued),material.unit,material.issued>=material.required?'Issued':'Awaiting issuance'])));
-  const request=order.materialRequest;
-  const requestEntries=[['Request status',request?.status||'No material request recorded']];
-  if(request)requestEntries.push(['Request reference',request.reference]);
-  if(request?.notes)requestEntries.push(['Request note',request.notes]);
-  summary(find('#material-request-summary'),requestEntries);
-  find('#material-request-form').hidden=closed||!!request;
-  find('#material-request-note').value='';
-  find('#start-section').hidden=closed;
-  find('#start-checks').replaceChildren(...[
-    ['Confirmed plan',order.planningStatus==='Confirmed'],['Authorized order',order.authorized],
-    ['All required materials issued',allIssued],['Receipt acknowledged',order.receiptAcknowledged],
-  ].map(([label,passed])=>textElement('li',`${passed?'✓':'—'} ${label}`,passed?'check-passed':'check-pending')));
-  find('#acknowledge-receipt').hidden=closed||!allIssued||order.receiptAcknowledged;
-  const blocker=startBlocker(order);
-  find('#start-production').hidden=order.status==='In progress';
-  find('#start-production').disabled=!!blocker;
-  find('#start-reason').textContent=blocker||'All start checks have passed.';
-  const instructions=getInstructionEntries(order.instructions);
-  find('#recipe-instructions').hidden=!instructions.length;
-  summary(find('#order-instructions'),instructions.map(instruction=>[instruction.label,instruction.value]));
-  find('#cancellation-section').hidden=closed;
-  const cancellation=order.cancellationRequest;
-  summary(find('#cancellation-summary'),cancellation?[
-    ['Request status',cancellation.status],['Reason',cancellation.reason],['Material returns',cancellation.materialReturn],
-  ]:[]);
-  find('#cancellation-summary').hidden=!cancellation;
-  find('#cancellation-form').hidden=!!cancellation;
-  find('#cancellation-reason').value='';
-  find('#return-guidance').textContent=order.materials.some(material=>material.issued>0)?'Unused issued materials require an Inventory return review. Requesting cancellation does not return stock.':'No materials have been issued for this order.';
+  summary(find('#issuance-summary'), [
+    ['Issuance reference', order.issuanceReference || 'Not recorded'],
+    ['Material receipt', materialReceiptStatus(order)],
+  ]);
+  find('#issued-rows').replaceChildren(...order.materials.map(material => {
+    const row = document.createElement('tr');
+    row.append(
+      cell(material.name),
+      cell(`${formatQuantity(material.required)} ${material.unit}`, 'numeric'),
+      cell(`${formatQuantity(material.issued)} ${material.unit}`, 'numeric'),
+      cell(material.issued >= material.required ? 'Issued' : 'Awaiting issuance'),
+    );
+    return row;
+  }));
+  find('#issued-region').hidden = !order.materials.length;
+  find('#materials-empty').hidden = order.materials.length > 0;
+  const request = order.materialRequest;
+  const requestEntries = [['Request status', request?.status || 'No material request recorded']];
+  if (request) {
+    requestEntries.push(['Request reference', request.reference]);
+  }
+  if (request?.notes) {
+    requestEntries.push(['Request note', request.notes]);
+  }
+  summary(find('#material-request-summary'), requestEntries);
+  find('#material-request-form').hidden = (
+    closed
+    || Boolean(request)
+    || !order.materials.length
+  );
+  renderMethod(order);
+  const cancellation = order.cancellationRequest;
+  find('#cancellation-record').hidden = !cancellation;
+  summary(find('#cancellation-summary'), cancellation ? [
+    ['Request status', cancellation.status],
+    ['Reason', cancellation.reason],
+    ['Material returns', cancellation.materialReturn],
+  ] : []);
+  find('#return-guidance').textContent = order.materials.some(material => material.issued > 0)
+    ? 'Unused issued materials require an Inventory return review. Requesting cancellation does not return stock.'
+    : 'No materials have been issued for this order.';
+  document.title = `${order.reference} | Production Orders | Pan De Gaianna ERP`;
 }
-function openOrder(reference,trigger) {
-  currentReference=reference;opener=trigger;
-  message('#order-feedback','');
-  for(const selector of ['#material-request-section','#recipe-instructions','#cancellation-section'])find(selector).open=false;
-  renderDetails();dialog.showModal();dialog.scrollTop=0;close.focus();
+
+function openOrder(
+  reference,
+  navigate = false,
+) {
+  if (detail.hidden) {
+    listScroll = window.scrollY;
+  }
+  if (navigate) {
+    returnReference = reference;
+    history.pushState({ orderFromList: true }, '', orderUrl(reference));
+  }
+  currentReference = reference;
+  find('#order-actions-menu').open = false;
+  find('#material-request-note').value = '';
+  message('#order-feedback', '');
+  renderDetails();
+  selectTab(new URL(location.href).searchParams.get('tab'));
+  find('#back-to-orders').href = listUrl().href;
+  find('#orders-list').hidden = true;
+  find('#orders-heading').hidden = true;
+  detail.hidden = false;
+  window.scrollTo(0, 0);
+  find('#order-detail-title').focus({ preventScroll: true });
 }
-function perform(action,success) {
+
+function showList() {
+  const wasDetail = !detail.hidden;
+  detail.hidden = true;
+  find('#orders-list').hidden = false;
+  find('#orders-heading').hidden = false;
+  document.title = 'Production Orders | Pan De Gaianna ERP';
+  if (wasDetail) {
+    const link = [...find('#order-rows').querySelectorAll('[data-order]')].find(item => (
+      item.dataset.order === returnReference
+    ));
+    (link || find('#orders-title')).focus({ preventScroll: true });
+    window.scrollTo(0, listScroll);
+  }
+}
+
+function route() {
+  if (cancellationDialog.open) {
+    routing = true;
+    cancellationDialog.close();
+  }
+  const reference = new URL(location.href).searchParams.get('order');
+  if (orders.some(order => order.reference === reference)) {
+    openOrder(reference);
+  } else {
+    showList();
+    if (reference) {
+      message('#orders-notice', 'The requested production order could not be found. Choose an order from the list.', true);
+    }
+  }
+}
+
+function perform(
+  action,
+  success,
+  feedback = '#order-feedback',
+) {
   try {
-    action();orders=getProductionOrders();renderList();renderDetails();message('#order-feedback',success);
-  } catch(error){message('#order-feedback',error.message,true);}
+    action();
+    orders = getProductionOrders();
+    renderList();
+    renderDetails();
+    message('#order-feedback', success);
+    return true;
+  } catch (error) {
+    message(feedback, error.message, true);
+    return false;
+  }
 }
-find('#material-request-form').addEventListener('submit',event=>{
-  event.preventDefault();perform(()=>requestOrderMaterials(currentReference,find('#material-request-note').value),'Material request saved in this browser. Inventory handoff is pending.');
+
+find('#order-next-action').addEventListener('click', () => {
+  const next = orderNextAction(currentOrder());
+  if (next.type === 'acknowledge') {
+    perform(
+      () => acknowledgeOrderReceipt(currentReference),
+      'Receipt acknowledged locally. Inventory quantities were not changed.',
+    );
+  } else if (next.type === 'start') {
+    perform(
+      () => startOrder(currentReference),
+      'Production started in the local order record.',
+    );
+  } else if (['materials', 'method', 'overview'].includes(next.type)) {
+    selectTab(next.type, true, true);
+  }
 });
-find('#acknowledge-receipt').addEventListener('click',()=>perform(()=>acknowledgeOrderReceipt(currentReference),'Receipt acknowledged locally. Inventory quantities were not changed.'));
-find('#start-production').addEventListener('click',()=>perform(()=>startOrder(currentReference),'Production started in the local order record.'));
-find('#cancellation-form').addEventListener('submit',event=>{
-  event.preventDefault();perform(()=>requestOrderCancellation(currentReference,find('#cancellation-reason').value),'Cancellation request saved locally for Admin review. The order has not been cancelled.');
+
+find('#material-request-form').addEventListener('submit', event => {
+  event.preventDefault();
+  perform(
+    () => requestOrderMaterials(currentReference, find('#material-request-note').value),
+    'Material request saved in this browser. Inventory handoff is pending.',
+  );
 });
-function clearFilters(){for(const selector of ['#order-search','#order-date','#order-status'])find(selector).value='';renderList();find('#order-search').focus();}
-find('#order-search').addEventListener('input',renderList);
-for(const selector of ['#order-date','#order-status'])find(selector).addEventListener('change',renderList);
-for(const selector of ['#clear-order-filters','#empty-clear-order-filters'])find(selector).addEventListener('click',clearFilters);
-close.addEventListener('click',()=>dialog.close());
-dialog.addEventListener('close',()=>{
-  const replacement=find(`#order-rows button[data-order="${currentReference}"]`);
-  (opener?.isConnected?opener:replacement||find('#order-search')).focus();
+
+find('#request-cancellation').addEventListener('click', () => {
+  find('#order-actions-menu').open = false;
+  message('#cancellation-feedback', '');
+  find('#cancellation-reason').value = '';
+  cancellationDialog.showModal();
+  find('#cancellation-reason').focus();
 });
-window.addEventListener('storage',event=>{if([orderStorageKey,'pan-de-gaianna.operations.planning.v1'].includes(event.key))location.reload();});
-renderList();if(orderStorageNotice)message('#orders-notice',orderStorageNotice,true);
+find('#close-cancellation').addEventListener('click', () => cancellationDialog.close());
+cancellationDialog.addEventListener('close', () => {
+  if (routing) {
+    routing = false;
+    return;
+  }
+  if (!detail.hidden) {
+    const target = find('#order-actions-menu').hidden
+      ? find('#order-detail-title')
+      : find('#order-actions-menu summary');
+    target.focus({ preventScroll: true });
+  }
+});
+find('#cancellation-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const saved = perform(
+    () => requestOrderCancellation(currentReference, find('#cancellation-reason').value),
+    'Cancellation request saved locally for Admin review. The order has not been cancelled.',
+    '#cancellation-feedback',
+  );
+  if (saved) {
+    cancellationDialog.close();
+  }
+});
+
+function clearFilters() {
+  for (const selector of ['#order-search', '#order-date', '#order-status']) {
+    find(selector).value = '';
+  }
+  renderList();
+  find('#order-search').focus();
+}
+
+find('#order-search').addEventListener('input', renderList);
+find('#order-status').addEventListener('change', renderList);
+find('#order-date').addEventListener('change', () => {
+  if (find('#order-date').value) {
+    currentView = 'all';
+  }
+  renderList();
+});
+for (const selector of ['#clear-order-filters', '#empty-clear-order-filters']) {
+  find(selector).addEventListener('click', clearFilters);
+}
+find('#toggle-order-filters').addEventListener('click', () => {
+  setFiltersExpanded(find('#order-filters').hidden);
+});
+for (const button of document.querySelectorAll('[data-order-view]')) {
+  button.addEventListener('click', () => {
+    currentView = button.dataset.orderView;
+    if (currentView === 'today') {
+      find('#order-date').value = '';
+    }
+    renderList();
+  });
+}
+find('#empty-all-orders').addEventListener('click', () => {
+  currentView = 'all';
+  clearFilters();
+});
+find('#back-to-orders').addEventListener('click', event => {
+  if (!plainClick(event)) {
+    return;
+  }
+  event.preventDefault();
+  if (history.state?.orderFromList) {
+    history.back();
+  } else {
+    history.pushState(null, '', listUrl());
+    showList();
+  }
+});
+for (const tab of tabs) {
+  tab.addEventListener('click', () => selectTab(tab.dataset.orderTab, false, true));
+  tab.addEventListener('keydown', event => {
+    const index = tabs.indexOf(tab);
+    let nextIndex;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (index + 1) % tabs.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (index - 1 + tabs.length) % tabs.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = tabs.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    selectTab(tabs[nextIndex].dataset.orderTab, true, true);
+  });
+}
+window.addEventListener('popstate', route);
+document.addEventListener('pointerdown', event => {
+  const menu = find('#order-actions-menu');
+  if (menu.open && !menu.contains(event.target)) {
+    menu.open = false;
+  }
+});
+find('#order-actions-menu').addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    find('#order-actions-menu').open = false;
+    find('#order-actions-menu summary').focus();
+  }
+});
+window.addEventListener('storage', event => {
+  if ([orderStorageKey, 'pan-de-gaianna.operations.planning.v1'].includes(event.key)) {
+    location.reload();
+  }
+});
+find('#back-to-orders').innerHTML = icon('back');
+find('#back-to-orders').append(textElement('span', 'Back to orders'));
+find('#order-actions-menu summary').insertAdjacentHTML('beforeend', icon('chevron'));
+for (const placeholder of document.querySelectorAll('[data-order-icon]')) {
+  placeholder.innerHTML = icon(placeholder.dataset.orderIcon);
+}
+const parameters = new URL(location.href).searchParams;
+if (parameters.get('plan')) {
+  find('#order-search').value = parameters.get('plan');
+  currentView = 'all';
+}
+renderList();
+route();
+if (orderStorageNotice) {
+  message('#orders-notice', orderStorageNotice, true);
+}
