@@ -148,4 +148,19 @@ dialog.addEventListener('close',()=>{
   (opener?.isConnected?opener:replacement||find('#order-search')).focus();
 });
 window.addEventListener('storage',event=>{if([orderStorageKey,'pan-de-gaianna.operations.planning.v1'].includes(event.key))location.reload();});
-renderList();if(orderStorageNotice)message('#orders-notice',orderStorageNotice,true);
+const parameters = new URL(location.href).searchParams;
+const linkedPlan = parameters.get('plan');
+if (linkedPlan) {
+  find('#order-search').value = linkedPlan;
+}
+renderList();
+const linkedOrder = parameters.get('order');
+const orderAction = [...find('#order-rows').querySelectorAll('button')].find(action => (
+  action.dataset.order === linkedOrder
+));
+if (orderAction) {
+  openOrder(linkedOrder, orderAction);
+}
+if (orderStorageNotice) {
+  message('#orders-notice', orderStorageNotice, true);
+}
