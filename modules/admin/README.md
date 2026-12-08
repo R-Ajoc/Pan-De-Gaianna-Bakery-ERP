@@ -1,8 +1,8 @@
 # Administration Module
 
-The Administration module follows the same browser-native ES Module structure as Operations: each page has an explicit filename, shared navigation and header are rendered from `components/`, and temporary fixture data is isolated in `data/admin-repository.js`.
+The Administration module follows the same browser-native ES Module structure as Operations: each page has an explicit filename, shared navigation and header are rendered from `components/`, and Admin records are isolated in `data/admin-repository.js`.
 
-User Accounts, Roles & Permissions, Products, Suppliers, Configuration, Audit Logs, and Integrations are interactive static prototypes. Their search, filtering, dialogs, validation, CRUD controls, permission matrix, printing, and settings actions run entirely in the browser. Changes are session-only and reset when a page reloads. Dashboard and Approvals retain their existing behavior.
+User Accounts, Roles & Permissions, Audit Logs, and Integrations provide browser-based search, filtering, dialogs, validation, account controls, a permission matrix, and printing. User Accounts also supports custom roles using the `ROL-##` identifier sequence. The Dashboard retains its existing behavior.
 
 ## Open locally
 
@@ -16,6 +16,6 @@ Then open <http://127.0.0.1:8765/modules/admin/dashboard/dashboard.html>.
 
 ## Integration boundaries
 
-- Replace `sampleAdministrator` at the Admin layout boundary once core authentication supplies a session context.
-- Replace `admin-repository.js` fixture functions with agreed service contracts.
-- Administration governs users, roles, approvals, audit activity, configuration, and integration health. Product and supplier workflows must retain their owning module's data contracts.
+- Replace `currentAdministrator` at the Admin layout boundary once core authentication supplies a user context.
+- Replace `admin-repository.js` data functions with agreed service contracts.
+- Administration governs users, roles, audit activity, and integration health.
