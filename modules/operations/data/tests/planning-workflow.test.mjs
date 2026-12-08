@@ -48,10 +48,10 @@ test('plan lists default to chronological schedules and combine filters',()=>{
   const plans=derivePlanning(createPlanningSeed()).plans;
   assert.deepEqual(filterPlans(plans).map(p=>p.reference),['PLN-001','PLN-002','PLN-003','PLN-004']);
   assert.equal(filterPlans(plans,{query:'  DeM-003  ',date:plans[0].date,status:'Confirmed',availability:'Shortage'})[0].reference,'PLN-002');
-  assert.equal(filterPlans(plans,{query:'pandesal',status:'Draft'}).length,0);
+  assert.equal(filterPlans(plans,{query:'star bread',status:'Draft'}).length,0);
 });
 
-test('local draft workflow persists, recalculates, prevents duplicates and defers Admin/Purchasing',async()=>{
+test('local draft workflow persists, recalculates, prevents duplicates and defers Manager/Purchasing',async()=>{
   const saved=new Map();
   Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value)}});
   const store=await import('../planning-store.js');
@@ -65,7 +65,7 @@ test('local draft workflow persists, recalculates, prevents duplicates and defer
   assert.equal(plan.materials.find(m=>m.name==='Butter').shortage,1.4);
   store.prepareShortageRequest(reference);store.prepareShortageRequest(reference);
   plan=store.getPlanningSnapshot().plans.find(p=>p.reference===reference);
-  assert.equal(plan.shortageRequest.reference,'MSR-002');assert.equal(plan.shortageRequest.status,'Awaiting Admin review');
+  assert.equal(plan.shortageRequest.reference,'MSR-002');assert.equal(plan.shortageRequest.status,'Awaiting Manager review');
   draft={...draft,targets:[{recipeReference:'RCP-003',quantity:480}]};
   store.savePlan(reference,draft);plan=store.getPlanningSnapshot().plans.find(p=>p.reference===reference);
   assert.equal(plan.materialsChecked,false);assert.equal(plan.shortageRequest,undefined);
@@ -94,7 +94,7 @@ test('local draft workflow persists, recalculates, prevents duplicates and defer
 });
 
 test('corrupt local data is reported and unavailable storage never claims a successful save',async()=>{
-  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:key=>key==='pan-de-gaianna.operations.planning.v1'?'{broken':null,setItem:()=>{throw new Error('Unavailable');}}});
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:key=>key==='pan-de-gaianna.operations.planning.v2'?'{broken':null,setItem:()=>{throw new Error('Unavailable');}}});
   try {
     const store=await import('../planning-store.js?corrupt-storage-test');
     const before=store.getPlanningSnapshot();

@@ -1,8 +1,8 @@
-import { sampleRecipes } from './sample-recipes.js';
+import { recipeTemplates } from './recipe-seeds.js';
 
 // Historical result for the existing completed batch. Its Inventory receipt is
 // already reflected in the supplied net sellable-stock snapshot; never add it twice.
-const recipe=sampleRecipes.find(item=>item.reference==='RCP-001');
+const recipe=recipeTemplates.find(item=>item.reference==='RCP-001');
 export function createResultSeed() {
   return {
     'PO-001':{

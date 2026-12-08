@@ -5,7 +5,7 @@ import { createPlanningSeed } from '../planning-seed.js';
 test('batch start deducts once, rolls back failed writes, and rechecks competing batches against current stock', async () => {
   const saved=new Map(), seed=createPlanningSeed();
   seed.plans.push({reference:'PLN-005',date:seed.scenarioDate,startTime:'09:00',planningStatus:'Confirmed',executionLinked:false,materialsChecked:true,demandReferences:[],targets:[{recipeReference:'RCP-001',quantity:500}]});
-  saved.set('pan-de-gaianna.operations.planning.v1',JSON.stringify(seed));
+  saved.set('pan-de-gaianna.operations.planning.v2',JSON.stringify(seed));
   const persist=(key,value)=>saved.set(key,value);
   globalThis.localStorage={getItem:key=>saved.get(key)||null,setItem:persist};
   try {

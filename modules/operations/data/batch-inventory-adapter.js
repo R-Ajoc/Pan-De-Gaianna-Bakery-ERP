@@ -5,7 +5,7 @@ import { assignedBranch } from './operations-context.js';
 
 // Shared mock Inventory boundary. Replace this adapter with Inventory's atomic
 // check/deduct/start endpoint. Never write a second deduction from Results.
-export const batchProcessingKey = 'pan-de-gaianna.operations.batch-processing.v1';
+export const batchProcessingKey = 'pan-de-gaianna.operations.batch-processing.v2';
 export function readProcessedBatches() {
   const raw=globalThis.localStorage?.getItem(batchProcessingKey);
   if (!raw) return {};
@@ -17,7 +17,7 @@ const materialKey=line=>`${line.name}|${line.unit}`;
 
 export function branchInventorySnapshot(rawMaterials, receiver, branch=assignedBranch) {
   const batches=readProcessedBatches();
-  const rawOrders=globalThis.localStorage?.getItem('pan-de-gaianna.operations.orders.v1');
+  const rawOrders=globalThis.localStorage?.getItem('pan-de-gaianna.operations.orders.v2');
   let legacy={};
   if (rawOrders) { try {legacy=JSON.parse(rawOrders).orders||{};} catch { throw new Error('Saved order allocations could not be read.'); } }
   const balances=new Map(rawMaterials.map(line=>[materialKey(line),{...line}]));
@@ -35,7 +35,7 @@ export function branchInventorySnapshot(rawMaterials, receiver, branch=assignedB
     if (processed) {allocate(seed.reference,processed.materials);continue;}
     // Historical issued/started batches were already allocated; preserve them.
     if (seed.materialsIssued || receiver.issues[seed.reference] || legacy[seed.reference]?.started) {
-      const recipe=sampleRecipes.find(item=>item.reference===seed.recipeReference);
+      const recipe=seed.recipeSnapshot||sampleRecipes.find(item=>item.reference===seed.recipeReference);
       allocate(seed.reference,recipe.ingredients.map(line=>({name:line.name,unit:line.unit,required:line.quantity})));
     }
   }

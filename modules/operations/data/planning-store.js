@@ -11,7 +11,7 @@ import {
   demandPlanCandidates,
 } from './planning-model.js';
 
-const storageKey = 'pan-de-gaianna.operations.planning.v1';
+const storageKey = 'pan-de-gaianna.operations.planning.v2';
 let memory;
 export let storageNotice = '';
 
@@ -50,7 +50,7 @@ function planningState() {
   const receiver = readReceiverState();
   for (const plan of state.plans) {
     const approval = receiver.approvals[plan.reference];
-    if (approval) plan.planningStatus = approval.status;
+    if (approval) {plan.planningStatus = approval.status;plan.targets=plan.targets.map(target=>({...target,...(approval.recipeSnapshots?.[target.recipeReference]?{recipeSnapshot:approval.recipeSnapshots[target.recipeReference]}:{})}));}
     if (receiver.releases.some(order => order.planReference === plan.reference)) plan.executionLinked = true;
   }
   for (const delivery of Object.values(receiver.replenishments)) {
@@ -170,7 +170,7 @@ export function prepareShortageRequest(reference) {
   ))) + 1;
   plan.shortageRequest = {
     reference: `MSR-${String(number).padStart(3, '0')}`,
-    status: 'Awaiting Admin review',
+    status: 'Awaiting Manager review',
     createdAt: new Date().toISOString(),
   };
   return commit(next);

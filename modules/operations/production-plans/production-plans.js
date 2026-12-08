@@ -329,7 +329,7 @@ function renderDemand() {
       view.textContent = 'View plan';
       actions.append(view);
     }
-    if (!actions.childElementCount) actions.append(textElement('span', demand.additionalRequired > 0 ? 'Awaiting Admin planning' : 'View demand details'));
+    if (!actions.childElementCount) actions.append(textElement('span', demand.additionalRequired > 0 ? 'Awaiting Manager planning' : 'View demand details'));
     records.push(row([
       identity,
       product(demand.recipeReference),
@@ -669,7 +669,7 @@ function targetSurplus(
     extra.textContent = 'Internal target';
     return extra;
   }
-  const recipe = getRecipe(target.recipeReference);
+  const recipe = target.recipeSnapshot || getRecipe(target.recipeReference);
   const net = demands.reduce((total, demand) => total + demand.planAllocated, 0);
   extra.append(textElement('span', amount(Math.max(0, target.quantity - net), recipe.yieldUnit)));
   extra.title = 'Planned quantity not allocated to linked sales demand. This quantity has not necessarily been produced.';
@@ -682,7 +682,7 @@ function renderTargets(plan) {
     column.hidden = !hasDemand;
   }
   const rows = plan.targets.map(target => {
-    const recipe = getRecipe(target.recipeReference);
+    const recipe = target.recipeSnapshot || getRecipe(target.recipeReference);
     const identity = document.createElement('div');
     identity.append(
       textElement('strong', recipe.productName),
@@ -840,11 +840,11 @@ function renderDetails() {
   find('#plan-schedule-time').textContent = formatPlanTime(plan.startTime);
   find('#draft-date').value = plan.date;
   find('#draft-time').value = plan.startTime;
-  let lockMessage = 'Admin maintains production quantities and schedules.';
+  let lockMessage = 'Manager maintains production quantities and schedules.';
   if (plan.executionLinked) {
     lockMessage = 'Schedule and quantities locked · Production orders released';
   } else if (plan.planningStatus === 'Awaiting approval') {
-    lockMessage = 'Schedule and quantities locked · Awaiting Admin approval';
+    lockMessage = 'Schedule and quantities locked · Awaiting Manager approval';
   }
   find('#plan-lock-message').textContent = lockMessage;
   find('#plan-lock-message').hidden = !lockMessage;
@@ -1157,7 +1157,7 @@ window.addEventListener('popstate', () => {
   }
 });
 window.addEventListener('storage', event => {
-  if (['pan-de-gaianna.operations.planning.v1', 'pan-de-gaianna.operations.orders.v1'].includes(event.key)) {
+  if (['pan-de-gaianna.operations.planning.v2', 'pan-de-gaianna.operations.orders.v2'].includes(event.key)) {
     location.reload();
   }
 });
@@ -1179,6 +1179,6 @@ if (initialReference) {
   openPlan(initialReference, null, false);
 }
 
-window.addEventListener('storage', event => { if (['pan-de-gaianna.operations.receiver.v1','pan-de-gaianna.operations.handoffs.v1'].includes(event.key)) location.reload(); });
+window.addEventListener('storage', event => { if (['pan-de-gaianna.operations.receiver.v2','pan-de-gaianna.operations.handoffs.v2'].includes(event.key)) location.reload(); });
 
-window.addEventListener('storage',event=>{if(event.key==='pan-de-gaianna.operations.batch-processing.v1')location.reload();});
+window.addEventListener('storage',event=>{if(event.key==='pan-de-gaianna.operations.batch-processing.v2')location.reload();});

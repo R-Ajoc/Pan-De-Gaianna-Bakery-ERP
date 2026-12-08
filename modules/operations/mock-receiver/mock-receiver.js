@@ -2,8 +2,8 @@ import { getPlanningSnapshot, checkPlanMaterials, planDemand } from '../data/pla
 import { getProductionOrders } from '../data/production-orders-store.js';
 import { readHandoffs } from '../data/handoff-store.js';
 import { readReceiverState } from '../data/mock-receiver-state.js';
-import { reviewPlan, releasePlan, receiveHandoff, receiveCancelledMaterials } from '../data/mock-receiver.js?v=shortage-2';
-import { availabilityOf } from '../data/planning-model.js';
+import { reviewPlan, releasePlan, receiveHandoff, receiveCancelledMaterials } from '../data/mock-receiver.js?v=baker-manager-1';
+import { availabilityOf, recipeFor } from '../data/planning-model.js';
 
 const find = selector => document.querySelector(selector);
 function node(tag,text) { const value=document.createElement(tag); value.textContent=text; return value; }
@@ -15,7 +15,7 @@ function action(label, callback, disabled=false) {
 function row(values) { const tr=document.createElement('tr'); for (const value of values) {const td=document.createElement('td');td.append(value instanceof Node?value:document.createTextNode(value));tr.append(td);}return tr; }
 function render() {
   const role=find('#receiver-role').value, state=readReceiverState(), snapshot=getPlanningSnapshot(), orders=getProductionOrders();
-  find('#admin-planning').hidden=role!=='Admin';
+  find('#manager-planning').hidden=role!=='Manager';
   find('#receiver-plans').replaceChildren(...snapshot.plans.map(plan=>{
     const controls=node('div',''); controls.className='receiver-actions';
     const pending=['Draft','Awaiting approval'].includes(plan.planningStatus);
@@ -23,7 +23,7 @@ function render() {
       action(`Approve ${plan.reference}`,()=>reviewPlan(plan.reference,'Confirmed'),!pending||!plan.materialsChecked),
       action(`Reject ${plan.reference}`,()=>reviewPlan(plan.reference,'Rejected'),!pending),
       action(`Release ${plan.reference}`,()=>releasePlan(plan.reference),plan.planningStatus!=='Confirmed'||orders.some(order=>order.planReference===plan.reference)||state.releases.some(order=>order.planReference===plan.reference)));
-    return row([`${plan.reference} · ${plan.targets.map(target=>`${target.recipeReference}: ${target.quantity} pcs`).join(', ')}`,`${plan.date} ${plan.startTime}`,plan.planningStatus,availabilityOf(plan),controls]);
+    return row([`${plan.reference} · ${plan.targets.map(target=>`${target.recipeReference}: ${target.quantity} ${target.unit||target.recipeSnapshot?.yieldUnit||recipeFor(target.recipeReference)?.yieldUnit||'units'}`).join(', ')}`,`${plan.date} ${plan.startTime}`,plan.planningStatus,availabilityOf(plan),controls]);
   }));
   const demands=snapshot.demands.filter(demand=>demand.additionalRequired>0);
   find('#receiver-demands').replaceChildren(...(demands.length?demands.map(demand=>action(`Create plan for ${demand.reference} · ${demand.additionalRequired} pcs`,()=>planDemand(demand.reference))):[node('p','All requests have planning coverage.')]));
@@ -35,6 +35,9 @@ function render() {
       controls.append(action('Receive replenishment',()=>receiveHandoff(item.reference,'replenish'),Boolean(state.replenishments[item.reference])));
     } else if (role==='Purchasing'&&item.kind==='purchasing-shortage'&&(!response||response.decision==='Acknowledged by Purchasing')) {
       controls.append(action('Process purchase',()=>receiveHandoff(item.reference,'purchase')),action('Reject request',()=>receiveHandoff(item.reference,'reject')));
+    } else if (!response&&item.kind==='recipe-review'&&role==='Manager') {
+      const reason=document.createElement('input');reason.placeholder='Reason if rejected';reason.setAttribute('aria-label',`Review reason for ${item.reference}`);
+      controls.append(reason,action('Approve recipe',()=>receiveHandoff(item.reference,'approve')),action('Reject recipe',()=>receiveHandoff(item.reference,'reject',reason.value)));
     } else if (!response) {
       if (['shortage-review','cancellation-review'].includes(item.kind)) controls.append(action('Approve',()=>receiveHandoff(item.reference,'approve')),action('Reject',()=>receiveHandoff(item.reference,'reject')));
       else controls.append(action(item.kind==='material-request'?'Issue required ingredients':item.kind==='finished-goods'?'Confirm finished-goods receipt':item.kind==='unused-return'?'Confirm unused-material return':item.kind==='production-report'?'Acknowledge production report':'Acknowledge record',()=>receiveHandoff(item.reference,item.kind==='material-request'?'issue':'acknowledge')));

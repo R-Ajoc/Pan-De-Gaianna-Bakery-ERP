@@ -30,7 +30,7 @@ export function orderNextAction(order) {
     return { type: 'method', label: 'View method', reason: `Current stage: ${order.stage}.` };
   }
   if (order.cancellationRequest) {
-    return { type: 'none', label: '', reason: 'Cancellation requested. Admin review is pending. The order has not been cancelled.' };
+    return { type: 'none', label: '', reason: 'Cancellation requested. Manager review is pending. The order has not been cancelled.' };
   }
   if (order.automaticMaterials) {
     const blocker=startBlocker(order);

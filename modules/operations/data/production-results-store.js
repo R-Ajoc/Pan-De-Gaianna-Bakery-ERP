@@ -1,5 +1,4 @@
-import { readHandoffs, submitHandoff, submitHandoffs } from './handoff-store.js';
-import { assignedBranch } from './operations-context.js';
+import { submitHandoff, submitHandoffs } from './handoff-store.js';
 import { getProductionOrders } from './production-orders-store.js';
 import { readResultRecords, writeResultRecords } from './production-results-state.js';
 import { validateResult, resultEditBlocker, finalizeBlocker, productionReportPayload, unusedMaterials } from './production-results-model.js';
@@ -29,28 +28,10 @@ export function prepareFinishedGoodsTransfer(reference) {
 }
 export function finalizeProductionResult(reference) {
   const order=orderFor(reference),records=readResultRecords(),record=records[reference];
-  if(!record?.finalized){
-    const blocker=finalizeBlocker(order,record);if(blocker)throw new Error(blocker);
-    record.finalized=true;record.finalizedAt=new Date().toISOString();writeResultRecords(records);
-  }
-  try { submitProductionRecordToFinance(reference); }
-  catch { throw new Error('Production is completed, but the Finance submission was not saved. Open Results → Transfers & completion and retry Send to Finance.'); }
+  if(record?.finalized)return getProductionResultSnapshot();
+  const blocker=finalizeBlocker(order,record);if(blocker)throw new Error(blocker);
+  record.finalized=true;record.finalizedAt=new Date().toISOString();writeResultRecords(records);
   return getProductionResultSnapshot();
-}
-
-export function financeSubmissionFor(record) {
-  return record && readHandoffs().find(item=>item.kind==='production-record'&&item.source===record.reference&&(item.payload.revision||0)===(record.revision||0));
-}
-
-export function submitProductionRecordToFinance(reference) {
-  const order=orderFor(reference),record=readResultRecords()[reference];
-  if(!record?.finalized)throw new Error('Finalize production before submitting to Finance.');
-  const existing=financeSubmissionFor(record);if(existing)return existing;
-  return submitHandoff('production-record',record.reference,'Finance',{
-    ...productionReportPayload(order,record),branchId:assignedBranch.id,resultReference:record.reference,
-    productionDate:order.date,plannedQuantity:order.quantity,variance:record.actual-order.quantity,
-    finalized:true,finalizedAt:record.finalizedAt||null,transfer:record.transfer,materialReturn:record.materialReturn,
-  });
 }
 
 export function submitProductionReport(reference) {

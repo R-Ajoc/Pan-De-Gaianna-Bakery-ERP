@@ -1,11 +1,11 @@
-// Includes Admin-released batches and mock Inventory receiver events.
+// Includes Manager-released batches and mock Inventory receiver events.
 import { sampleRecipes } from './sample-recipes.js';
 import { productionOrderSeeds } from './production-order-seed.js';
 
 export function buildProductionOrders(plans, changes={}, released=[], receiver={issues:{}, decisions:{}}) {
   return [...productionOrderSeeds, ...released].map(seed=>{
     const plan=plans.find(item=>item.reference===seed.planReference);
-    const recipe=sampleRecipes.find(item=>item.reference===seed.recipeReference);
+    const recipe=seed.recipeSnapshot||sampleRecipes.find(item=>item.reference===seed.recipeReference);
     if(!plan||plan.planningStatus!=='Confirmed'||!recipe||!plan.targets.some(target=>target.recipeReference===recipe.reference)) throw new Error(`Order ${seed.reference} requires a confirmed plan and valid recipe.`);
     const change=changes[seed.reference]||{};
     const issue=receiver.issues[seed.reference];

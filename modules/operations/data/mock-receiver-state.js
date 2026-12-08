@@ -1,4 +1,4 @@
-export const receiverStorageKey = 'pan-de-gaianna.operations.receiver.v1';
+export const receiverStorageKey = 'pan-de-gaianna.operations.receiver.v2';
 
 export function readReceiverState() {
   const raw = globalThis.localStorage?.getItem(receiverStorageKey);

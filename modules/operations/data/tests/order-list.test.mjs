@@ -13,7 +13,7 @@ function order(overrides = {}) {
     reference: 'PO-001',
     batchReference: 'PRD-001',
     planReference: 'PLN-001',
-    product: 'Pandesal',
+    product: 'Star bread',
     date: '2026-12-07',
     startTime: '05:00',
     status: 'Ready',
@@ -89,10 +89,10 @@ test('closed orders are read-only and pending cancellation never offers a produc
     assert.equal(orderNextAction(order({ status })).type, 'none');
   }
   assert.equal(orderNextAction(order({
-    cancellationRequest: { status: 'Awaiting Admin review' },
+    cancellationRequest: { status: 'Awaiting Manager review' },
   })).type, 'none');
   assert.equal(orderNextAction(order({ status: 'In progress', stage: 'Baking' })).type, 'method');
   assert.equal(orderNextAction(order({
-    status: 'In progress', cancellationRequest: { status: 'Awaiting Admin review' },
+    status: 'In progress', cancellationRequest: { status: 'Awaiting Manager review' },
   })).type, 'method');
 });

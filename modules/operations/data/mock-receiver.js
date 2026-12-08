@@ -1,3 +1,4 @@
+import { reviewRecipeSubmission } from './recipe-workflow.js';
 import { assignedBranch } from './operations-context.js';
 import { readReceiverState, writeReceiverState } from './mock-receiver-state.js';
 import { getPlanningSnapshot } from './planning-store.js';
@@ -15,7 +16,7 @@ export function reviewPlan(reference, decision) {
   if (!plan || !['Draft', 'Awaiting approval'].includes(plan.planningStatus)) throw new Error('Select an unapproved plan.');
   if (!['Confirmed', 'Rejected'].includes(decision)) throw new Error('Invalid review decision.');
   if (decision === 'Confirmed' && !plan.materialsChecked) throw new Error('Check material availability first.');
-  state.approvals[reference] = {status:decision, reviewedAt:new Date().toISOString()};
+  state.approvals[reference] = {status:decision, reviewedAt:new Date().toISOString(),recipeSnapshots:decision==='Confirmed'?Object.fromEntries(plan.targets.map(target=>[target.recipeReference,structuredClone(target.recipeSnapshot||recipeFor(target.recipeReference))])):{}};
   writeReceiverState(state);
 }
 
@@ -26,26 +27,30 @@ export function releasePlan(reference) {
   if (state.releases.some(order => order.planReference === reference) || getProductionOrders().some(order => order.planReference === reference)) return;
   let number = Math.max(0, ...[...getProductionOrders(),...state.releases].map(order => Number(order.reference.split('-')[1]))) + 1;
   for (const target of plan.targets) {
-    const recipe = recipeFor(target.recipeReference), batches = target.quantity / recipe.yieldQuantity;
+    const recipe = target.recipeSnapshot || recipeFor(target.recipeReference), batches = target.quantity / recipe.yieldQuantity;
     if (!Number.isSafeInteger(batches) || batches < 1 || batches > 1000) throw new Error('Use whole recipe batches (up to 1,000 per target).');
     for (let index = 0; index < batches; index++, number++) {
       const suffix = String(number).padStart(3, '0');
       state.releases.push({reference:`PO-${suffix}`, batchReference:`PRD-${suffix}`, planReference:reference,
-        recipeReference:recipe.reference, status:'On hold', authorized:true, materialsIssued:false, receiptAcknowledged:false, stage:'Awaiting materials'});
+        recipeReference:recipe.reference, recipeSnapshot:structuredClone(recipe), status:'On hold', authorized:true, materialsIssued:false, receiptAcknowledged:false, stage:'Awaiting materials'});
     }
   }
   writeReceiverState(state);
 }
 
-export function receiveHandoff(reference, action) {
+export function receiveHandoff(reference, action, reason='') {
   const state = readReceiverState(), handoff = readHandoffs().find(item => item.reference === reference);
   if (!handoff) throw new Error('Submission not found.');
+  if(handoff.destination==='Finance'||handoff.kind==='production-record')throw new Error('Finance handoffs are not part of Operations.');
   if (action === 'replenish' && state.replenishments[reference]) return;
   if (action !== 'replenish' && state.responses[reference] && !(action==='purchase' && state.responses[reference].decision==='Acknowledged by Purchasing')) return;
   const payload = handoff.payload;
   const at = new Date().toISOString();
   let response = {decision:'Received', reference:`ACK-${reference.slice(4)}`, receivedAt:at};
-  if (handoff.kind === 'shortage-review') {
+  if(handoff.kind==='recipe-review'){
+    reviewRecipeSubmission(reference,action==='approve'?'Approved':action==='reject'?'Rejected':'',reason);
+    response.decision=action==='approve'?'Approved':'Rejected';
+  } else if (handoff.kind === 'shortage-review') {
     if (!['approve', 'reject'].includes(action)) throw new Error('Choose an approval decision.');
     if (action === 'approve') submitHandoff('purchasing-shortage', handoff.source, 'Purchasing', payload);
     response = {...response, decision:action === 'approve' ? 'Approved and forwarded to Purchasing' : 'Rejected'};
@@ -96,8 +101,8 @@ export function receiveHandoff(reference, action) {
     } else if (handoff.kind === 'unused-return') {
       if (!record.inventoryReport?.receivedAt) throw new Error('Acknowledge the production report before confirming returns.');
       response.reference = `RET-${reference.slice(4)}`;
-    } else if (handoff.kind !== 'production-record' || !record.finalized) {
-      throw new Error('Only finalized production records can be acknowledged by Finance.');
+    } else {
+      throw new Error('Unsupported Operations submission.');
     }
   }
   state.responses[reference] = response;

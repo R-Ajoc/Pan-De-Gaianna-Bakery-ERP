@@ -1,5 +1,26 @@
 # Operations Module — Baker Prototype
 
+## Current revision: Baker recipes and Manager decisions
+
+This section supersedes the historical workflow notes below. Admin owns system administration; Managers own bakery planning, recipe approval and cancellation decisions. Baker Planning stays read-only. The Baker can create/edit recipe drafts, save them and submit them to the Manager. The separate mock receiving desk simulates Manager approval/rejection; it is not a real Manager application or an authorization service.
+
+Recipe workflow: Draft → Awaiting Manager approval → Approved or Rejected. Pending revisions lock editing. An approved formula stays available to production while a new Baker revision is being reviewed. Confirmed plans and existing batches retain formula snapshots. Rejected recipes show the Manager reason and can be edited/resubmitted. Saved proposals are not automatically authorized for production.
+
+The supplied pricelist maps to 18 manufactured product variants plus two purchased drinks. `data/product-catalog.js` preserves product names, categories, prices and selling units. Drinks do not have production recipes. Pudding is an additional manufactured product, making 19 seeded recipes. Three coherent demonstration formulas remain sample-approved to keep the production workflow usable; 16 reference-based mock formulas are Draft. See [recipe reference and yield notes](RECIPE-REFERENCES.md). These are not bakery-certified standard formulas.
+
+Pudding and Pan burikat use a reusable day-old bread input. Inventory owns age, inspection, eligibility, quantity and any conversion to reusable stock. The seed reusable quantity is zero. Operations consumes only an approved input against a demand/Manager target; it does not identify day-old stock, automatically turn stale bread into pudding, or treat recoverable bread as discarded waste.
+
+Finance handoffs are removed. Finalize production now completes the batch after required Inventory report, accepted-goods and unused-return confirmations. Export record is a local CSV download. Shortage reporting still goes to Purchasing and replenishment is received by Inventory. Operational cancellation review goes to Manager, not Admin.
+
+Catalog revision uses Operations storage keys ending in v2 for planning, orders, results, receiver, outbox and batch processing. Prior v1 browser data is left intact; it is not mixed with the new product references. Recipe revisions use `pan-de-gaianna.operations.recipe-workflow.v1`. This is local mock persistence, not a concurrent backend. Recipe approvals refresh other open Baker pages on the same origin.
+
+New recipe UI reuses the current tables, buttons, modal pattern, fonts and colors. Existing page layouts remain in place. Output totals are grouped by unit so packs, loaves, slices and cakes are not added as if all were pieces. New ingredient names require Inventory item setup; the prototype does not create Inventory master records.
+
+Validation: 50 model/workflow tests passed, including recipe draft/review locking, rejection, repeated approval, submission failure, catalog coverage, frozen batch formulas and no Finance event on finalization. Browser checks covered recipe creation/edit/save, Pudding submission and mock Manager approval, Manager planning labels, revised Dashboard names and Results after Finance removal. The previously generated defense package is a historical 5209651 snapshot and needs regeneration after this revision is accepted.
+
+## Historical workflow notes (superseded where they differ)
+
+
 ## Final simplified workflow — start, shortage and batch progress revisions implemented
 
 Business decision: each branch bakes locally and ingredient deduction happens when a batch is processed. This prototype defines **Start production** as that event. Sales demand, plan creation and viewing availability do not deduct stock. No separate Baker material-request or receipt-acknowledgement action is required.
