@@ -1,3 +1,8 @@
+import './order-reference-migration.js';
+import { assignedBranch } from './operations-context.js';
+import { branchInventorySnapshot } from './batch-inventory-adapter.js';
+import { productionOrderSeeds } from './production-order-seed.js';
+import { readReceiverState } from './mock-receiver-state.js';
 import { createPlanningSeed } from './planning-seed.js';
 import {
   derivePlanning,
@@ -7,7 +12,7 @@ import {
   demandPlanCandidates,
 } from './planning-model.js';
 
-const storageKey = 'pan-de-gaianna.operations.planning.v1';
+const storageKey = 'pan-de-gaianna.operations.planning.v2';
 let memory;
 export let storageNotice = '';
 
@@ -41,12 +46,53 @@ function load() {
   return memory;
 }
 
+function planningState() {
+  const state = structuredClone(load());
+  const receiver = readReceiverState();
+  for (const plan of state.plans) {
+    const approval = receiver.approvals[plan.reference];
+    if (approval) {plan.planningStatus = approval.status;plan.targets=plan.targets.map(target=>({...target,...(approval.recipeSnapshots?.[target.recipeReference]?{recipeSnapshot:approval.recipeSnapshots[target.recipeReference]}:{})}));}
+    if (receiver.releases.some(order => order.planReference === plan.reference)) plan.executionLinked = true;
+  }
+  for (const delivery of Object.values(receiver.replenishments)) {
+    if(delivery.branchId && delivery.branchId!==assignedBranch.id)continue;
+    for (const line of delivery.lines) {
+      const material = state.rawMaterials.find(item => item.name === line.name && item.unit === line.unit);
+      if (material) material.quantity += line.shortage;
+    }
+  }
+  return {state,receiver};
+}
+
+export function getBranchInventory() {
+  const {state,receiver}=planningState();
+  return branchInventorySnapshot(state.rawMaterials,receiver);
+}
+
 export function getPlanningSnapshot() {
-  return derivePlanning(structuredClone(load()));
+  const {state,receiver}=planningState();
+  const inventory=branchInventorySnapshot(state.rawMaterials,receiver);
+  state.rawMaterials=inventory.materials;
+  for (const plan of state.plans) {
+    const totals=new Map();
+    for (const order of [...productionOrderSeeds,...receiver.releases].filter(item=>item.planReference===plan.reference)) {
+      for (const line of inventory.allocations[order.reference]||[]) {
+        const key=`${line.name}|${line.unit}`;
+        totals.set(key,{...line,required:(totals.get(key)?.required||0)+line.required});
+      }
+    }
+    plan.allocatedMaterials=[...totals.values()];
+  }
+  return derivePlanning(state);
 }
 
 function draftState() {
   const next = structuredClone(load());
+  const receiver = readReceiverState();
+  for (const plan of next.plans) {
+    if (receiver.approvals[plan.reference]) plan.planningStatus = receiver.approvals[plan.reference].status;
+    if (receiver.releases.some(order=>order.planReference===plan.reference)) plan.executionLinked = true;
+  }
   const snapshot = derivePlanning(next);
   for (const plan of next.plans) {
     const projected = snapshot.plans.find(item => item.reference === plan.reference);
@@ -125,7 +171,7 @@ export function prepareShortageRequest(reference) {
   ))) + 1;
   plan.shortageRequest = {
     reference: `MSR-${String(number).padStart(3, '0')}`,
-    status: 'Awaiting Admin review',
+    status: 'Awaiting Manager review',
     createdAt: new Date().toISOString(),
   };
   return commit(next);

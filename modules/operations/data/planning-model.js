@@ -1,13 +1,13 @@
-import { sampleRecipes } from './sample-recipes.js';
+import { sampleRecipes, getApprovedRecipes } from './sample-recipes.js';
 
 export const ingredientKey = ingredient => `${ingredient.name}|${ingredient.unit}`;
-export const recipeFor = reference => sampleRecipes.find(recipe => recipe.reference === reference);
+export const recipeFor = reference => getApprovedRecipes().find(recipe => recipe.reference === reference);
 export const requirementFor = (demand, allocated) => Math.max(0, demand.quantity - allocated);
 
 export function requirements(targets) {
   const totals = new Map();
   for (const target of targets) {
-    const recipe = recipeFor(target.recipeReference);
+    const recipe = target.recipeSnapshot || recipeFor(target.recipeReference);
     if (!recipe) throw new Error('Recipe not found.');
     for (const ingredient of recipe.ingredients) {
       const key = ingredientKey(ingredient);
@@ -190,13 +190,16 @@ export function derivePlanning(state) {
       })),
       targets: base.targets.map(target => ({
         ...target,
-        unit: recipeFor(target.recipeReference).yieldUnit,
-        batches: target.quantity / recipeFor(target.recipeReference).yieldQuantity,
+        unit: (target.recipeSnapshot||recipeFor(target.recipeReference)).yieldUnit,
+        batches: target.quantity / (target.recipeSnapshot||recipeFor(target.recipeReference)).yieldQuantity,
       })),
       materials: requirements(base.targets).map(material => {
-        const available = base.materialsChecked ? stock.get(material.ingredientKey) ?? null : null;
+        const allocated=base.allocatedMaterials?.find(line=>ingredientKey(line)===material.ingredientKey)?.required||0;
+        const remaining=stock.get(material.ingredientKey);
+        const available=base.materialsChecked && remaining!=null ? remaining+allocated : null;
         return {
           ...material,
+          allocated,
           available,
           shortage: available == null
             ? null
@@ -210,7 +213,7 @@ export function derivePlanning(state) {
       for (const material of plan.materials) {
         stock.set(
           material.ingredientKey,
-          Number((stock.get(material.ingredientKey) - material.required).toFixed(6)),
+          Number((stock.get(material.ingredientKey) - Math.max(0,material.required-material.allocated)).toFixed(6)),
         );
       }
     }
@@ -300,7 +303,7 @@ export function validatePlanDraft(
   }
   const current = derivePlanning(state).plans.find(item => item.reference === reference);
   for (const target of draft.targets) {
-    const recipe = recipeFor(target.recipeReference);
+    const recipe = target.recipeSnapshot || recipeFor(target.recipeReference);
     if (
       !recipe
       || !plan.targets.some(item => item.recipeReference === target.recipeReference)

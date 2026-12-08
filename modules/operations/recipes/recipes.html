@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Manage standardized bakery recipes and ingredient requirements.">
-  <title>Recipe Management | Pan De Gaianna ERP</title>
+  <title>Recipe Management | Pan De Gianna ERP</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=Poppins:wght@500;600;650;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../styles/operations.css">
-  <link rel="stylesheet" href="./recipes.css">
-  <script type="module" src="./recipes.js"></script>
+  <link rel="stylesheet" href="../styles/operations.css?v=badge-1">
+  <link rel="stylesheet" href="./recipes.css?v=badge-1">
+  <script type="module" src="./recipes.js?v=badge-1"></script>
 </head>
 <body class="operations-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -19,7 +19,7 @@
   <div class="operations-workspace">
     <header id="operations-header" class="operations-header"></header>
     <main id="main-content" class="recipes-page" tabindex="-1">
-      <div id="recipe-list-heading" class="page-heading"><h1 id="recipe-list-title" tabindex="-1">Recipe Management</h1></div>
+      <div id="recipe-list-heading" class="page-heading"><h1 id="recipe-list-title" tabindex="-1">Recipe Management</h1><button id="create-recipe" class="recipe-button secondary-button" type="button">Create recipe</button></div>
       <p id="recipe-feedback" class="recipe-feedback" role="status" hidden></p>
       <section id="recipe-list" class="recipe-panel" aria-label="Recipes">
         <div class="recipe-toolbar">
@@ -43,7 +43,7 @@
                 <th scope="col">Category</th>
                 <th scope="col" class="numeric">Standard batch yield</th>
                 <th scope="col" class="numeric">Ingredients</th>
-                <th scope="col"><span class="sr-only">Navigation</span></th>
+                <th scope="col">Status</th><th scope="col"><span class="sr-only">Navigation</span></th>
               </tr>
             </thead>
             <tbody id="recipe-rows"></tbody>
@@ -59,7 +59,7 @@
       <section id="recipe-detail" class="recipe-panel" aria-labelledby="recipe-detail-title" hidden>
         <header class="recipe-record-header">
           <a id="back-to-recipes" class="recipe-button recipe-back" href="./recipes.html">Back to recipes</a>
-          <h1 id="recipe-detail-title" tabindex="-1"></h1>
+          <div class="page-heading"><div class="recipe-title"><h1 id="recipe-detail-title" tabindex="-1"></h1><span id="recipe-status-badge"></span></div><div class="action-group"><button id="edit-recipe" class="recipe-button secondary-button" type="button">Edit recipe</button><button id="submit-recipe" class="recipe-button secondary-button" type="button">Submit for Manager approval</button></div></div><p id="recipe-review-status" class="recipe-secondary-text" role="status"></p><p id="recipe-source-note" class="recipe-secondary-text"></p>
           <p class="recipe-record-identity"><span id="detail-reference"></span> · <span id="detail-product"></span></p>
           <dl class="recipe-summary">
             <div><dt>Category</dt><dd id="detail-category"></dd></div>
@@ -94,6 +94,30 @@
           </div>
         </section>
       </section>
+
+      <dialog id="recipe-editor" class="recipe-editor" aria-labelledby="recipe-editor-title">
+        <div class="recipe-editor-heading"><h2 id="recipe-editor-title">Recipe draft</h2><button id="close-recipe-editor" class="recipe-button secondary-button" type="button">Close</button></div>
+        <p id="recipe-editor-feedback" class="recipe-feedback" role="status" hidden></p>
+        <form id="recipe-draft-form">
+          <div class="recipe-editor-fields">
+            <label>Recipe name<input id="draft-recipe-name" maxlength="120" required aria-describedby="draft-recipe-name-hint"><small id="draft-recipe-name-hint" class="recipe-secondary-text">Becomes the product name when the Manager approves this recipe.</small></label>
+            <label>Batch yield<input id="draft-recipe-yield" type="number" min="1" max="1000000" step="1" required></label>
+            <label>Output unit<select id="draft-recipe-unit" aria-label="Output unit"><option>pcs</option><option>packs</option><option>slices</option><option>loaves</option><option>cakes</option></select></label>
+          </div>
+          <h3>Ingredients per batch</h3>
+          <div class="recipe-table-scroll"><table class="recipe-table"><thead><tr><th>Ingredient</th><th>Quantity</th><th>Unit</th><th>Action</th></tr></thead><tbody id="draft-ingredient-rows"></tbody></table></div>
+          <div class="result-actions action-group"><button id="add-recipe-ingredient" class="recipe-button secondary-button" type="button">Add ingredient</button></div>
+          <div class="recipe-editor-fields method-fields">
+            <label>Preparation method<textarea id="draft-recipe-mixing" maxlength="2000" required></textarea></label>
+            <label>Proofing / resting notes<textarea id="draft-recipe-proofing" maxlength="2000"></textarea></label>
+            <label>Cooking temperature<input id="draft-recipe-temperature" maxlength="2000"></label>
+            <label>Cooking duration<input id="draft-recipe-duration" maxlength="2000"></label>
+            <label>Cooling / finishing notes<textarea id="draft-recipe-finishing" maxlength="2000"></textarea></label>
+          </div>
+          <p class="recipe-secondary-text">A saved draft does not replace the approved production recipe. Submit it for Manager approval.</p>
+          <div class="recipe-editor-actions action-group"><button id="cancel-recipe-edit" class="recipe-button secondary-button" type="button">Cancel</button><button class="recipe-button primary-button" type="submit">Save draft</button></div>
+        </form>
+      </dialog>
     </main>
     <noscript><p class="noscript-notice">Enable JavaScript to load the Operations navigation, profile and page content.</p></noscript>
   </div>

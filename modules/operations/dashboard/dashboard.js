@@ -1,10 +1,12 @@
 import { initializeLayout } from '../components/operations-layout.js';
-import { sampleBaker } from '../components/operations-header.js';
+import { currentBaker } from '../components/operations-header.js';
 import { icon } from '../components/icons.js';
 import { sampleBatches, sampleShortages } from '../data/sample-production.js';
 import { formatPlanTime } from '../production-plans/plan-list.js';
 
 initializeLayout('dashboard', 'Production Dashboard');
+document.querySelector('[data-dashboard-alert]').innerHTML = icon(sampleShortages.length?'circle-alert':'check');
+document.querySelector('#shortage-attention-label').textContent=sampleShortages.length?'Needs attention':'No shortages';
 
 const dateFormat = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 function updateDate() {
@@ -14,7 +16,7 @@ function updateDate() {
 }
 updateDate();
 setInterval(updateDate, 60000);
-document.querySelector('#welcome-name').textContent = sampleBaker.firstName;
+document.querySelector('#welcome-name').textContent = currentBaker().firstName;
 
 const statuses = [
   { status: 'Ready', label: 'Ready for production', symbol: 'orders', tone: 'info' },
@@ -26,8 +28,9 @@ document.querySelector('#production-overview').innerHTML = statuses.map(item => 
 
 const toneByStatus = { Ready: 'info', 'In progress': 'warning', Completed: 'success', 'On hold': 'danger' };
 document.querySelector('#production-queue').innerHTML = sampleBatches.map(batch => `<tr><td><span class="batch-reference">${batch.reference}</span></td><td><strong class="product-name">${batch.product}</strong><span class="product-detail">${batch.detail}</span></td><td><strong class="quantity">${batch.quantity.toLocaleString('en-PH')}</strong><span class="unit"> ${batch.unit}</span></td><td class="scheduled">${formatPlanTime(batch.startTime)}</td><td><span class="status-badge tone-${toneByStatus[batch.status]}"><span class="status-dot"></span>${batch.status}</span></td></tr>`).join('');
-document.querySelector('#queue-count').textContent = `${sampleBatches.length} batches`;
-document.querySelector('#planned-total').textContent = sampleBatches.reduce((sum, batch) => sum + batch.quantity, 0).toLocaleString('en-PH');
+document.querySelector('#queue-count').textContent = `${sampleBatches.length} ${sampleBatches.length===1?'batch':'batches'}`;
+const outputByUnit=new Map();for(const batch of sampleBatches)outputByUnit.set(batch.unit,(outputByUnit.get(batch.unit)||0)+batch.quantity);
+document.querySelector('#planned-total').textContent=[...outputByUnit].map(([unit,value])=>`${value.toLocaleString('en-PH')} ${unit}`).join(' / ')||'0';
 const affectedBatches = new Set(sampleShortages.flatMap(shortage => shortage.batches));
 document.querySelector('#shortage-message').textContent = affectedBatches.size
   ? `${affectedBatches.size} ${affectedBatches.size === 1 ? 'batch is' : 'batches are'} on hold pending ingredient availability.`
@@ -64,5 +67,9 @@ for (const shortage of sampleShortages) {
 
 // Reflect planning changes made from another tab on the same local origin.
 window.addEventListener('storage', event => {
-  if (['pan-de-gaianna.operations.planning.v1', 'pan-de-gaianna.operations.orders.v1'].includes(event.key)) location.reload();
+  if (['pan-de-gaianna.operations.planning.v2', 'pan-de-gaianna.operations.orders.v2', 'pan-de-gaianna.operations.results.v2'].includes(event.key)) location.reload();
 });
+
+window.addEventListener('storage', event => { if (['pan-de-gaianna.operations.receiver.v2','pan-de-gaianna.operations.handoffs.v2'].includes(event.key)) location.reload(); });
+
+window.addEventListener('storage',event=>{if(event.key==='pan-de-gaianna.operations.batch-processing.v2')location.reload();});

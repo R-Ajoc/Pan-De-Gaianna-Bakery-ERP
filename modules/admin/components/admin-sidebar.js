@@ -1,13 +1,11 @@
 import { icon } from './icons.js';
+import { clearSession } from '../../../core/auth/session.js';
+import { getLoginUrl } from '../../../core/navigation/routes.js';
 
 export const navigation = [
   { id: 'dashboard', label: 'Dashboard', path: 'dashboard', icon: 'dashboard', group: 'Overview' },
-  { id: 'approvals', label: 'Approvals', path: 'approvals', icon: 'approvals', group: 'Overview', badge: '3' },
   { id: 'users', label: 'User Accounts', path: 'users', icon: 'users', group: 'Administration' },
   { id: 'roles', label: 'Roles & Permissions', path: 'roles', icon: 'shield', group: 'Administration' },
-  { id: 'catalog', label: 'Products', path: 'catalog', icon: 'catalog', group: 'Administration' },
-  { id: 'suppliers', label: 'Suppliers', path: 'suppliers', icon: 'suppliers', group: 'Administration' },
-  { id: 'configuration', label: 'Configuration', path: 'configuration', icon: 'settings', group: 'Administration' },
   { id: 'audit-logs', label: 'Audit Logs', path: 'audit-logs', icon: 'audit', group: 'Administration' },
   { id: 'integrations', label: 'Integrations', path: 'integrations', icon: 'integrations', group: 'Administration' },
 ];
@@ -24,9 +22,13 @@ export function renderSidebar(activePage) {
 
   document.querySelector('#admin-sidebar').innerHTML = `
     <a class="brand" href="../dashboard/dashboard.html" aria-label="Pan De Gaianna Admin home">
-      <span class="brand-mark">${icon('bread')}</span><span class="brand-name">Pan De Gaianna</span>
+      <span class="brand-mark">${icon('bread')}</span><span class="brand-name">Pan De Gianna</span>
     </a>
     <div class="workspace-name">Administration</div>
     <nav aria-label="Administration navigation">${links}</nav>
-    <div class="sidebar-bottom"><button class="logout-button" type="button" disabled title="Logout will be available when authentication is connected.">${icon('logout')}<span>Logout</span></button></div>`;
+    <div class="sidebar-bottom"><button class="logout-button" type="button">${icon('logout')}<span>Logout</span></button></div>`;
+  document.querySelector('#admin-sidebar .logout-button').addEventListener('click', () => {
+    clearSession();
+    window.location.replace(getLoginUrl('signed-out'));
+  });
 }

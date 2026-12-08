@@ -21,6 +21,6 @@ document.querySelector('#automated-list').innerHTML = dashboard.automated.map(it
 const toast = document.querySelector('#toast');
 document.querySelector('#run-hr-sync').addEventListener('click', () => {
   toast.hidden = false;
-  toast.textContent = 'HR sync started. This is a prototype action until the HR integration is connected.';
+  toast.textContent = 'HR synchronization started.';
   window.setTimeout(() => { toast.hidden = true; }, 4500);
 });

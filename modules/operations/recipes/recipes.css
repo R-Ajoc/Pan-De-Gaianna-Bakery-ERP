@@ -403,3 +403,27 @@
     height: 56px;
   }
 }
+
+/* Recipe revision form uses the existing table, button and modal language. */
+.operations-app .recipe-editor { width:min(1000px,calc(100% - 40px)); max-height:calc(100dvh - 48px); overflow:auto; padding:28px; border:1px solid var(--border); border-radius:var(--radius); background:var(--white); color:var(--text); }
+.operations-app .recipe-editor::backdrop { background:#29252480; }
+.operations-app:has(.recipe-editor[open]) { overflow:hidden; }
+.operations-app .recipe-editor-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--action-gap); margin-bottom:24px; }
+.operations-app .recipe-editor-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; margin:20px 0; }
+.operations-app .recipe-editor label { display:flex; flex-direction:column; gap:8px; }
+.operations-app .recipe-editor :is(input,select,textarea) { width:100%; min-width:100px; min-height:44px; padding:10px 12px; border:1px solid var(--border); border-radius:var(--radius); background:white; color:var(--text); font:inherit; }
+.operations-app .recipe-editor textarea { min-height:100px; resize:vertical; }
+.operations-app .recipe-editor .recipe-table { min-width:680px; }
+.operations-app .recipe-editor h3 { margin:24px 0 12px; }
+.operations-app .recipe-editor-actions, .operations-app #add-recipe-ingredient { margin-top:20px; }
+.operations-app .recipe-button.primary-button { color:white; background:var(--espresso); }
+.operations-app .recipe-button:disabled { opacity:.55; cursor:not-allowed; }
+.operations-app #recipe-source-note { margin:12px 0; line-height:1.6; }
+.operations-app #recipe-source-note a { color:var(--cinnamon); text-decoration:underline; }
+@media(max-width:700px){.operations-app .recipe-editor-fields{grid-template-columns:1fr;}.operations-app .recipe-editor{padding:20px;}}
+
+.operations-app .recipe-editor-heading { position:sticky; top:-28px; z-index:1; padding:12px 0; background:var(--white); }
+@media(max-width:700px){.operations-app .recipe-editor-heading{top:-20px;}}
+
+.operations-app .recipe-title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; }
+.operations-app .recipe-title h1 { overflow-wrap: anywhere; }

@@ -10,10 +10,10 @@ import { startBlocker } from '../production-orders-model.js';
 
 function order(overrides = {}) {
   return {
-    reference: 'PO-001',
+    reference: 'PRO-001',
     batchReference: 'PRD-001',
     planReference: 'PLN-001',
-    product: 'Pandesal',
+    product: 'Star bread',
     date: '2026-12-07',
     startTime: '05:00',
     status: 'Ready',
@@ -28,28 +28,28 @@ function order(overrides = {}) {
 
 test('order worklist scopes Today, Active and All independently and sorts earliest first', () => {
   const orders = [
-    order({ reference: 'PO-003', date: '2026-12-08' }),
-    order({ reference: 'PO-002', startTime: '08:00', status: 'On hold' }),
-    order({ reference: 'PO-004', status: 'Completed' }),
-    order({ reference: 'PO-005', date: '2026-12-06', status: 'Cancelled' }),
+    order({ reference: 'PRO-003', date: '2026-12-08' }),
+    order({ reference: 'PRO-002', startTime: '08:00', status: 'On hold' }),
+    order({ reference: 'PRO-004', status: 'Completed' }),
+    order({ reference: 'PRO-005', date: '2026-12-06', status: 'Cancelled' }),
     order(),
   ];
   const references = options => filterOrderWorklist(orders, options).map(item => item.reference);
   assert.deepEqual(references({ view: 'today', today: '2026-12-07' }), [
-    'PO-001', 'PO-004', 'PO-002',
+    'PRO-001', 'PRO-004', 'PRO-002',
   ]);
-  assert.deepEqual(references({ view: 'active' }), ['PO-001', 'PO-002', 'PO-003']);
+  assert.deepEqual(references({ view: 'active' }), ['PRO-001', 'PRO-002', 'PRO-003']);
   assert.deepEqual(references({ view: 'all' }), [
-    'PO-005', 'PO-001', 'PO-004', 'PO-002', 'PO-003',
+    'PRO-005', 'PRO-001', 'PRO-004', 'PRO-002', 'PRO-003',
   ]);
   assert.deepEqual(references({ view: 'today', today: '2099-01-01' }), []);
 });
 
 test('worklist filters combine with view and retain plan and batch searches', () => {
-  const orders = [order(), order({ reference: 'PO-002', planReference: 'PLN-002' })];
+  const orders = [order(), order({ reference: 'PRO-002', planReference: 'PLN-002' })];
   assert.equal(filterOrderWorklist(orders, {
     view: 'all', query: 'PLN-002', date: '2026-12-07', status: 'Ready',
-  })[0].reference, 'PO-002');
+  })[0].reference, 'PRO-002');
   assert.equal(filterOrderWorklist(orders, { view: 'all', query: 'PRD-001' }).length, 2);
   assert.equal(filterOrderWorklist(orders, { view: 'active', status: 'Completed' }).length, 0);
 });
@@ -89,10 +89,10 @@ test('closed orders are read-only and pending cancellation never offers a produc
     assert.equal(orderNextAction(order({ status })).type, 'none');
   }
   assert.equal(orderNextAction(order({
-    cancellationRequest: { status: 'Awaiting Admin review' },
+    cancellationRequest: { status: 'Awaiting Manager review' },
   })).type, 'none');
   assert.equal(orderNextAction(order({ status: 'In progress', stage: 'Baking' })).type, 'method');
   assert.equal(orderNextAction(order({
-    status: 'In progress', cancellationRequest: { status: 'Awaiting Admin review' },
+    status: 'In progress', cancellationRequest: { status: 'Awaiting Manager review' },
   })).type, 'method');
 });

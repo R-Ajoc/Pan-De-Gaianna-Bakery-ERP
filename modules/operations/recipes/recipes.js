@@ -1,6 +1,8 @@
 import { initializeLayout } from '../components/operations-layout.js';
 import { icon } from '../components/icons.js';
-import { sampleRecipes, sampleRecipeCategories } from '../data/sample-recipes.js';
+import { getApprovedRecipes, sampleRecipeCategories } from '../data/sample-recipes.js';
+import { getRecipeWorkspace, saveRecipeDraft, submitRecipeForReview } from '../data/recipe-workflow.js';
+import { recipeWorkflowKey } from '../data/recipe-seeds.js';
 import { filterRecipes, formatQuantity, getInstructionEntries } from './recipe-list.js';
 
 initializeLayout('recipes', 'Recipe Management');
@@ -21,6 +23,7 @@ export function mountRecipeList(
   let returnReference;
   let listScroll = 0;
 
+  const yieldText=recipe=>`${formatQuantity(recipe.yieldQuantity)} ${recipe.yieldQuantity===1?({cakes:'cake',loaves:'loaf',packs:'pack',slices:'slice'}[recipe.yieldUnit]||recipe.yieldUnit):recipe.yieldUnit}`;
   function categoryName(recipe) {
     return categories.find(item => item.id === recipe.categoryId)?.label || 'Uncategorized';
   }
@@ -34,6 +37,16 @@ export function mountRecipeList(
     node.textContent = text;
     node.className = className;
     return node;
+  }
+
+  const statusTones = {
+    Draft: 'info',
+    'Awaiting Manager approval': 'warning',
+    Approved: 'success',
+    Rejected: 'danger',
+  };
+  function statusBadge(status) {
+    return element('span', status, `status-badge ${statusTones[status] || 'muted'}`);
   }
 
   function cell(
@@ -156,11 +169,23 @@ export function mountRecipeList(
       history.pushState({ recipeFromList: true }, '', recipeUrl(recipe.reference));
     }
     find('#recipe-feedback').hidden = true;
+    const published=getApprovedRecipes().find(item=>item.reference===recipe.reference);
+    // Status is a badge beside the title (as on Orders and Results); the line below keeps only the review details.
+    find('#recipe-status-badge').replaceChildren(statusBadge(recipe.status||'Approved'));
+    const reviewDetails=[recipe.status==='Awaiting Manager approval'&&recipe.submissionReference?`Submitted · ${recipe.submissionReference}`:'',recipe.reviewReason?`${recipe.status==='Rejected'?'Manager note':'Previous Manager note'}: ${recipe.reviewReason}`:'',recipe.status!=='Approved'&&published?`Approved revision ${published.revision} remains in production.`:''].filter(Boolean).join(' · ');
+    find('#recipe-review-status').textContent=reviewDetails;find('#recipe-review-status').hidden=!reviewDetails;
+    find('#recipe-source-note').replaceChildren();
+    if(recipe.isMockFormula)find('#recipe-source-note').append(document.createTextNode('Mock formula and yield. '+(recipe.sourceNote||'')));
+    if(recipe.sourceUrl){const link=element('a',' Recipe reference');link.href=recipe.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';find('#recipe-source-note').append(link);}
+    find('#edit-recipe').disabled=recipe.status==='Awaiting Manager approval';
+    find('#edit-recipe').onclick=()=>editRecipe(recipe);
+    find('#submit-recipe').hidden=!['Draft','Rejected'].includes(recipe.status);
+    find('#submit-recipe').onclick=()=>{try{submitRecipeForReview(recipe.reference);refreshRecipes();openRecipe(recipes.find(item=>item.reference===recipe.reference));}catch(error){find('#recipe-feedback').hidden=false;find('#recipe-feedback').textContent=error.message;}};
     find('#recipe-detail-title').textContent = recipe.name;
     find('#detail-reference').textContent = recipe.reference;
     find('#detail-product').textContent = recipe.productName;
     find('#detail-category').textContent = categoryName(recipe);
-    const batchYield = `${formatQuantity(recipe.yieldQuantity)} ${recipe.yieldUnit}`;
+    const batchYield = yieldText(recipe);
     find('#detail-yield').textContent = batchYield;
     find('#ingredient-note').textContent = `Quantities for one standard batch yielding ${batchYield}.`;
     find('#ingredient-count').textContent = recipe.ingredients.length;
@@ -183,7 +208,7 @@ export function mountRecipeList(
     find('#recipe-list-heading').hidden = true;
     detail.hidden = false;
     selectTab(new URL(location.href).searchParams.get('tab'));
-    document.title = `${recipe.name} | Recipe Management | Pan De Gaianna ERP`;
+    document.title = `${recipe.name} | Recipe Management | Pan De Gianna ERP`;
     window.scrollTo(0, 0);
     find('#recipe-detail-title').focus({ preventScroll: true });
   }
@@ -193,7 +218,7 @@ export function mountRecipeList(
     detail.hidden = true;
     list.hidden = false;
     find('#recipe-list-heading').hidden = false;
-    document.title = 'Recipe Management | Pan De Gaianna ERP';
+    document.title = 'Recipe Management | Pan De Gianna ERP';
     if (wasDetail) {
       const link = [...rows.querySelectorAll('[data-recipe-reference]')].find(item => (
         item.dataset.recipeReference === returnReference
@@ -243,8 +268,9 @@ export function mountRecipeList(
       row.append(
         cell(identity),
         cell(categoryName(recipe)),
-        cell(`${formatQuantity(recipe.yieldQuantity)} ${recipe.yieldUnit}`, 'numeric'),
+        cell(yieldText(recipe), 'numeric'),
         cell(String(recipe.ingredients.length), 'numeric'),
+        cell(statusBadge(recipe.status||'Approved')),
         cell(arrow, 'recipe-navigation-cell'),
       );
       link.addEventListener('click', event => {
@@ -318,9 +344,43 @@ export function mountRecipeList(
       selectTab(tabs[nextIndex].dataset.recipeTab, true, true);
     });
   }
+  function refreshRecipes(){recipes=getRecipeWorkspace();renderList();}
+  const editor=find('#recipe-editor');let editingReference,editorOpener;
+  function ingredientRow(line={name:'',quantity:'',unit:'g'}){
+    const tr=document.createElement('tr');
+    const name=document.createElement('input');name.value=line.name||'';name.required=true;name.maxLength=80;name.setAttribute('aria-label','Ingredient name');
+    const amount=document.createElement('input');amount.type='number';amount.min='0.000001';amount.step='any';amount.value=line.quantity??'';amount.required=true;amount.setAttribute('aria-label','Ingredient quantity');
+    const unit=document.createElement('select');unit.setAttribute('aria-label','Ingredient unit');for(const text of ['g','kg','mL','L','pcs']){const option=element('option',text);option.value=text;unit.append(option);}unit.value=line.unit||'g';
+    const remove=element('button','Remove','recipe-button secondary-button');remove.type='button';remove.setAttribute('aria-label',`Remove ingredient ${line.name||'row'}`);remove.onclick=()=>tr.remove();
+    for(const input of [name,amount,unit,remove])tr.append(cell(input));find('#draft-ingredient-rows').append(tr);
+  }
+  function editRecipe(recipe){
+    editingReference=recipe?.reference;editorOpener=document.activeElement;find('#recipe-editor-feedback').hidden=true;
+    find('#recipe-editor-title').textContent=recipe?'Edit recipe draft':'Create recipe';
+    // A recipe creates its product, so the name is set once and locked on existing recipes.
+    const name=find('#draft-recipe-name');name.value=recipe?.name||'';name.readOnly=Boolean(recipe);
+    find('#draft-recipe-name-hint').textContent=recipe?'The recipe name is the product name and cannot be changed here.':'Becomes the product name when the Manager approves this recipe.';find('#draft-recipe-yield').value=recipe?.yieldQuantity||'';find('#draft-recipe-unit').value=recipe?.yieldUnit||'pcs';
+    for(const [id,key]of [['mixing','mixing'],['proofing','proofing'],['temperature','bakingTemperature'],['duration','bakingDuration'],['finishing','finishing']])find('#draft-recipe-'+id).value=recipe?.instructions?.[key]||'';
+    find('#draft-ingredient-rows').replaceChildren();for(const line of recipe?.ingredients||[{}])ingredientRow(line);
+    editor.showModal();(recipe?find('#draft-recipe-yield'):name).focus();
+  }
+  find('#create-recipe').onclick=()=>editRecipe();
+  find('#close-recipe-editor').onclick=find('#cancel-recipe-edit').onclick=()=>editor.close();
+  editor.addEventListener('close',()=>editorOpener?.isConnected&&editorOpener.focus());
+  find('#add-recipe-ingredient').onclick=()=>ingredientRow();
+  find('#recipe-draft-form').onsubmit=event=>{
+    event.preventDefault();try{
+      const original=recipes.find(item=>item.reference===editingReference);
+      const input={...original,name:find('#draft-recipe-name').value,yieldQuantity:Number(find('#draft-recipe-yield').value),yieldUnit:find('#draft-recipe-unit').value,
+        ingredients:[...find('#draft-ingredient-rows').rows].map(row=>({name:row.cells[0].firstChild.value,quantity:Number(row.cells[1].firstChild.value),unit:row.cells[2].firstChild.value})),
+        instructions:Object.fromEntries([['mixing','mixing'],['proofing','proofing'],['temperature','bakingTemperature'],['duration','bakingDuration'],['finishing','finishing']].map(([id,key])=>[key,find('#draft-recipe-'+id).value]))};
+      const reference=saveRecipeDraft(editingReference,input);editor.close();refreshRecipes();openRecipe(recipes.find(item=>item.reference===reference),true);
+    }catch(error){find('#recipe-editor-feedback').hidden=false;find('#recipe-editor-feedback').textContent=error.message;}
+  };
+  window.addEventListener('storage',event=>{if(event.key===recipeWorkflowKey)location.reload();});
   window.addEventListener('popstate', route);
   renderList();
   route();
 }
 
-mountRecipeList(sampleRecipes);
+try{mountRecipeList(getRecipeWorkspace());}catch(error){document.querySelector('#recipe-feedback').hidden=false;document.querySelector('#recipe-feedback').textContent=error.message;}

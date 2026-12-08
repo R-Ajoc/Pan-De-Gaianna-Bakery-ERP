@@ -1,0 +1,19 @@
+.sales-app .receipt-history{border:1px solid var(--border);border-radius:var(--radius);background:white;overflow:hidden}
+.sales-app .history-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:19px 20px;border-bottom:1px solid var(--border)}
+.sales-app .history-heading h2{font-size:17px}.sales-app .history-count{margin-top:4px;color:var(--muted);font-size:12px}
+.sales-app .history-search{width:min(100%,500px);display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:6px 12px}.sales-app .history-search label{display:block;font-size:12px;font-weight:600}
+.sales-app .history-search input,.sales-app .history-search select{width:100%;height:39px;padding:8px 11px;border:1px solid var(--border);border-radius:6px;background:white;color:var(--text);font:14px var(--body-font)}
+.sales-app .history-search input:focus-visible,.sales-app .history-search select:focus-visible{outline:3px solid var(--cinnamon);outline-offset:2px}
+.sales-app .receipt-table-scroll{overflow:auto}.sales-app .receipt-table-scroll table{min-width:1040px}
+.sales-app .receipt-reference,.sales-app .receipt-transaction-reference{font-weight:600;color:var(--espresso);white-space:nowrap}
+.sales-app .receipt-actions-cell{display:flex;gap:8px;white-space:nowrap}
+.sales-app .receipt-action{padding:5px 0;border:0;background:none;color:var(--cinnamon);font:600 12px var(--body-font);cursor:pointer}
+.sales-app .receipt-action:hover{text-decoration:underline}.sales-app .receipt-empty-row td{padding:48px 20px;text-align:center;color:var(--muted)}
+.sales-app .receipt-dialog{width:min(620px,calc(100vw - 30px));max-height:88vh;overflow:auto;padding:0;border:1px solid var(--border);border-radius:10px;color:var(--text);box-shadow:0 20px 60px #24170f40}
+.sales-app .receipt-dialog::backdrop{background:#24170f80}
+.sales-app .receipt-dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;border-bottom:1px solid var(--border)}
+.sales-app .receipt-dialog-heading h2{font-size:18px}
+.sales-app .receipt-dialog .dialog-close{width:34px;height:34px;border:1px solid var(--border);border-radius:6px;background:white;font-size:22px;cursor:pointer}
+.sales-app .receipt-error{margin:14px 20px;padding:11px 13px;border:1px solid #e8c2bc;border-radius:7px;background:#fff7f5;color:var(--danger);font-size:13px}
+.sales-app .receipt-dialog-actions{display:flex;justify-content:flex-end;gap:10px;padding:16px 20px 20px}
+@media(max-width:700px){.sales-app .history-heading{align-items:stretch;flex-direction:column;padding:16px}.sales-app .history-search{width:100%;grid-template-columns:minmax(0,1fr)}.sales-app .receipt-dialog-actions{flex-direction:column-reverse}.sales-app .receipt-dialog-actions .button{width:100%}}

@@ -1,6 +1,113 @@
 # Operations Module — Baker Prototype
 
-The interface is branded **Pan De Gaianna**. The shared sidebar is defined in `components/operations-sidebar.js`; its styling is in `styles/operations.css`. The sidebar Logout button is intentionally disabled until Administration supplies authentication and sign-out behavior. Prototype labels and decorative development text are omitted from the interface; the current profile and production records remain fixtures.
+## Current revision: Baker recipes and Manager decisions
+
+This section supersedes the historical workflow notes below. Admin owns system administration; Managers own bakery planning, recipe approval and cancellation decisions. Baker Planning stays read-only. The Baker can create/edit recipe drafts, save them and submit them to the Manager. The separate mock receiving desk simulates Manager approval/rejection; it is not a real Manager application or an authorization service.
+
+Recipe workflow: Draft → Awaiting Manager approval → Approved or Rejected. Pending revisions lock editing. An approved formula stays available to production while a new Baker revision is being reviewed. Confirmed plans and existing batches retain formula snapshots. Rejected recipes show the Manager reason and can be edited/resubmitted. Saved proposals are not automatically authorized for production.
+
+Creating a recipe creates its product. The Create recipe form asks only for the **Recipe name** (plus yield, unit, ingredients and method); there is no product picker. The name must not match any existing recipe or catalog product (case and spacing ignored), new recipes are filed under "Additional recipes", and an existing recipe's name is locked because it is the product name. A draft has no product ID. When the Manager approves a new recipe, `reviewRecipeSubmission` assigns the next `PRDCT-###` ID, stores the product with the recipe workflow data, links it to the recipe and sends one `new-product` submission to Inventory through the mock outbox. Rejection creates nothing; approving a revision of an existing recipe keeps its current product.
+
+Handoff points for other teams: Inventory receives `new-product` submissions sent by the approving Manager (`submittedBy: 'Manager'`; payload `{branchId, recipeReference, approvedBy, approvedAt, product}`, with `product.categoryId` set to `additional` and `sellingUnit`/`price` left `null` for Sales/Finance) and should register the product in its own records; the mock receiving desk's **Register new product** action only simulates that. Manager approval is likewise simulated by the receiving desk until the real approval screen is connected.
+
+The supplied pricelist maps to 18 manufactured product variants plus two purchased drinks. `data/product-catalog.js` preserves product names, categories, prices and selling units. Drinks do not have production recipes. Pudding is an additional manufactured product, making 19 seeded recipes. For the demo, 17 seed recipes start Approved and two (Crinkles and Pudding bread) stay Draft to demonstrate submission and Manager approval (`demoDraftRecipeNames` in `data/recipe-seeds.js`). Approved mock formulas are still reference-based demonstration data. Sample sales history covers only the three core recipes (Star bread, Choco lanay, Ensaymada). See [recipe reference and yield notes](RECIPE-REFERENCES.md). These are not bakery-certified standard formulas.
+
+Pudding and Pan burikat use a reusable day-old bread input. Inventory owns age, inspection, eligibility, quantity and any conversion to reusable stock. The seed reusable quantity is zero. Operations consumes only an approved input against a demand/Manager target; it does not identify day-old stock, automatically turn stale bread into pudding, or treat recoverable bread as discarded waste.
+
+Finance handoffs are removed. Finalize production now completes the batch after required Inventory report, accepted-goods and unused-return confirmations. Export record is a local CSV download. Shortage reporting still goes to Purchasing and replenishment is received by Inventory. Operational cancellation review goes to Manager, not Admin.
+
+Catalog revision uses Operations storage keys ending in v2 for planning, orders, results, receiver, outbox and batch processing. Prior v1 browser data is left intact; it is not mixed with the new product references. Recipe revisions use `pan-de-gaianna.operations.recipe-workflow.v1`. This is local mock persistence, not a concurrent backend. Recipe approvals refresh other open Baker pages on the same origin.
+
+New recipe UI reuses the current tables, buttons, modal pattern, fonts and colors. Existing page layouts remain in place. Output totals are grouped by unit so packs, loaves, slices and cakes are not added as if all were pieces. New ingredient names require Inventory item setup; the prototype does not create Inventory master records.
+
+Validation: 50 model/workflow tests passed, including recipe draft/review locking, rejection, repeated approval, submission failure, catalog coverage, frozen batch formulas and no Finance event on finalization. Browser checks covered recipe creation/edit/save, Pudding submission and mock Manager approval, Manager planning labels, revised Dashboard names and Results after Finance removal. The previously generated defense package is a historical 5209651 snapshot and needs regeneration after this revision is accepted.
+
+## Historical workflow notes (superseded where they differ)
+
+
+## Final simplified workflow — start, shortage and batch progress revisions implemented
+
+Business decision: each branch bakes locally and ingredient deduction happens when a batch is processed. This prototype defines **Start production** as that event. Sales demand, plan creation and viewing availability do not deduct stock. No separate Baker material-request or receipt-acknowledgement action is required.
+
+Revision sequence:
+
+1. **Implemented:** automatic ingredient check/deduction when starting a batch. The Baker Materials tab shows requirements, current available quantities, deducted quantities and a reference. Historical already-issued allocations are preserved without a second deduction.
+2. **Implemented:** Report shortage goes directly to Purchasing from the batch or plan. Purchasing processes or rejects it; Inventory separately receives replenishment. Finance is not the Baker's shortage destination. The old Admin-review route remains readable only for historical mock records, not new Baker submissions.
+3. **Implemented:** automatic batch timeline and a single next action. No manual recipe-stage updates are required. Results are submitted to Inventory together.
+4. **Implemented:** Finalize & submit to Finance completes the batch and submits the finalized production record. Next: agree shared branch-scoped contracts with the connecting module owners.
+
+The assigned header branch is the demonstration `BR-001` / Branch 01 from `data/operations-context.js`; replace it with authenticated branch context. Existing single-branch fixtures belong to that branch. Full multi-branch datasets and real role enforcement are not implemented by this revision.
+
+### Shortage reporting and receiving
+
+Orders and Planning use the same `components/shortage-dialog.js` and `data/shortage-store.js`. A report is plan-scoped: it covers only the remaining shortage after already deducted/allocated ingredients are accounted for. It records branch, plan, linked active orders, needed date, required/available/missing ingredient quantities, units and submission time. Both entry points reuse one open request, including after reload. Rejected or received requests remain in history; another report is allowed only when a shortage remains.
+
+New handoffs use kind `purchasing-shortage`, destination `Purchasing`, source plan reference and `payload.branchId`, `plan`, `date`, `orderReferences`, `reportNumber`, `shortages`. Each shortage line contains `name`, `unit`, remaining `required`, `available`, and `shortage` (quantity requested). The local submission reference is the shared request identifier. Inventory/Purchasing should replace this local adapter with their agreed request/response contract; neither reporting nor purchasing processing increases stock.
+
+In the mock receiving desk, select Purchasing and choose **Process purchase** or **Reject request**. Processing changes the sender status to Awaiting Inventory delivery receipt. Inventory can then choose **Receive replenishment**, which records one delivery for the full reported shortage. Repeating receipt cannot add stock twice. Rejected/unprocessed purchases cannot receive a delivery. Real Inventory integration must supply actual delivery quantities, including partial deliveries; the current mock receipt assumes the full requested quantities were delivered.
+
+Baker pages reload on response changes. Opening a report or clicking Recheck availability refreshes stock comparison; Start remains guarded by the batch's current ingredients. The progress strip shows Reported, Purchase arranged, Inventory delivery received, and Availability sufficient. No separate Baker acknowledgement or Finance request is required. Historical Admin-routed records are retained without fabricating a new submission.
+
+### Batch progress and fewer Baker actions
+
+Orders and Results share the event-based timeline: **Ready → Started → Results saved → Submitted → Inventory confirmed → Completed**. It advances from saved events, not timers or manual Mixing/Proofing/Baking updates. Actual baking instructions remain in Method. On-hold batches show the blocking reason. Historical records without event timestamps remain readable without invented times.
+
+The Baker starts an eligible batch, records output/quality and consumption/waste, then saves. Saving opens Transfers & completion for review. **Submit results to Inventory** prepares the accepted-goods transfer and submits the production report, goods and any unused-material return with one action. `submitBatchResults` uses one outbox write through `submitHandoffs`; retrying the same payload reuses the existing submissions. These remain separate receiving records so Inventory can acknowledge each required item.
+
+The timeline waits for the report acknowledgement, full accepted-goods receipt and any unused-material return confirmation. Only then does **Finalize production** become available, including as the next action on the order. Finalization also submits the production record to Finance; Finance acknowledgement is separate. Local mock handoffs do not transmit data to another computer or a live departmental service.
+
+### Finalization and Finance handoff
+
+**Finalize & submit to Finance** is available only after required Inventory confirmations. The completion event is saved first; the finalized report is then queued for Finance. A Finance storage failure leaves the batch completed, clearly reports the pending handoff and offers **Send to Finance** in Results → Transfers & completion. Retrying does not repeat production completion, ingredient deduction or an existing Finance submission. Historical completed records are not sent merely by opening the page; they can be submitted explicitly with that same button.
+
+`submitProductionRecordToFinance` sends kind `production-record`, source result reference, destination Finance. Its immutable payload contains branch ID, order/batch/plan/recipe references, revision, production date, planned and actual quantities, variance, accepted/defective quantities and reason, per-unit ingredient allocation/consumption/waste/unused amounts and reasons, finalization timestamp when known, and transfer/return confirmation evidence. It sends quantities for Finance costing; Operations does not create prices, expenses or payments. Finance acknowledgement does not change stock or determine batch completion. CSV export is a download and does not change submission status.
+
+The mock receiving desk's Finance role acknowledges this record. Sender status distinguishes pending submission, submitted/awaiting acknowledgement, and acknowledged. All remain browser-local mock events until the real module replaces the adapter.
+
+### Automatic start and Inventory boundary
+
+`data/batch-inventory-adapter.js` provides the mock Inventory boundary. One write under `pan-de-gaianna.operations.batch-processing.v1` saves both the processed batch event and its deduction evidence. The key is branch + order; repeat starts and reloads reuse it. A failed write starts nothing and deducts nothing. Availability is rechecked when Start is clicked, including other batches already processed. Historical issued quantities and confirmed unused-material returns are reconciled in the same stock projection. Planning reservations are not physical deductions, and already allocated ingredients are not reserved/deducted again.
+
+The adapter derives physical mock balances from the shared ingredient fixtures, explicit replenishments, historical allocations, processed batches and confirmed returns. It does not write to another team's Inventory keys. `issued` remains a compatibility field in result payloads meaning allocated/deducted for the batch; it does not imply a separate handover. Saving consumption or waste never performs another deduction.
+
+Inventory should replace `processBatch` / the snapshot provider with an authenticated branch-scoped atomic check-and-deduct operation, keyed by branch/order and returning a movement reference and timestamp. The browser-local implementation is a single-user demonstration, not a concurrent multi-user stock service. Preserve this boundary when connecting the modules.
+
+For a clean starting fixture, PRO-003 can start because its Pandesal ingredients are available; PRO-004 is blocked by the Spanish Bread shortage. Starting PRO-003 deducts its 15 kg flour once, leaving zero flour in the branch. This means part of a multi-product plan can be executable while another batch remains short. Current individual batch readiness is the authority for Start.
+
+## Final interface review — December 8, 2026
+
+Reviewed the five Baker screens: Dashboard, Recipes, Production Planning, Production Orders and Production Results. Action groups use a shared 12px gap and wrap; plan-linked order navigation and batch shortage actions have 20px separation from tables. Finance actions share an explicit action group. Segmented views and tabs retain their connected appearance. Long action labels can wrap. Stylesheet/entry-script versions allow normal reloads to show the revision.
+
+Verified recipe search/empty-state recovery and method navigation, plan filters and Sales demand navigation, linked order navigation, Ready order actions, cancellation dialog without submission, completed result controls, Finance status and shared layout widths at the available 1280px browser viewport. The dashboard alert SVG has a separate exclamation dot inside its circle; the no-shortage state now uses a check and No shortages. Fixed singular batch wording and clarified missing historical submission evidence. Phone viewport emulation was unavailable; responsive wrapping rules were inspected but no phone-size browser run is claimed.
+
+Validation: 48 workflow tests passed, all Operations JavaScript syntax checked, HTML IDs and local script/stylesheet paths checked, and git diff whitespace checks passed. No browser console errors were observed on the reviewed pages. Authentication/logout and live module transport remain integration work. This review does not reset saved demo data.
+
+## Previous workflow revision (historical)
+
+This section supersedes the historical feature notes below. Baker Planning is read-only for targets, schedules, allocations and approvals. Bakers can review material readiness and prepare/submit shortages. Recipe creation/editing remains outside the Baker view.
+
+The separate demo receiver is `/modules/operations/mock-receiver/mock-receiver.html`. It is not linked in the Baker navigation and is not the real Admin, Inventory, Purchasing or Finance implementation. Its role selector simulates departmental responses locally; it does not enforce authentication or authorization.
+
+Results use Output & quality, Consumption & waste, and Transfers & completion tabs. Preparing a finished-goods transfer leaves results editable. Saving revised results discards the draft transfer. Submitting the Inventory production report locks its revision. Its payload includes batch/plan/recipe references, output, accepted/defective pieces, issued/consumed/wasted/unused ingredients, units and reasons. Accepted goods and unused returns are separate submissions, linked to that revision. Finance receives the finalized production report and transfer/return evidence.
+
+Finalization of newly recorded results requires Inventory acknowledgement of the production report, full receipt of accepted goods (unless accepted quantity is zero), and confirmed returns when unused quantities remain. Preparing or submitting never impersonates Inventory receipt. The completed historical seed remains readable without fabricating new submission events.
+
+### Demonstration journey
+
+1. Open the receiver as Admin. Create a plan from DEM-004, check materials, approve the plan, and release its batches. Confirmation is approval, not material readiness. Release generates unique orders, one per standard recipe batch; repeating release does not duplicate them.
+2. In Baker Planning, view All plans and open the new plan. Prepare its shortage request and submit for review.
+3. At the receiver, Admin approves/forwards that request to Purchasing. Purchasing acknowledges it. Inventory then records the mock replenishment separately. Only this explicit delivery updates the local planning stock projection.
+4. In Baker Orders, prepare and submit material requests for the released batches. At the receiver, Inventory issues ingredients only when the plan's requirements are covered. Baker acknowledges receipt and starts the authorized batch.
+5. Record output, defects, consumption and waste. Save results, optionally prepare a transfer, then submit the production report to Inventory. Submit accepted goods and any unused-material return request.
+6. At the receiver, Inventory acknowledges the report and confirms goods and returns. Baker can now finalize and submit the finalized record to Finance. Finance can acknowledge it at the receiver.
+
+Receiver responses are saved under `pan-de-gaianna.operations.receiver.v1`; submissions are immutable snapshots under `pan-de-gaianna.operations.handoffs.v1`. Related tabs reload on receiver/submission changes. Use the same server origin and port for both desks. After code updates, hard-refresh older open pages. No real Inventory ledger, Sales fulfillment, purchase order, accounting posting, or backend access control is implemented. Issuance/report/return events are reconciliation evidence, not repeated deductions from raw stock.
+
+Cancellation review is demonstrated for unstarted orders. If materials were issued, Admin approval waits for a separate Inventory unused-material return confirmation before the order becomes Cancelled. Started batches remain pending manual review or can be rejected; this prototype does not guess unused quantities for an unfinished batch. Admin planning target editing and recipe administration still require their full Admin pages.
+
+Run `node --test modules/operations/data/tests/*.test.mjs` from the repository root. The workflow test covers Sales demand, plan approval/release, shortage forwarding, Purchasing acknowledgement, Inventory delivery/issuance, Baker start, report locking, receipt-gated finalization, returns, Finance acknowledgement and cancellation returns. All submissions and receiver effects remain browser-local mock data.
+
+The interface is branded **Pan De Gianna**. The shared sidebar is defined in `components/operations-sidebar.js`; its styling is in `styles/operations.css`. The sidebar Logout button is intentionally disabled until Administration supplies authentication and sign-out behavior. Prototype labels and decorative development text are omitted from the interface; the current profile and production records remain fixtures.
 
 Code & Commerce's frontend prototype uses HTML, scoped CSS, and vanilla JavaScript ES Modules. It opens directly with a sample Baker profile and illustrative production records.
 
@@ -206,9 +313,9 @@ The Baker interface contains no Create order, Approve, Cancel order, Edit issued
 
 ### Shared records and interactions
 
-`production-order-seed.js` assigns PO-001–004 to the existing PRD-001–004 batches. In this prototype, one order is one standard recipe batch. All orders require a valid recipe and Confirmed plan. Product quantities and materials come from the same recipes; order schedules come from the same saved Planning snapshot. Batch totals reconcile to each represented plan target. All four orders are explicitly authorized seed snapshots; this is not authorization granted by a Baker action.
+`production-order-seed.js` assigns PRO-001–004 to the existing PRD-001–004 batches. In this prototype, one order is one standard recipe batch. All orders require a valid recipe and Confirmed plan. Product quantities and materials come from the same recipes; order schedules come from the same saved Planning snapshot. Batch totals reconcile to each represented plan target. All four orders are explicitly authorized seed snapshots; this is not authorization granted by a Baker action.
 
-PO-001 is Completed and PO-002 is In progress/Baking, both under PLN-001 with full issued materials, acknowledgement and issuance references ISS-001/002. PO-003/004 remain On hold under PLN-002 with zero issued quantities. Earlier issued requests use MIR-001/002. The four records intentionally contain no Ready order; the Start button therefore remains blocked or hidden with its actual prerequisite reason. A temporary eligible Ready candidate tests the positive start guard without inventing an extra batch or changing confirmed plan totals. Real Ready records will eventually arrive from the authorized order/Inventory workflow.
+PRO-001 is Completed and PRO-002 is In progress/Baking, both under PLN-001 with full issued materials, acknowledgement and issuance references ISS-001/002. PRO-003/004 remain On hold under PLN-002 with zero issued quantities. Earlier issued requests use MIR-001/002. The four records intentionally contain no Ready order; the Start button therefore remains blocked or hidden with its actual prerequisite reason. A temporary eligible Ready candidate tests the positive start guard without inventing an extra batch or changing confirmed plan totals. Real Ready records will eventually arrive from the authorized order/Inventory workflow.
 
 `production-orders-model.js` supplies pure projection, search and start checks. `production-orders-store.js` saves only local Baker request/receipt/start overlays under `pan-de-gaianna.operations.orders.v1`. Requests are idempotent. Optional material notes are limited to 500 characters; cancellation reasons require 5–500 characters. Missing/incomplete issuance blocks acknowledgement and start. Missing authorization, a non-Ready status, closed order or pending cancellation also blocks start. No code modifies the raw-material or finished-goods pools.
 
@@ -222,7 +329,7 @@ View order opens a modal with initial/return focus, Escape dismissal, Tab contai
 
 The full suite now contains 15 checks. Four new Order checks cover unique/resolvable references, confirmed-plan prerequisites, batch/material reconciliation, positive and negative start prerequisites, combined filters, request idempotency, invalid cancellation reasons, closed-order restrictions, unchanged Inventory/planning data, local reload persistence and failed-write rollback. Prior Planning/Dashboard checks continue passing.
 
-Browser checks prepared MIR-003 for PO-003 with an optional note, verified start remained blocked, and requested cancellation of PO-004 while its status stayed On hold and issued quantities stayed zero. Those two local mock requests remain in this browser for review. Reload retained MIR-003. Completed PO-001 hid start/cancellation actions; PO-002 displayed recorded progress and issuance. Search/status combination, Escape/filter/focus preservation, no-result recovery, keyboard containment, scrolling with visible Close, desktop/tablet sizing, all five sidebar destinations and unchanged Dashboard totals were verified. No console warnings or errors were captured. No positive start was clicked in the browser because the shared seed contains no eligible Ready order; that eligibility path was checked in the pure model.
+Browser checks prepared MIR-003 for PRO-003 with an optional note, verified start remained blocked, and requested cancellation of PRO-004 while its status stayed On hold and issued quantities stayed zero. Those two local mock requests remain in this browser for review. Reload retained MIR-003. Completed PRO-001 hid start/cancellation actions; PRO-002 displayed recorded progress and issuance. Search/status combination, Escape/filter/focus preservation, no-result recovery, keyboard containment, scrolling with visible Close, desktop/tablet sizing, all five sidebar destinations and unchanged Dashboard totals were verified. No console warnings or errors were captured. No positive start was clicked in the browser because the shared seed contains no eligible Ready order; that eligibility path was checked in the pure model.
 
 Next review the Baker layout with the lead developer. Establish official order creation/cancellation capabilities and Inventory handoff contracts before implementing external writes. Production Results remains the next layout feature, using these same order/batch references. No HR integration is included.
 
@@ -236,7 +343,7 @@ Poppins and Inter load through Google Fonts, with local sans-serif fallbacks whe
 
 ## Standards for subsequent phases
 
-The reviewed Phase 1 interface is the visual baseline. Keep Pan De Gaianna branding, the approved palette, shared sidebar/header, active navigation, spacing, borders, and responsive layout consistent. Follow `../../docs/UI_UX design.md`: Poppins for headings and Inter for body text, navigation, tables, forms, buttons, and dashboard statistics. Reuse the CSS font variables rather than introducing new font families.
+The reviewed Phase 1 interface is the visual baseline. Keep Pan De Gianna branding, the approved palette, shared sidebar/header, active navigation, spacing, borders, and responsive layout consistent. Follow `../../docs/UI_UX design.md`: Poppins for headings and Inter for body text, navigation, tables, forms, buttons, and dashboard statistics. Reuse the CSS font variables rather than introducing new font families.
 
 Keep interface text tied to a task: labels, units, status, instructions needed to proceed, validation, empty states, and action feedback. Omit decorative slogans, redundant descriptions, prototype badges, and development credits. Explain implementation details in documentation rather than the product interface.
 

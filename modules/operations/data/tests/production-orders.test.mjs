@@ -33,14 +33,14 @@ test('start checks require authorization, actual issuance and receipt, and rejec
   assert.match(startBlocker({...ready,receiptAcknowledged:false}),/Acknowledge/);
   assert.match(startBlocker({...ready,materials:[]}),/issue all required/);
   assert.match(startBlocker({...ready,materials:[{required:10,issued:9}]}),/issue all required/);
-  assert.match(startBlocker({...ready,cancellationRequest:{status:'Awaiting Admin review'}}),/cancellation/);
+  assert.match(startBlocker({...ready,cancellationRequest:{status:'Awaiting Manager review'}}),/cancellation/);
   assert.match(startBlocker({...ready,status:'Cancelled'}),/closed/);
 });
 
 test('order search and date/status filters work together without changing source records',()=>{
-  assert.equal(filterProductionOrders(orders,{query:'  pRd-003  '})[0].reference,'PO-003');
+  assert.equal(filterProductionOrders(orders,{query:'  pRd-003  '})[0].reference,'PRO-003');
   assert.equal(filterProductionOrders(orders,{query:'PLN-002',status:'On hold',date:orders[2].date}).length,2);
-  assert.equal(filterProductionOrders(orders,{query:'PANDESAL'}).length,3);
+  assert.equal(filterProductionOrders(orders,{query:'STAR BREAD'}).length,3);
   assert.equal(filterProductionOrders(orders,{status:'Cancelled'}).length,0);
   assert.deepEqual(filterProductionOrders([]),[]);
   assert.equal(orders.length,4);
@@ -52,30 +52,30 @@ test('Baker requests persist and are idempotent; cancellation never changes stat
   try {
     const store=await import('../production-orders-store.js');
     const planningBefore=structuredClone(plans);
-    assert.throws(()=>store.startOrder('PO-003'),/issue all required/);
-    assert.throws(()=>store.acknowledgeOrderReceipt('PO-003'),/incomplete/);
-    assert.throws(()=>store.requestOrderMaterials('PO-001'),/Closed/);
-    store.requestOrderMaterials('PO-003','Please prepare for the scheduled batch.');
-    store.requestOrderMaterials('PO-003','A repeat click');
-    let order=store.getProductionOrders().find(order=>order.reference==='PO-003');
+    assert.throws(()=>store.startOrder('PRO-004'),/Insufficient ingredients/);
+    assert.throws(()=>store.acknowledgeOrderReceipt('PRO-003'),/incomplete/);
+    assert.throws(()=>store.requestOrderMaterials('PRO-001'),/Closed/);
+    store.requestOrderMaterials('PRO-003','Please prepare for the scheduled batch.');
+    store.requestOrderMaterials('PRO-003','A repeat click');
+    let order=store.getProductionOrders().find(order=>order.reference==='PRO-003');
     assert.equal(order.materialRequest.reference,'MIR-003');
     assert.equal(order.materialRequest.status,'Pending Inventory handoff');
     assert.equal(order.materials.every(material=>material.issued===0),true);
-    assert.equal(order.status,'On hold');
-    assert.throws(()=>store.requestOrderCancellation('PO-003','no'),/between 5 and 500/);
-    assert.throws(()=>store.requestOrderCancellation('PO-001','Do not produce'),/Closed/);
-    store.requestOrderCancellation('PO-003','Customer request changed.');
-    store.requestOrderCancellation('PO-003','Duplicate request.');
-    order=store.getProductionOrders().find(order=>order.reference==='PO-003');
-    assert.equal(order.cancellationRequest.status,'Awaiting Admin review');
+    assert.equal(order.status,'Ready');
+    assert.throws(()=>store.requestOrderCancellation('PRO-003','no'),/between 5 and 500/);
+    assert.throws(()=>store.requestOrderCancellation('PRO-001','Do not produce'),/Closed/);
+    store.requestOrderCancellation('PRO-003','Customer request changed.');
+    store.requestOrderCancellation('PRO-003','Duplicate request.');
+    order=store.getProductionOrders().find(order=>order.reference==='PRO-003');
+    assert.equal(order.cancellationRequest.status,'Awaiting Manager review');
     assert.equal(order.cancellationRequest.reason,'Customer request changed.');
-    assert.equal(order.status,'On hold');
-    store.requestOrderCancellation('PO-002','Schedule requires review.');
+    assert.equal(order.status,'Ready');
+    store.requestOrderCancellation('PRO-002','Schedule requires review.');
     assert.equal(store.getProductionOrders()[1].cancellationRequest.materialReturn,'Inventory return review required');
     assert.deepEqual(derivePlanning(createPlanningSeed()).plans,planningBefore);
     const reloaded=await import('../production-orders-store.js?reload');
     assert.deepEqual(reloaded.getProductionOrders(),store.getProductionOrders());
     const before=store.getProductionOrders();globalThis.localStorage.setItem=()=>{throw new Error('Quota exceeded');};
-    assert.throws(()=>store.requestOrderMaterials('PO-004'),/not saved/);assert.deepEqual(store.getProductionOrders(),before);
+    assert.throws(()=>store.requestOrderMaterials('PRO-004'),/not saved/);assert.deepEqual(store.getProductionOrders(),before);
   }finally{delete globalThis.localStorage;}
 });

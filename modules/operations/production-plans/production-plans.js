@@ -1,10 +1,11 @@
+import { createShortageDialog } from '../components/shortage-dialog.js';
+import { latestShortageRequest, shortageRequestStatus, activeShortageRequest } from '../data/shortage-store.js';
 import { initializeLayout } from '../components/operations-layout.js';
 import { icon } from '../components/icons.js';
 import {
   getPlanningSnapshot,
   savePlan,
   checkPlanMaterials,
-  prepareShortageRequest,
   planDemand,
   allocateDemandToPlan,
   storageNotice,
@@ -12,6 +13,7 @@ import {
 import { demandPlanCandidates } from '../data/planning-model.js';
 import { filterDemands, demandPlanningStatus } from './demand-list.js';
 import { getProductionOrders } from '../data/production-orders-store.js';
+import { materialReceiptStatus, orderStatusTones } from '../production-orders/order-list.js';
 import {
   filterPlans,
   planExecutionSummary,
@@ -323,34 +325,12 @@ function renderDemand() {
     }
     const actions = document.createElement('div');
     actions.className = 'demand-row-actions';
-    if (demand.additionalRequired > 0) {
-      const candidates = demandPlanCandidates(snapshot, demand.reference);
-      if (candidates.length) {
-        const usePlan = button(
-          'Use existing plan',
-          `Allocate an existing draft to ${demand.reference}`,
-          trigger => openAllocation(demand.reference, trigger),
-        );
-        usePlan.className = 'plan-button primary';
-        usePlan.dataset.demand = demand.reference;
-        usePlan.dataset.action = 'allocate';
-        usePlan.setAttribute('aria-haspopup', 'dialog');
-        actions.append(usePlan);
-      }
-      const create = button(
-        'Create draft plan',
-        `Create draft production plan for ${demand.reference}`,
-        trigger => createDemandPlan(demand.reference, trigger),
-      );
-      create.className = candidates.length ? 'plan-button secondary' : 'plan-button primary';
-      create.dataset.demand = demand.reference;
-      create.dataset.action = 'create';
-      actions.append(create);
-    } else if (demand.planReferences.length === 1) {
+    if (demand.planReferences.length === 1) {
       const view = demandPlanButton(demand, demand.planReferences[0]);
       view.textContent = 'View plan';
       actions.append(view);
     }
+    if (!actions.childElementCount) actions.append(textElement('span', demand.additionalRequired > 0 ? 'Awaiting Manager planning' : 'View demand details'));
     records.push(row([
       identity,
       product(demand.recipeReference),
@@ -690,7 +670,7 @@ function targetSurplus(
     extra.textContent = 'Internal target';
     return extra;
   }
-  const recipe = getRecipe(target.recipeReference);
+  const recipe = target.recipeSnapshot || getRecipe(target.recipeReference);
   const net = demands.reduce((total, demand) => total + demand.planAllocated, 0);
   extra.append(textElement('span', amount(Math.max(0, target.quantity - net), recipe.yieldUnit)));
   extra.title = 'Planned quantity not allocated to linked sales demand. This quantity has not necessarily been produced.';
@@ -703,7 +683,7 @@ function renderTargets(plan) {
     column.hidden = !hasDemand;
   }
   const rows = plan.targets.map(target => {
-    const recipe = getRecipe(target.recipeReference);
+    const recipe = target.recipeSnapshot || getRecipe(target.recipeReference);
     const identity = document.createElement('div');
     identity.append(
       textElement('strong', recipe.productName),
@@ -764,8 +744,21 @@ function renderPriority(plan) {
   }
 }
 
+function orderCell(value, className = '') {
+  const element = document.createElement('td');
+  element.className = className;
+  element.append(value);
+  return element;
+}
+
 function renderOrders(plan) {
-  const orders = getProductionOrders().filter(order => order.planReference === plan.reference);
+  const orders = getProductionOrders()
+    .filter(order => order.planReference === plan.reference)
+    .sort((first, second) => (
+      first.date.localeCompare(second.date)
+      || first.startTime.localeCompare(second.startTime)
+      || first.reference.localeCompare(second.reference)
+    ));
   const destination = `../production-orders/production-orders.html?plan=${encodeURIComponent(plan.reference)}`;
   find('#linked-orders').href = destination;
   find('#orders-toolbar').hidden = !orders.length;
@@ -778,37 +771,72 @@ function renderOrders(plan) {
     region.setAttribute('role', 'region');
     region.setAttribute('aria-label', 'Linked production orders');
     const table = document.createElement('table');
-    table.className = 'plan-table';
+    table.className = 'plan-table plan-orders-table';
+    const caption = textElement('caption', `Production orders released from ${plan.reference}`, 'sr-only');
     const head = document.createElement('thead');
     const headings = document.createElement('tr');
-    for (const title of ['Order / batch', 'Product', 'Quantity', 'Status', '']) {
-      const cell = textElement('th', title);
-      cell.scope = 'col';
+    for (const [title, className] of [
+      ['Order / batch', ''],
+      ['Product', ''],
+      ['Planned quantity', 'numeric'],
+      ['Schedule', ''],
+      ['Production status', ''],
+      ['Ingredients', ''],
+      ['', ''],
+    ]) {
+      const heading = textElement('th', title, className);
+      heading.scope = 'col';
       if (!title) {
-        cell.append(textElement('span', 'Actions', 'sr-only'));
+        heading.append(textElement('span', 'Navigation', 'sr-only'));
       }
-      headings.append(cell);
+      headings.append(heading);
     }
     head.append(headings);
     const body = document.createElement('tbody');
     for (const order of orders) {
+      const orderUrl = `${destination}&order=${encodeURIComponent(order.reference)}`;
       const identity = document.createElement('div');
-      identity.append(
-        textElement('span', order.reference),
-        textElement('small', order.batchReference, 'plan-secondary-text'),
+      const link = textElement('a', order.reference, 'plan-order-link');
+      link.href = orderUrl;
+      link.setAttribute('aria-label', `View production order ${order.reference}`);
+      identity.append(link, textElement('small', order.batchReference, 'plan-secondary-text'));
+      const schedule = document.createElement('div');
+      schedule.append(
+        textElement('span', formatPlanDate(order.date)),
+        textElement('small', formatPlanTime(order.startTime), 'plan-secondary-text'),
       );
-      const action = textElement('a', 'View order', 'plan-button view-plan');
-      action.href = `${destination}&order=${encodeURIComponent(order.reference)}`;
-      action.setAttribute('aria-label', `View production order ${order.reference}`);
-      body.append(row([
-        identity,
-        order.product,
-        amount(order.quantity, order.unit),
-        order.status,
-        action,
-      ]));
+      const status = document.createElement('div');
+      status.append(textElement('span', order.status, `plan-order-badge ${orderStatusTones[order.status] || 'muted'}`));
+      if (!['Production in progress', 'Ready to start', 'Completed', 'Cancelled'].includes(order.stage)) {
+        status.append(textElement('small', order.stage, 'plan-secondary-text'));
+      }
+      const chevron = textElement('span', '', 'plan-row-chevron');
+      chevron.setAttribute('aria-hidden', 'true');
+      chevron.innerHTML = icon('chevron');
+      const orderRow = document.createElement('tr');
+      orderRow.className = 'plan-navigable-row';
+      orderRow.append(
+        orderCell(identity),
+        orderCell(order.product),
+        orderCell(amount(order.quantity, order.unit), 'numeric'),
+        orderCell(schedule),
+        orderCell(status),
+        orderCell(materialReceiptStatus(order)),
+        orderCell(chevron, 'plan-navigation-cell'),
+      );
+      orderRow.addEventListener('click', event => {
+        if (
+          event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
+          || event.target.closest('a, button, input, select, textarea')
+          || window.getSelection()?.toString()
+        ) {
+          return;
+        }
+        location.assign(orderUrl);
+      });
+      body.append(orderRow);
     }
-    table.append(head, body);
+    table.append(caption, head, body);
     region.append(table);
     find('#linked-order-list').append(region);
   }
@@ -819,10 +847,7 @@ function renderOrders(plan) {
 }
 
 function applyEditMode() {
-  const editable = (
-    currentPlan().planningStatus === 'Draft'
-    && !currentPlan().executionLinked
-  );
+  const editable = false; // Baker planning view is read-only.
   find('#edit-plan').hidden = !editable || isEditing;
   find('#submit-plan').hidden = !editable || isEditing;
   find('#save-plan').hidden = !isEditing;
@@ -864,11 +889,11 @@ function renderDetails() {
   find('#plan-schedule-time').textContent = formatPlanTime(plan.startTime);
   find('#draft-date').value = plan.date;
   find('#draft-time').value = plan.startTime;
-  let lockMessage = '';
+  let lockMessage = 'Manager maintains production quantities and schedules.';
   if (plan.executionLinked) {
     lockMessage = 'Schedule and quantities locked · Production orders released';
   } else if (plan.planningStatus === 'Awaiting approval') {
-    lockMessage = 'Schedule and quantities locked · Awaiting Admin approval';
+    lockMessage = 'Schedule and quantities locked · Awaiting Manager approval';
   }
   find('#plan-lock-message').textContent = lockMessage;
   find('#plan-lock-message').hidden = !lockMessage;
@@ -896,38 +921,12 @@ function renderDetails() {
   find('#material-check-time').textContent = plan.materialsCheckedAt
     ? `Last checked ${formatTimestamp(plan.materialsCheckedAt)}`
     : 'Last check time not recorded';
-  find('#prepare-request').hidden = planAvailability(plan) !== 'Shortage' || Boolean(plan.shortageRequest);
-  const request = plan.shortageRequest;
-  find('#plan-request-link').hidden = !request;
-  find('#jump-shortage').textContent = request
-    ? `${request.reference} · ${request.status}`
-    : '';
-  find('#request-title').textContent = request
-    ? `Internal shortage request ${request.reference}`
-    : 'Internal shortage request';
-  summary(find('#request-summary'), [
-    ['Production plan', plan.reference],
-    ['Needed by', `${formatPlanDate(plan.date)} · ${formatPlanTime(plan.startTime)}`],
-    ['Internal review status', request?.status || 'Not prepared'],
-    ['Purchasing handoff', 'Pending — receipt and approval are not recorded'],
-    ['Created', formatTimestamp(request?.createdAt)],
-  ]);
-  find('#shortage-rows').replaceChildren(...shortages.map(material => row([
-    material.name,
-    amount(material.required, material.unit),
-    amount(material.available, material.unit),
-    amount(material.shortage, material.unit),
-  ])));
-  find('#shortage-current-note').hidden = shortages.length > 0;
-  find('#shortage-region').hidden = !shortages.length;
-  const checked = planAvailability(plan) === 'Available';
-  find('#shortage-current-note-title').textContent = checked
-    ? 'No current ingredient shortages'
-    : 'Material availability needs checking';
-  find('#shortage-current-note-message').textContent = checked
-    ? 'Recorded stock covers the current requirements. The existing request remains available for review.'
-    : 'Recheck material availability to review the current shortages for this plan.';
-  find('#shortage-current-note [data-empty-icon]').innerHTML = icon(checked ? 'check' : 'results');
+  const request=latestShortageRequest(plan.reference);
+  find('#prepare-request').hidden=planAvailability(plan)!=='Shortage';
+  find('#prepare-request').textContent=activeShortageRequest(plan.reference)?'View shortage request':'Report shortage';
+  find('#plan-request-link').hidden=!request;
+  find('#jump-shortage').textContent=request?`${request.reference} - ${shortageRequestStatus(request)}`:'';
+
 }
 
 function openPlan(
@@ -1083,44 +1082,15 @@ form.addEventListener('input', event => {
   }
   message('#plan-feedback', 'Unsaved changes.');
 });
-form.addEventListener('submit', event => {
-  event.preventDefault();
-  if (isEditing) {
-    perform(() => savePlan(currentReference, draftValues()), 'Draft saved.');
-  }
-});
-find('#edit-plan').addEventListener('click', () => {
-  isEditing = true;
-  applyEditMode();
-  selectTab('overview');
-  find('#draft-date').focus();
-});
-find('#cancel-plan-edit').addEventListener('click', () => {
-  isEditing = false;
-  renderDetails();
-  message('#plan-feedback', '');
-  find('#edit-plan').focus();
-});
-find('#submit-plan').addEventListener('click', () => perform(() => {
-  const latest = getPlanningSnapshot().plans.find(plan => plan.reference === currentReference);
-  if (planAvailability(latest) === 'Not checked') {
-    selectTab('materials');
-    throw new Error('Check materials before submitting for approval.');
-  }
-  savePlan(currentReference, draftValues(), true);
-}, 'Plan saved in this browser for Admin approval.'));
+form.addEventListener('submit', event => event.preventDefault());
 find('#check-materials').addEventListener('click', () => perform(() => {
   if (dirty) {
     throw new Error('Save or cancel your draft changes before checking materials.');
   }
   checkPlanMaterials(currentReference);
 }, 'Availability rechecked against current recorded stock.'));
-find('#prepare-request').addEventListener('click', () => perform(() => {
-  if (dirty) {
-    throw new Error('Save changes and check materials before preparing a request.');
-  }
-  prepareShortageRequest(currentReference);
-}, 'Internal shortage request saved in this browser. Purchasing handoff is pending.'));
+const shortageDialog=createShortageDialog(()=>{snapshot=getPlanningSnapshot();renderList();renderDemand();if(currentReference)renderDetails();});
+find('#prepare-request').addEventListener('click',event=>shortageDialog.open(currentReference,event.currentTarget));
 find('#shortages-only').addEventListener('change', () => renderMaterials(currentPlan()));
 find('#materials-empty-action').addEventListener('click', () => {
   if (planAvailability(currentPlan()) === 'Not checked') {
@@ -1132,13 +1102,7 @@ find('#materials-empty-action').addEventListener('click', () => {
   find('#shortages-only').focus();
 });
 find('#review-materials').addEventListener('click', () => selectTab('materials', true));
-const requestDialog = find('#shortage-request-dialog');
-find('#jump-shortage').addEventListener('click', () => {
-  requestDialog.showModal();
-  find('#close-shortage-request').focus();
-});
-find('#close-shortage-request').addEventListener('click', () => requestDialog.close());
-requestDialog.addEventListener('close', () => find('#jump-shortage').focus());
+find('#jump-shortage').addEventListener('click',event=>shortageDialog.open(currentReference,event.currentTarget));
 const tabs = [...workspace.querySelectorAll('[role="tab"]')];
 for (const tab of tabs) {
   tab.addEventListener('click', () => selectTab(tab.dataset.tab));
@@ -1242,7 +1206,7 @@ window.addEventListener('popstate', () => {
   }
 });
 window.addEventListener('storage', event => {
-  if (['pan-de-gaianna.operations.planning.v1', 'pan-de-gaianna.operations.orders.v1'].includes(event.key)) {
+  if (['pan-de-gaianna.operations.planning.v2', 'pan-de-gaianna.operations.orders.v2'].includes(event.key)) {
     location.reload();
   }
 });
@@ -1263,3 +1227,7 @@ const initialReference = new URL(location.href).searchParams.get('plan');
 if (initialReference) {
   openPlan(initialReference, null, false);
 }
+
+window.addEventListener('storage', event => { if (['pan-de-gaianna.operations.receiver.v2','pan-de-gaianna.operations.handoffs.v2'].includes(event.key)) location.reload(); });
+
+window.addEventListener('storage',event=>{if(event.key==='pan-de-gaianna.operations.batch-processing.v2')location.reload();});

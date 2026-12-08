@@ -67,7 +67,7 @@ test('ready-to-start summaries enforce actual issuance, acknowledgement and auth
     {...ready, receiptAcknowledged: false},
     {...ready, authorized: false},
     {...ready, materials: ready.materials.map(material => ({...material, issued: 0}))},
-    {...ready, cancellationRequest: {status: 'Awaiting Admin review'}},
+    {...ready, cancellationRequest: {status: 'Awaiting Manager review'}},
   ]) {
     assert.equal(planExecutionSummary(plan, [blocked]), '1 awaiting start prerequisites');
     assert.equal(planNeedsAttention(plan, [blocked]), true);
@@ -85,7 +85,7 @@ test('closed execution stays outside the attention queue and pending cancellatio
   assert.equal(planExecutionSummary(plan, closed), '2 completed');
   const pending = state.orders.map(order => ({
     ...order,
-    cancellationRequest: {status: 'Awaiting Admin review'},
+    cancellationRequest: {status: 'Awaiting Manager review'},
   }));
   assert.equal(planNeedsAttention(state.plans[0], pending), true);
 });
