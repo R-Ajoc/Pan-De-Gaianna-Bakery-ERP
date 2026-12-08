@@ -77,6 +77,77 @@
       </section>
     </main>
 
+    <dialog id="leave-dialog" aria-labelledby="leave-dialog-title">
+      <div class="dialog-header">
+        <div>
+          <h2 id="leave-dialog-title">Leave Request Details</h2>
+          <p id="leave-review-status"></p>
+        </div>
+        <button type="button" class="dialog-close" id="close-leave-dialog" aria-label="Close leave details">&times;</button>
+      </div>
+
+      <form id="leave-review-form">
+        <div class="dialog-body">
+          <dl class="field-grid leave-details">
+            <div>
+              <dt>Employee</dt>
+              <dd id="leave-detail-employee"></dd>
+            </div>
+            <div>
+              <dt>Request Date</dt>
+              <dd id="leave-detail-requested"></dd>
+            </div>
+            <div>
+              <dt>Leave Type</dt>
+              <dd id="leave-detail-type"></dd>
+            </div>
+            <div>
+              <dt>Leave Balance</dt>
+              <dd id="leave-detail-balance"></dd>
+            </div>
+            <div>
+              <dt>Date From</dt>
+              <dd id="leave-detail-from"></dd>
+            </div>
+            <div>
+              <dt>Date To</dt>
+              <dd id="leave-detail-to"></dd>
+            </div>
+            <div>
+              <dt>Duration</dt>
+              <dd id="leave-detail-duration"></dd>
+            </div>
+            <div>
+              <dt>Approval Date</dt>
+              <dd id="leave-detail-approved"></dd>
+            </div>
+            <div class="field-span">
+              <dt>Leave Description</dt>
+              <dd id="leave-detail-description"></dd>
+            </div>
+          </dl>
+          <div class="field leave-review-field">
+            <label for="leave-remarks">HR Remarks</label>
+            <textarea id="leave-remarks" rows="3" maxlength="2000"></textarea>
+          </div>
+          <div class="field leave-review-field leave-attachments">
+            <label for="leave-files">Supporting Files</label>
+            <ul id="leave-file-list"></ul>
+            <p id="leave-files-empty">No documents attached.</p>
+            <input id="leave-files" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple aria-describedby="leave-file-help">
+            <small id="leave-file-help">Attach certificates received from the employee. PDF, PNG, or JPEG, up to 2 MB total per request.</small>
+          </div>
+          <p id="leave-review-error" class="profile-notice" role="alert" hidden></p>
+        </div>
+        <div class="dialog-actions leave-review-actions">
+          <button type="submit" class="button" value="save">Save Details</button>
+          <button type="submit" class="button" id="reject-leave" value="Rejected">Reject</button>
+          <button type="submit" class="button button-primary" id="approve-leave" value="Approved">Approve</button>
+        </div>
+      </form>
+    </dialog>
+
+
     <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
   </div>
 

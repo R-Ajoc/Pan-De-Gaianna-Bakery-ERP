@@ -1,0 +1,278 @@
+const SHIFT_OPTIONS = [
+  ["", "Unassigned"],
+  ["Morning (4:00 AM - 12:00 PM)", "4 AM–12 PM"],
+  ["Afternoon (12:00 PM - 8:00 PM)", "12 PM–8 PM"],
+  ["Rest Day", "Rest Day"]
+];
+
+function scheduleEmployeeName(employee) {
+  if (employee.lastName && employee.firstName) {
+    return `${employee.lastName}, ${employee.firstName}`;
+  }
+
+  const name = (employee.name || "").trim();
+  if (name.includes(",")) return name;
+  const parts = name.split(/\s+/);
+  return parts.length > 1 ? `${parts.pop()}, ${parts.join(" ")}` : name;
+}
+
+function initAttendanceWorkspace() {
+  const byId = (id) => document.getElementById(id);
+  const head = byId("schedule-head");
+  const body = byId("schedule-body");
+  const dailyBody = byId("attendance-table-body");
+  const position = byId("schedule-position");
+  const branchFilter = byId("schedule-branch");
+  const search = byId("schedule-search");
+  const dateInput = byId("attendance-date");
+  const undated = byId("attendance-undated");
+  const dialog = byId("shift-dialog");
+  const selection = byId("shift-assignment");
+  const suggestions = byId("shift-options");
+  const dayChoices = byId("shift-days");
+  const wholeWeek = byId("select-shift-week");
+  const unassignedDays = byId("select-unassigned-days");
+  const saveError = byId("shift-save-error");
+  const saveStatus = byId("shift-save-status");
+  const today = bakeryToday();
+  const dayLabel = new Intl.DateTimeFormat("en-PH", {
+    timeZone: "UTC", weekday: "short", month: "short", day: "numeric"
+  });
+  const dayText = (date) => dayLabel.format(new Date(date + "T00:00:00Z"));
+  let monday = weekStart(today);
+  let selected;
+  let assignments = loadData(SHIFT_SCHEDULE_KEY, {});
+  let requests = leaves;
+  let attendanceRecords = attendance;
+
+  for (const role of [...new Set(employees.map((employee) => employee.role).filter(Boolean))].sort()) {
+    position.add(new Option(role, role));
+  }
+  for (const branch of [...new Set(employees.map((employee) => employee.branch).filter(Boolean))].sort()) {
+    branchFilter.add(new Option(branch, "branch:" + branch));
+  }
+  dateInput.value = today;
+
+  function openShift(employee, date, current = "") {
+    selected = { employee, date };
+    byId("shift-dialog-context").textContent = `${employee.name} · ${byId("schedule-week").textContent}`;
+    const options = new Map(SHIFT_OPTIONS);
+    if (current && !options.has(current)) options.set(current, current);
+    suggestions.replaceChildren();
+    for (const label of options.values()) {
+      const option = document.createElement("option");
+      option.value = label;
+      suggestions.append(option);
+    }
+    selection.value = date ? options.get(current) : "";
+    renderShiftDays(employee, date);
+    saveError.hidden = true;
+    saveStatus.hidden = true;
+    dialog.showModal();
+  }
+
+  function renderShiftDays(employee, selectedDate) {
+    dayChoices.replaceChildren();
+    for (let offset = 0; offset < 7; offset += 1) {
+      const day = shiftDate(monday, offset);
+      const label = document.createElement("label");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = day;
+      checkbox.disabled = approvedLeave(employee, day, requests);
+      checkbox.checked = day === selectedDate && !checkbox.disabled;
+      const shift = scheduledShift(employee, day, assignments, requests);
+      const shiftLabel = SHIFT_OPTIONS.find(([value]) => value === shift)?.[1] || shift;
+      const detail = document.createElement("span");
+      const currentShift = document.createElement("small");
+      currentShift.textContent = shiftLabel;
+      detail.append(dayText(day), currentShift);
+      label.append(checkbox, detail);
+      dayChoices.append(label);
+    }
+    wholeWeek.disabled = !dayChoices.querySelector("input:not(:disabled)");
+    unassignedDays.disabled = ![...dayChoices.querySelectorAll("input:not(:disabled)")]
+      .some((checkbox) => !assignments[assignmentKey(employee, checkbox.value)]);
+  }
+
+  function renderWeek() {
+    const days = Array.from({ length: 7 }, (_, index) => shiftDate(monday, index));
+    byId("schedule-week").textContent = `${formatLeaveDate(days[0])} – ${formatLeaveDate(days[6])}`;
+    head.replaceChildren();
+    body.replaceChildren();
+    const heading = head.insertRow();
+    for (const label of ["Employee Name", "Employee ID", "Position", ...days.map(dayText)]) {
+      const cell = document.createElement("th");
+      cell.scope = "col";
+      cell.textContent = label;
+      heading.append(cell);
+    }
+
+    const terms = search.value.trim().toLowerCase().replaceAll(",", " ").split(/\s+/);
+    const roster = employees.filter((employee) => {
+      const identity = `${employee.name} ${scheduleEmployeeName(employee)} ${employee.id}`.toLowerCase().replaceAll(",", "");
+      const branch = employee.branch ? "branch:" + employee.branch : "unassigned";
+      return (!position.value || employee.role === position.value)
+        && (!branchFilter.value || branch === branchFilter.value)
+        && terms.every((term) => identity.includes(term));
+    });
+    byId("schedule-empty").hidden = roster.length > 0;
+
+    for (const employee of roster) {
+      const row = body.insertRow();
+      const name = document.createElement("th");
+      name.scope = "row";
+     const assignButton = document.createElement("button");
+      assignButton.type = "button";
+      assignButton.className = "shift-bulk-button";
+      assignButton.textContent = "Assign shifts";
+      assignButton.dataset.employee = employee.id;
+      assignButton.setAttribute("aria-label", `Assign shifts for ${employee.name}`);
+      assignButton.addEventListener("click", () => openShift(employee));
+      name.append(scheduleEmployeeName(employee), assignButton);
+      row.append(name);
+      row.insertCell().textContent = employee.id || "—";
+      row.insertCell().textContent = employee.role || "-";
+
+      for (const date of days) {
+        const shift = scheduledShift(employee, date, assignments, requests);
+        const cell = row.insertCell();
+        if (shift === "Approved Leave") {
+          cell.textContent = shift;
+          cell.classList.add("schedule-leave");
+          continue;
+        }
+        const label = SHIFT_OPTIONS.find(([value]) => value === shift)?.[1] || shift;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "button button-small";
+        if (!shift) button.classList.add("shift-unassigned");
+        button.textContent = label;
+        button.dataset.assignment = assignmentKey(employee, date);
+        button.setAttribute("aria-label", `${employee.name}, ${dayText(date)}: ${label}. Edit shift`);
+        button.addEventListener("click", () => openShift(employee, date, shift));
+        cell.append(button);
+      }
+    }
+  }
+
+  function renderDaily() {
+    dailyBody.replaceChildren();
+    const date = dateInput.value;
+    const records = attendanceRecords.filter((record) => undated.checked ? !record.date : record.date === date);
+    const rows = records.map((record) => {
+      const employee = employees.find((person) => employeeMatches(record, person));
+      const planned = date && !undated.checked && employee ? scheduledShift(employee, date, assignments, requests) : "";
+      return [record.employee || employee?.name, planned || record.shift, record.timeIn, record.timeOut, record.status];
+    });
+
+    if (!undated.checked && date) {
+      for (const employee of employees) {
+        const shift = scheduledShift(employee, date, assignments, requests);
+        if (!shift || records.some((record) => employeeMatches(record, employee))) continue;
+        const status = shift === "Rest Day" || shift === "Approved Leave" ? shift : "No Clock Log";
+        rows.push([employee.name, shift, "", "", status]);
+      }
+    }
+
+    for (const values of rows) {
+      const row = dailyBody.insertRow();
+      for (const value of values) row.insertCell().textContent = value || "—";
+    }
+  }
+
+  function showView(isSchedule) {
+    byId("schedule-panel").hidden = !isSchedule;
+    byId("daily-panel").hidden = isSchedule;
+    for (const [id, active] of [["show-schedule", isSchedule], ["show-attendance", !isSchedule]]) {
+      const button = byId(id);
+      button.setAttribute("aria-pressed", String(active));
+      button.classList.toggle("button-primary", active);
+    }
+  }
+
+  byId("show-schedule").addEventListener("click", () => showView(true));
+  byId("show-attendance").addEventListener("click", () => showView(false));
+  byId("previous-week").addEventListener("click", () => { monday = shiftDate(monday, -7); renderWeek(); });
+  byId("next-week").addEventListener("click", () => { monday = shiftDate(monday, 7); renderWeek(); });
+  byId("current-week").addEventListener("click", () => { monday = weekStart(bakeryToday()); renderWeek(); });
+  search.addEventListener("input", renderWeek);
+  position.addEventListener("change", renderWeek);
+  branchFilter.addEventListener("change", renderWeek);
+  dateInput.addEventListener("change", () => { undated.checked = false; renderDaily(); });
+  undated.addEventListener("change", renderDaily);
+  byId("close-shift-dialog").addEventListener("click", () => dialog.close());
+  byId("finish-shifts").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => {
+    const { employee, date } = selected;
+    const cell = date && [...body.querySelectorAll("[data-assignment]")]
+      .find((button) => button.dataset.assignment === assignmentKey(employee, date));
+    const rowButton = [...body.querySelectorAll("[data-employee]")].find((button) => button.dataset.employee === employee.id);
+    (cell || rowButton)?.focus();
+  });
+  wholeWeek.addEventListener("click", () => {
+    for (const checkbox of dayChoices.querySelectorAll("input:not(:disabled)")) checkbox.checked = true;
+  });
+
+  unassignedDays.addEventListener("click", () => {
+    for (const checkbox of dayChoices.querySelectorAll("input")) {
+      checkbox.checked = !checkbox.disabled && !scheduledShift(selected.employee, checkbox.value, assignments, requests);
+    }
+  });
+
+  byId("shift-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const { employee } = selected;
+    saveStatus.hidden = true;
+    const chosen = [...dayChoices.querySelectorAll("input:checked")];
+    const latestRequests = loadData(STORAGE_KEYS.leaves, requests);
+    const days = chosen.map((checkbox) => checkbox.value).filter((day) => !approvedLeave(employee, day, latestRequests));
+    const typed = selection.value.trim();
+    if (!days.length || !typed || typed.toLowerCase() === "approved leave") {
+      saveError.textContent = !days.length ? "Select at least one available day." : "Enter a shift, Rest Day, or Unassigned.";
+      saveError.hidden = false;
+      return;
+    }
+
+    const typedKey = typed.toLowerCase();
+    const standard = SHIFT_OPTIONS.find(([value, label]) => [value, label].some((text) => text.toLowerCase() === typedKey));
+    const shift = standard ? standard[0] : typed;
+    const next = loadData(SHIFT_SCHEDULE_KEY, assignments);
+    for (const day of days) {
+      const key = assignmentKey(employee, day);
+      if (shift) next[key] = shift;
+      else delete next[key];
+    }
+
+    if (!saveData(SHIFT_SCHEDULE_KEY, next)) {
+      saveError.textContent = "The browser could not save the assignment. Try again.";
+      saveError.hidden = false;
+      return;
+    }
+    assignments = next;
+    requests = latestRequests;
+    renderWeek();
+    renderDaily();
+    renderShiftDays(employee);
+    selection.value = "";
+    saveError.hidden = true;
+    const skipped = chosen.length - days.length;
+    saveStatus.textContent = `Saved shifts for ${days.length} ${days.length === 1 ? "day" : "days"}.${skipped ? " Newly approved leave was skipped." : ""}`;
+    saveStatus.hidden = false;
+  });
+
+  window.addEventListener("storage", (event) => {
+    if (event.key === SHIFT_SCHEDULE_KEY) assignments = loadData(SHIFT_SCHEDULE_KEY, {});
+    else if (event.key === STORAGE_KEYS.leaves) requests = loadLeaveRequests();
+    else if (event.key === STORAGE_KEYS.attendance) attendanceRecords = loadData(STORAGE_KEYS.attendance, DEFAULT_ATTENDANCE);
+    else return;
+    renderWeek();
+    renderDaily();
+  });
+
+  renderWeek();
+  renderDaily();
+  if (new URLSearchParams(location.search).get("view") === "daily") showView(false);
+}
+
+initAttendanceWorkspace();

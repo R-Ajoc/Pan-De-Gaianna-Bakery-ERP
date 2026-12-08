@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Payroll Calculator | Pan De Gaianna Bakery ERP</title>
+  <title>Payroll | Pan De Gaianna Bakery ERP</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
@@ -23,7 +23,7 @@
         <a class="nav-link" href="../employees/employees.html">Employee Directory</a>
         <a class="nav-link" href="../attendance/attendance.html">Attendance &amp; Shifts</a>
         <a class="nav-link" href="../leave/leave.html">Leave Requests</a>
-        <a class="nav-link is-active" href="payroll.html">Payroll Calculator</a>
+        <a class="nav-link is-active" href="payroll.html">Payroll</a>
       </div>
       <div class="nav-group">
         <div class="nav-group-title">ERP Modules</div>
@@ -37,7 +37,7 @@
       <div class="breadcrumb">
         <span>Human Resources</span>
         <span>&rsaquo;</span>
-        <span class="breadcrumb-current">Payroll Calculator</span>
+        <span class="breadcrumb-current">Payroll</span>
       </div>
       <div class="profile">
         <span class="avatar">HR</span>
@@ -51,39 +51,160 @@
     <main id="main-content">
       <div class="page-heading">
         <div>
-          <h1>Quick Payroll Calculator</h1>
-          <p class="page-description">Compute estimated net pay based on days worked, daily rate, overtime, and deductions.</p>
+          <h1>Payroll</h1>
+          <p class="page-description">Review attendance, calculate pay, and prepare payslips.</p>
         </div>
       </div>
 
-      <section class="surface" aria-labelledby="payroll-title">
-        <div class="panel-heading">
-          <h2 id="payroll-title">Pay Computation</h2>
-        </div>
-        <div class="panel-body">
-          <form id="payroll-form">
-            <div class="field-grid">
-              <div class="field">
-                <label for="days_worked">Days Worked</label>
-                <input type="number" id="days_worked" min="0" value="15" required>
-              </div>
-              <div class="field">
-                <label for="daily_rate">Daily Rate (PHP)</label>
-                <input type="number" id="daily_rate" min="0" step="0.01" value="550" required>
-              </div>
-              <div class="field">
-                <label for="overtime_pay">Overtime Pay (PHP)</label>
-                <input type="number" id="overtime_pay" min="0" step="0.01" value="0">
-              </div>
-              <div class="field">
-                <label for="deductions">Deductions (PHP)</label>
-                <input type="number" id="deductions" min="0" step="0.01" value="0">
-              </div>
+      <section class="surface payroll-section" aria-labelledby="payroll-period-title">
+        <div class="panel-heading"><h2 id="payroll-period-title">Employee and Pay Period</h2></div>
+        <form id="payroll-period" class="panel-body">
+          <div class="field-grid">
+            <label class="field">Search Employees
+              <input id="payroll-employee-search" type="search" placeholder="Name or employee ID" autocomplete="off" aria-controls="payroll-employee" aria-describedby="payroll-search-status">
+              <small id="payroll-search-status" role="status"></small>
+            </label>
+          </div>
+          <div class="field-grid">
+            <label class="field">Employee
+              <select id="payroll-employee" required><option value="">Select employee</option></select>
+            </label>
+            <label class="field">Period Start <input id="payroll-start" type="date" required></label>
+            <label class="field">Period End <input id="payroll-end" type="date" required></label>
+          </div>
+          <div class="actions payroll-actions">
+            <button type="submit" class="button button-primary">Load Payroll</button>
+            <button id="load-payroll-samples" type="button" class="button">Load Sample Attendance</button>
+          </div>
+          <p id="payroll-sample-status" class="payroll-message" role="status" hidden></p>
+          <p id="payroll-period-error" class="payroll-message" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <div id="payroll-workspace" hidden>
+        <section class="surface payroll-section" aria-labelledby="payroll-attendance-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="payroll-attendance-title">Attendance Review</h2>
+              <p id="payroll-attendance-summary" class="overview-secondary"></p>
             </div>
-            <button type="submit" class="button button-primary">Compute Net Pay</button>
+          </div>
+          <p id="payroll-attendance-note" class="overview-note" role="status"></p>
+          <div class="table-wrap payroll-attendance-table">
+            <table class="data-table">
+              <thead><tr><th>Date</th><th>Scheduled Shift</th><th>Clock In</th><th>Clock Out</th><th>Paid Hours</th><th>Review</th></tr></thead>
+              <tbody id="payroll-attendance-rows"></tbody>
+            </table>
+          </div>
+          <details id="payroll-log-editor" class="panel-body">
+            <summary>Record or correct a verified time log</summary>
+            <form id="payroll-log-form">
+              <div class="field-grid">
+                <label class="field">Work Date <input id="payroll-log-date" type="date" required></label>
+                <label class="field">Clock In <input id="payroll-log-in" type="time" required></label>
+                <label class="field">Clock Out <input id="payroll-log-out" type="time" required></label>
+                <label class="field">Unpaid Break (minutes)
+                  <input id="payroll-log-break" type="number" min="0" max="1439" step="1" value="0" required>
+                </label>
+              </div>
+              <label class="payroll-check"><input id="payroll-log-overnight" type="checkbox"> Clock-out is on the following day</label>
+              <button type="submit" class="button">Save Verified Log</button>
+              <p id="payroll-log-error" class="payroll-message" role="alert" hidden></p>
+            </form>
+          </details>
+        </section>
+
+        <section class="surface payroll-section" aria-labelledby="payroll-computation-title">
+          <div class="panel-heading"><h2 id="payroll-computation-title">Pay Computation</h2></div>
+          <form id="payroll-computation" class="panel-body">
+            <fieldset id="payroll-inputs" class="profile-section">
+              <div class="field-grid">
+                <label class="field">Pay Basis
+                  <select name="basis"><option value="daily">Daily</option><option value="hourly">Hourly</option></select>
+                </label>
+                <label class="field">Rate (PHP per day or hour)
+                  <input name="rate" type="number" min="0.01" max="9999999" step="0.01" required>
+                </label>
+                <label class="field" id="payroll-regular-hours">Regular Paid Hours
+                  <input name="regularHours" type="number" min="0" step="0.01">
+                </label>
+              </div>
+              <div class="payroll-breakdown">
+                <fieldset class="profile-section">
+                  <legend>Additional Earnings (PHP)</legend>
+                <label class="field">Paid leave
+                  <input name="paidLeave" type="number" min="0" max="9999999" step="0.01" placeholder="0.00">
+                </label>
+                <label class="field">Approved overtime pay
+                  <input name="overtime" type="number" min="0" max="9999999" step="0.01" placeholder="0.00">
+                </label>
+                <label class="field">Holiday pay
+                  <input name="holiday" type="number" min="0" max="9999999" step="0.01" placeholder="0.00">
+                </label>
+                <label class="field">Rest-day premium
+                  <input name="restDay" type="number" min="0" max="9999999" step="0.01" placeholder="0.00">
+                </label>
+                <label class="field">Night-shift differential
+                  <input name="night" type="number" min="0" max="9999999" step="0.01" placeholder="0.00">
+                </label>
+                <label class="field">Other earnings
+                  <input name="otherEarnings" type="number" min="0" max="9999999" step="0.01" placeholder="0.00">
+                </label>
+                </fieldset>
+                <fieldset class="profile-section">
+                  <legend>Deductions (PHP)</legend>
+                <label class="field">SSS
+                  <input name="sss" type="number" min="0" max="9999999" step="0.01" placeholder="0.00">
+                </label>
+                <label class="field">PhilHealth
+                  <input name="philHealth" type="number" min="0" max="9999999" step="0.01" placeholder="0.00">
+                </label>
+                <label class="field">Pag-IBIG
+                  <input name="pagIbig" type="number" min="0" max="9999999" step="0.01" placeholder="0.00">
+                </label>
+                <label class="field">Withholding tax
+                  <input name="tax" type="number" min="0" max="9999999" step="0.01" placeholder="0.00">
+                </label>
+                <label class="field">Other deductions
+                  <input name="otherDeductions" type="number" min="0" max="9999999" step="0.01" placeholder="0.00">
+                </label>
+                </fieldset>
+              </div>
+              <label class="field">Review Notes
+                <textarea name="notes" rows="3" maxlength="2000"></textarea>
+              </label>
+              <label id="payroll-review-label" class="payroll-check" hidden>
+                <input name="reviewed" type="checkbox"> I reviewed the attendance exceptions for this period.
+              </label>
+            </fieldset>
+            <p id="payroll-save-message" class="payroll-message" role="status" hidden></p>
+            <div id="payroll-actions" class="actions payroll-actions">
+              <button type="submit" class="button" value="preview">Preview Pay</button>
+              <button type="submit" class="button" value="draft">Save Draft</button>
+              <button type="submit" class="button button-primary" value="finalized">Finalize Payroll</button>
+            </div>
           </form>
-          <p id="payroll-result" class="payroll-output"><strong>Net Pay:</strong> ₱8,250.00</p>
+        </section>
+
+
+      </div>
+
+      <section class="surface payroll-section" aria-labelledby="payroll-history-title">
+        <div class="panel-heading"><h2 id="payroll-history-title">Payroll History</h2></div>
+        <p id="payroll-history-empty" class="overview-note">No saved payroll records.</p>
+        <div class="table-wrap" id="payroll-history-table" hidden>
+          <table class="data-table">
+            <thead><tr><th>Employee</th><th>Pay Period</th><th>Status</th><th>Net Pay</th><th>Action</th></tr></thead>
+            <tbody id="payroll-history-rows"></tbody>
+          </table>
         </div>
+      </section>
+      <section id="payroll-slip" class="surface payroll-section" aria-labelledby="payroll-slip-title" hidden>
+        <div class="panel-heading">
+          <div><h2 id="payroll-slip-title" tabindex="-1">Payslip</h2><p id="payroll-slip-meta" class="overview-secondary"></p></div>
+          <button id="payroll-print" class="button button-small" type="button" hidden>Print Payslip</button>
+        </div>
+        <dl id="payroll-slip-lines" class="panel-body payroll-slip-lines"></dl>
       </section>
     </main>
 
@@ -91,5 +212,6 @@
   </div>
 
   <script src="../hr.js"></script>
+  <script src="payroll.js"></script>
 </body>
 </html>

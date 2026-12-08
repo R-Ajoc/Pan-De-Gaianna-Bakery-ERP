@@ -378,7 +378,7 @@
   font-weight: 600;
 }
 
-.hr-app input,
+.hr-app input:not([type="checkbox"]),
 .hr-app select {
   width: 100%;
   min-height: 40px;
@@ -600,6 +600,35 @@
   grid-column: 1 / -1;
 }
 
+.hr-app .profile-section {
+  min-width: 0;
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+
+.hr-app .profile-section legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.hr-app .profile-section legend small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.hr-app .profile-notice {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  background: var(--cream);
+  border-radius: 6px;
+}
+
+.hr-app .employee-profile-cell .status-badge {
+  margin-top: 6px;
+}
+
 .hr-app .dialog-actions {
   display: flex;
   justify-content: flex-end;
@@ -612,5 +641,656 @@
 @media (max-width: 600px) {
   .hr-app .dialog-body .field-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+.hr-app .list-toolbar {
+  display: grid;
+  gap: 12px;
+  padding: 0 16px 14px;
+}
+
+.hr-app .list-search {
+  position: relative;
+}
+
+.hr-app .list-search input,
+.hr-app .list-page-size select {
+  min-height: 42px;
+  color: var(--text);
+  font: inherit;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.hr-app .list-search input {
+  width: 100%;
+  padding: 8px 12px 8px 38px;
+}
+
+.hr-app .list-search-icon {
+  position: absolute;
+  top: 13px;
+  left: 14px;
+  width: 12px;
+  height: 12px;
+  color: var(--muted);
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.hr-app .list-search-icon::after {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  width: 6px;
+  height: 2px;
+  background: currentColor;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.hr-app .list-page-size,
+.hr-app .list-footer,
+.hr-app .list-pagination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hr-app .list-page-size {
+  width: fit-content;
+  color: var(--muted);
+}
+
+.hr-app .list-page-size select {
+  padding: 4px 10px;
+}
+
+.hr-app .list-footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+}
+
+.hr-app .list-current-page {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 34px;
+  color: var(--cream);
+  background: var(--espresso);
+  border-radius: 8px;
+}
+
+.hr-app .list-pagination button:disabled {
+  opacity: 0.55;
+  cursor: default;
+  background: var(--white);
+}
+
+.hr-app .data-table tr[hidden] {
+  display: none;
+}
+
+.hr-app .hr-module-panel {
+  container-type: inline-size;
+}
+
+.hr-app .hr-module-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.hr-app .hr-module-link {
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 10px 12px;
+  white-space: normal;
+}
+
+.hr-app .hr-module-link span {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+@container (min-width: 360px) {
+  .hr-app .hr-module-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 760px) {
+  .hr-app .hr-module-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.hr-app .hr-header {
+  position: relative;
+}
+
+.hr-app .hr-notification-button {
+  position: relative;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 6px;
+  font-size: 18px;
+}
+
+.hr-app .hr-notification-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  padding: 2px 4px;
+  color: var(--white);
+  background: var(--espresso);
+  border: 1px solid var(--white);
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.hr-app .hr-notification-panel {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  right: 16px;
+  width: min(340px, calc(100% - 32px));
+  max-height: min(420px, 65vh);
+  overflow: auto;
+  color: var(--text);
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 12px 30px #3d2b1f24;
+}
+
+.hr-app .hr-notification-panel h2,
+.hr-app .hr-notification-panel p {
+  padding: 12px 16px;
+}
+
+.hr-app .hr-notification-panel h2 {
+  font-size: 15px;
+}
+
+.hr-app .hr-notification-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hr-app .hr-notification-panel a {
+  display: grid;
+  gap: 3px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.hr-app .hr-notification-panel a:hover {
+  background: var(--cream);
+}
+
+.hr-app .hr-notification-panel a span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.hr-app #leave-dialog {
+  width: min(670px, calc(100% - 32px));
+}
+
+.hr-app .leave-details {
+  margin: 0 0 18px;
+}
+
+.hr-app .leave-details dt {
+  font-weight: 700;
+}
+
+.hr-app .leave-details dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.hr-app .leave-review-field {
+  margin-bottom: 14px;
+}
+
+.hr-app .leave-review-field textarea {
+  width: 100%;
+  padding: 10px;
+  color: inherit;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  resize: vertical;
+}
+
+.hr-app .leave-attachments {
+  padding: 12px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+.hr-app .leave-attachments ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.hr-app .leave-attachments a {
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.hr-app .leave-attachments p,
+.hr-app .leave-attachments small {
+  color: var(--muted);
+}
+
+.hr-app .leave-review-actions {
+  flex-wrap: wrap;
+}
+
+.hr-app .attendance-views,
+.hr-app #daily-panel .schedule-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.hr-app .attendance-views {
+  margin-bottom: 14px;
+}
+
+.hr-app .schedule-controls,
+.hr-app .schedule-message {
+  padding: 12px 16px;
+}
+
+.hr-app .schedule-week-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.hr-app #schedule-week {
+  font-weight: 700;
+}
+
+.hr-app .schedule-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hr-app .schedule-filters :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+
+.hr-app .schedule-scroll {
+  overflow-x: auto;
+}
+
+.hr-app .schedule-table {
+  --schedule-name-width: 150px;
+  --schedule-id-width: 92px;
+  table-layout: fixed;
+  min-width: calc(var(--schedule-name-width) + var(--schedule-id-width) + 675px);
+}
+
+.hr-app .schedule-name-column {
+  width: var(--schedule-name-width);
+}
+
+.hr-app .schedule-id-column {
+  width: var(--schedule-id-width);
+}
+
+.hr-app .schedule-position-column {
+  width: 115px;
+}
+
+.hr-app .schedule-table :is(th, td) {
+  padding: 8px 4px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.hr-app .schedule-table :is(th, td):nth-child(-n+2) {
+  position: sticky;
+  z-index: 1;
+  background: var(--white);
+}
+
+.hr-app .schedule-table :is(th, td):first-child {
+  left: 0;
+  padding-inline: 12px 8px;
+  text-align: left;
+}
+
+.hr-app .schedule-table :is(th, td):nth-child(2) {
+  left: var(--schedule-name-width);
+  box-shadow: 1px 0 var(--border);
+}
+
+.hr-app .schedule-table thead th:nth-child(-n+2) {
+  background: var(--cream);
+}
+
+@media (max-width: 600px) {
+  .hr-app .schedule-table {
+    --schedule-name-width: 110px;
+    --schedule-id-width: 77px;
+  }
+}
+
+.hr-app .schedule-table tbody th {
+  color: var(--text);
+  font-size: 12px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.hr-app .schedule-table .button {
+  width: 100%;
+  min-height: 32px;
+  padding: 3px 2px;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.hr-app .schedule-table .shift-unassigned {
+  color: var(--muted);
+  border-style: dashed;
+}
+
+.hr-app .schedule-leave {
+  background: var(--cream);
+  font-weight: 600;
+}
+
+.hr-app .attendance-undated {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.hr-app .attendance-undated input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--espresso);
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .hr-app .schedule-filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hr-app .shift-days-section {
+  margin: 16px 0 0;
+}
+
+.hr-app .shift-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.hr-app .shift-days label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hr-app .shift-bulk-button {
+  display: block;
+  margin-top: 5px;
+  padding: 0;
+  color: var(--espresso);
+  background: transparent;
+  border: 0;
+  font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.hr-app .shift-selection-actions {
+  flex-wrap: wrap;
+}
+
+.hr-app .shift-days input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+}
+
+.hr-app .shift-days small {
+  display: block;
+  color: var(--muted);
+}
+
+.hr-app #employee-id-correction[hidden] {
+  display: none;
+}
+
+.hr-app .staff-list-scroll {
+  max-height: clamp(220px, 52vh, 480px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.hr-app .staff-list-scroll .data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-shadow: 0 1px var(--border);
+}
+
+.hr-app .staff-list-scroll-actions .button {
+  min-width: 32px;
+}
+
+.hr-app .staff-list-scroll-actions .button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hr-app .staff-list-scroll {
+    scroll-behavior: smooth;
+  }
+}
+
+.hr-app .overview-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.hr-app .overview-workspace,
+.hr-app .overview-upcoming {
+  margin-bottom: 16px;
+}
+
+.hr-app .overview-secondary,
+.hr-app .overview-note {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.hr-app .overview-note {
+  padding: 12px 16px;
+}
+
+.hr-app .overview-secondary {
+  margin-top: 4px;
+}
+
+.hr-app .overview-staffing-table {
+  min-width: 0;
+}
+
+.hr-app .overview-staffing-table th,
+.hr-app .overview-staffing-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.hr-app .overview-list {
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.hr-app .overview-list a {
+  display: grid;
+  gap: 3px;
+  padding: 10px 16px;
+}
+
+.hr-app .overview-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.hr-app .overview-list a:hover {
+  background: var(--cream);
+}
+
+.hr-app .overview-list span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .hr-app .overview-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hr-app .payroll-section {
+  margin-bottom: 16px;
+}
+
+.hr-app .payroll-breakdown {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.hr-app .payroll-breakdown .field {
+  margin-top: 8px;
+}
+
+.hr-app .payroll-check:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.hr-app .payroll-actions:not([hidden]) {
+  flex-wrap: wrap;
+}
+
+.hr-app .payroll-message {
+  margin-top: 8px;
+}
+
+.hr-app .payroll-error {
+  color: #9c2c22;
+}
+
+.hr-app .payroll-attendance-table {
+  max-height: 320px;
+  overflow: auto;
+}
+
+.hr-app .payroll-attendance-table thead th {
+  position: sticky;
+  top: 0;
+}
+
+.hr-app #payroll-log-editor summary {
+  cursor: pointer;
+}
+
+.hr-app #payroll-log-form {
+  margin-top: 12px;
+}
+
+.hr-app #payroll-computation textarea {
+  width: 100%;
+  padding: 10px;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.hr-app #payroll-regular-hours[hidden],
+.hr-app #payroll-actions[hidden] {
+  display: none;
+}
+
+.hr-app .payroll-slip-lines > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.hr-app .payroll-slip-lines > div:last-child {
+  font-weight: 700;
+}
+
+.hr-app .payroll-slip-lines dd {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .hr-app .payroll-breakdown {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .hr-app:has(#payroll-slip:not([hidden])) :is(.hr-sidebar, .hr-header, .toast),
+  .hr-app:has(#payroll-slip:not([hidden])) main > :not(#payroll-slip),
+  .hr-app #payroll-print {
+    display: none;
+  }
+
+  .hr-app:has(#payroll-slip:not([hidden])) .hr-workspace {
+    margin: 0;
   }
 }

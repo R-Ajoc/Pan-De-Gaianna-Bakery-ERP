@@ -67,12 +67,12 @@
             <span class="summary-card-detail">Registered bakery staff</span>
           </article>
           <article class="summary-card">
-            <span class="summary-card-label">On Duty Today</span>
-            <strong class="summary-card-value" id="on-duty-count">0</strong>
-            <span class="summary-card-detail">Morning &amp; afternoon shifts</span>
+            <span class="summary-card-label">Scheduled Today</span>
+            <strong class="summary-card-value" id="scheduled-today-count">0</strong>
+            <span class="summary-card-detail">Assigned to work today</span>
           </article>
           <article class="summary-card tone-warning">
-            <span class="summary-card-label">On Leave</span>
+            <span class="summary-card-label">On Leave Today</span>
             <strong class="summary-card-value" id="on-leave-count">0</strong>
             <span class="summary-card-detail">Approved absence</span>
           </article>
@@ -84,18 +84,64 @@
         </div>
       </section>
 
-      <section class="surface" aria-labelledby="quick-links-title">
+      <div class="overview-workspace">
+        <section class="surface" aria-labelledby="staffing-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="staffing-title">Today's Staffing</h2>
+              <p id="staffing-date" class="overview-secondary"></p>
+            </div>
+            <a class="button button-small" href="attendance/attendance.html">Weekly Schedule</a>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table overview-staffing-table">
+              <thead>
+                <tr><th scope="col">Shift</th><th scope="col">Assigned Staff</th><th scope="col">Clocked In</th></tr>
+              </thead>
+              <tbody id="staffing-rows"></tbody>
+            </table>
+          </div>
+          <p id="staffing-note" class="overview-note"></p>
+        </section>
+
+        <section class="surface" aria-labelledby="overview-attention-title">
+          <div class="panel-heading"><h2 id="overview-attention-title">Needs Attention</h2></div>
+          <ul id="overview-attention" class="overview-list" aria-labelledby="overview-attention-title"></ul>
+          <p id="overview-attention-empty" class="overview-note" hidden>No items need your attention.</p>
+        </section>
+      </div>
+
+      <section class="surface overview-upcoming" aria-labelledby="overview-leave-title">
+        <div class="panel-heading">
+          <div>
+            <h2 id="overview-leave-title">Upcoming Leave</h2>
+            <p id="overview-leave-period" class="overview-secondary"></p>
+          </div>
+          <a class="button button-small" href="leave/leave.html">Leave Requests</a>
+        </div>
+        <ul id="overview-leave" class="overview-list" aria-labelledby="overview-leave-title"></ul>
+        <p id="overview-leave-empty" class="overview-note" hidden>No approved leave in the next seven days.</p>
+      </section>
+
+
+      <section class="surface hr-module-panel" aria-labelledby="quick-links-title">
         <div class="panel-heading">
           <h2 id="quick-links-title">HR Sub-Modules</h2>
         </div>
-        <div class="panel-body">
-          <div class="header-actions">
-            <a class="button" href="employees/employees.html">Open Employee Directory</a>
-            <a class="button" href="attendance/attendance.html">View Attendance &amp; Shifts</a>
-            <a class="button" href="leave/leave.html">Review Leave Requests</a>
-            <a class="button" href="payroll/payroll.html">Open Payroll Calculator</a>
-          </div>
-        </div>
+        <nav class="panel-body hr-module-grid" aria-labelledby="quick-links-title">
+          <a class="button hr-module-link" href="employees/employees.html">
+            Employee Directory <span aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="button hr-module-link" href="attendance/attendance.html">
+            Attendance &amp; Shifts <span aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="button hr-module-link" href="leave/leave.html">
+            Leave Requests <span aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="button hr-module-link" href="payroll/payroll.html">
+            Payroll Calculator <span aria-hidden="true">&rarr;</span>
+          </a>
+        </nav>
       </section>
     </main>
 
@@ -103,5 +149,6 @@
   </div>
 
   <script src="hr.js"></script>
+  <script src="overview.js"></script>
 </body>
 </html>

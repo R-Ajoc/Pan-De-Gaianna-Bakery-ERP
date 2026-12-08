@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../hr.css">
+  <link rel="stylesheet" href="../hr.css?v=attendance-checkbox">
 </head>
 <body class="hr-app" data-page="attendance">
   <aside class="hr-sidebar" aria-label="HR workspace">
@@ -51,21 +51,73 @@
     <main id="main-content">
       <div class="page-heading">
         <div>
-          <h1>Daily Attendance &amp; Shifts</h1>
-          <p class="page-description">Monitor morning and afternoon bakery shift logs and time-in/time-out records.</p>
+          <h1>Attendance &amp; Shifts</h1>
+          <p class="page-description">Plan weekly shifts and review daily clock-in and clock-out records.</p>
         </div>
       </div>
 
-      <section class="surface" aria-labelledby="attendance-title">
+      <nav class="attendance-views" aria-label="Attendance views">
+        <button id="show-schedule" class="button button-primary" type="button" aria-controls="schedule-panel" aria-pressed="true">Weekly Schedule</button>
+        <button id="show-attendance" class="button" type="button" aria-controls="daily-panel" aria-pressed="false">Daily Attendance</button>
+      </nav>
+
+      <section id="schedule-panel" class="surface" aria-labelledby="schedule-title">
         <div class="panel-heading">
-          <h2 id="attendance-title">Shift Log</h2>
+          <h2 id="schedule-title">Weekly Schedule</h2>
+        </div>
+        <div class="schedule-controls">
+          <div class="schedule-week-bar">
+            <p id="schedule-week" aria-live="polite"></p>
+            <div class="actions" role="group" aria-label="Week navigation">
+              <button id="previous-week" class="button button-small" type="button" aria-label="Previous week">&larr;</button>
+              <button id="current-week" class="button button-small" type="button">This Week</button>
+              <button id="next-week" class="button button-small" type="button" aria-label="Next week">&rarr;</button>
+            </div>
+          </div>
+          <div class="schedule-filters">
+            <label class="field">Search employees
+              <input type="search" id="schedule-search" placeholder="Name or employee ID">
+            </label>
+            <label class="field">Position
+              <select id="schedule-position"><option value="">All Positions</option></select>
+            </label>
+            <label class="field">Branch
+              <select id="schedule-branch"><option value="">All Branches</option><option value="unassigned">Unassigned</option></select>
+            </label>
+          </div>
+        </div>
+        <div id="schedule-scroll" class="table-wrap schedule-scroll" tabindex="0" aria-label="Weekly shift grid">
+          <table class="data-table schedule-table" aria-labelledby="schedule-title schedule-week">
+            <colgroup>
+              <col class="schedule-name-column">
+              <col class="schedule-id-column">
+              <col class="schedule-position-column">
+              <col span="7">
+            </colgroup>
+            <thead id="schedule-head"></thead>
+            <tbody id="schedule-body"></tbody>
+          </table>
+        </div>
+        <p id="schedule-empty" class="schedule-message" role="status" hidden>No employees match your filters.</p>
+      </section>
+
+
+      <section id="daily-panel" class="surface" aria-labelledby="attendance-title" hidden>
+        <div class="panel-heading">
+          <h2 id="attendance-title">Daily Attendance</h2>
+        </div>
+        <div class="schedule-controls">
+          <label class="field">Attendance Date
+            <input type="date" id="attendance-date">
+          </label>
+          <label class="attendance-undated"><input type="checkbox" id="attendance-undated"> Show undated logs</label>
         </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
                 <th>Employee</th>
-                <th>Shift</th>
+                <th>Scheduled Shift</th>
                 <th>Time In</th>
                 <th>Time Out</th>
                 <th>Status</th>
@@ -77,9 +129,44 @@
       </section>
     </main>
 
+    <dialog id="shift-dialog" aria-labelledby="shift-dialog-title">
+      <div class="dialog-header">
+        <div>
+          <h2 id="shift-dialog-title">Edit Shift</h2>
+          <p id="shift-dialog-context"></p>
+        </div>
+        <button id="close-shift-dialog" type="button" class="dialog-close" aria-label="Close shift editor">&times;</button>
+      </div>
+      <form id="shift-form">
+        <div class="dialog-body">
+          <label class="field">Shift
+            <input id="shift-assignment" type="text" list="shift-options" placeholder="e.g. 4 AM–12 PM" maxlength="60" required>
+            <datalist id="shift-options"></datalist>
+          </label>
+          <fieldset class="profile-section shift-days-section">
+            <legend>Apply to</legend>
+            <div class="actions shift-selection-actions">
+              <button id="select-shift-week" type="button" class="button button-small">Select Whole Week</button>
+              <button id="select-unassigned-days" type="button" class="button button-small">Select Unassigned Days</button>
+            </div>
+            <div id="shift-days" class="shift-days"></div>
+            <small>Save a shift for the checked days, then choose other days for a different shift. Approved leave is skipped. Choose Unassigned to clear a shift.</small>
+          </fieldset>
+          <p id="shift-save-status" class="profile-notice" role="status" hidden></p>
+          <p id="shift-save-error" class="profile-notice" role="alert" hidden></p>
+        </div>
+        <div class="dialog-actions">
+          <button id="finish-shifts" type="button" class="button">Done</button>
+          <button type="submit" class="button button-primary">Save Shifts</button>
+        </div>
+      </form>
+    </dialog>
+
+
     <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
   </div>
 
   <script src="../hr.js"></script>
+  <script src="attendance.js"></script>
 </body>
 </html>
