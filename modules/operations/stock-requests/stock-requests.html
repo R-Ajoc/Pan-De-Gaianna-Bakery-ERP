@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Review Sales low-stock replenishment requests and release produced stock.">
+  <title>Sales Stock Requests | Pan De Gaianna ERP</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=Poppins:wght@500;600;650;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles/operations.css">
+  <link rel="stylesheet" href="./stock-requests.css">
+  <script type="module" src="./stock-requests.js"></script>
+</head>
+<body class="operations-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <aside id="operations-sidebar" class="operations-sidebar" aria-label="Operations workspace"></aside>
+  <div class="operations-workspace">
+    <header id="operations-header" class="operations-header"></header>
+    <main id="main-content" class="stock-requests-page" tabindex="-1">
+      <div class="page-heading">
+        <div><h1>Sales Stock Requests</h1><p class="page-description">Review manager approvals and push completed products to Sales.</p></div>
+      </div>
+      <p class="demo-handoff-notice">Demo workflow only: Sales and Operations share this browser's local storage. Manager actions are not permission-protected and do not sync across devices.</p>
+      <p id="stock-requests-feedback" class="stock-requests-feedback" role="status" aria-live="polite" hidden></p>
+      <p id="stock-requests-error" class="stock-requests-error" role="alert" hidden></p>
+      <section class="stock-requests-panel" aria-labelledby="stock-requests-title">
+        <header class="stock-requests-heading"><h2 id="stock-requests-title">Replenishment queue</h2><p id="stock-requests-count" role="status" aria-live="polite"></p></header>
+        <div id="stock-requests-list" class="stock-requests-list" aria-live="polite"></div>
+      </section>
+      <dialog id="manager-review-dialog" class="manager-review-dialog" aria-labelledby="manager-review-title">
+        <div class="review-heading"><div><h2 id="manager-review-title">Review Sales request</h2><p id="manager-review-product"></p></div><button id="close-manager-review" class="order-button secondary" type="button">Close</button></div>
+        <form id="manager-review-form">
+          <label for="manager-review-note">Manager response or reason</label>
+          <textarea id="manager-review-note" rows="3" maxlength="500"></textarea>
+          <p id="manager-review-error" class="stock-requests-error" role="alert" hidden></p>
+          <div id="manager-review-actions" class="manager-review-actions">
+            <button class="order-button danger" type="button" data-review-decision="rejected">Reject request</button>
+            <button class="order-button primary" type="button" data-review-decision="approved">Approve for Operations</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+    <noscript><p class="noscript-notice">Enable JavaScript to load Operations stock requests.</p></noscript>
+  </div>
+</body>
+</html>

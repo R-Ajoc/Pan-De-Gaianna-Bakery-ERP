@@ -68,7 +68,8 @@ test('order math combines valid products and calculates minimum, change, and bal
   assert.equal(calculatePreOrderPayment(58000, 58000, 58000).remainingBalanceCentavos, 0);
   assert.equal(normalizePreOrderItems([{ productId: 'PRD-003', quantity: 2 }, { productId: 'PRD-003', quantity: 3 }], salesProducts).items[0].quantity, 5);
   assert.throws(() => normalizePreOrderItems([{ productId: 'PRD-003', quantity: 1.5 }], salesProducts));
-  assert.throws(() => calculatePreOrderPayment(50000, 24999, 30000));
+  assert.throws(() => calculatePreOrderPayment(50000, 24999, 30000), error => error.message === 'Deposit must be at least ₱250.00 and cannot exceed ₱500.00.');
+  assert.throws(() => calculatePreOrderPayment(50000, 50001, 50001), error => error.message === 'Deposit must be at least ₱250.00 and cannot exceed ₱500.00.');
   assert.throws(() => calculatePreOrderPayment(50000, 25000, 24999));
 });
 

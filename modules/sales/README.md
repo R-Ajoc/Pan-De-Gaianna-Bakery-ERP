@@ -18,6 +18,8 @@ The prototype is desktop-first and uses browser-native HTML, CSS, and JavaScript
 - Quick links to Point of Sale and Pre-orders.
 - Functional POS product search, category filtering, one-page category-sectioned catalog, unit-aware stock display, cart editing, centavo totals, and pre-payment validation.
 - POS stock alerts that list low/out-of-stock products and identify the affected Sales → Point of Sale workflow; values remain local demo stock.
+- Low-stock replenishment requests that require manager approval before Operations can release product to Sales.
+- Sales notifications for manager decisions and Operations product releases; released quantities update local POS stock.
 - Cash-only walk-in checkout with payment/change validation and a single-write Sales data update.
 - Historical receipt generation, search, viewing, print, and reprint for walk-in sales and pre-order deposits.
 - Pre-order customer and pickup validation, configurable provisional minimum deposit, cash change/balance calculation, one-write confirmation, history filters, and saved acknowledgment rendering.
@@ -90,7 +92,7 @@ There is no separate receipt collection: receipt history is a projection of save
 
 `localStorage.setItem` provides one single-key write for the related sale records, not database-grade transactions. Simultaneous checkout from multiple tabs can race and overwrite a newer state; the prototype does not claim multi-tab concurrency protection or remote backup. The cashier identity and cash-only payment policy are demo assumptions.
 
-The cashier dashboard's Sales history can be filtered by a selected Manila business date or its Monday-to-Sunday week. It shows completed transaction details and the total sales/count for that period. Dashboard transaction history, receipt history, and pre-order history use ten records per page with previous/next controls; changing a history filter returns to page one.
+The cashier dashboard's Sales history is read-only and can be filtered by a selected Manila business date, Monday-to-Sunday week, calendar month, or calendar year. Monthly and yearly ranges use the selected date as an anchor. It shows completed transaction details and the total sales/count for that period; the dashboard overview cards continue to show today's metrics. Dashboard transaction history, receipt history, and pre-order history use ten records per page with previous/next controls; changing a history filter returns to page one.
 
 Run all Sales model, checkout, payment, stock adapter, receipt, pagination, and period history tests from the repository root:
 
@@ -98,13 +100,13 @@ Run all Sales model, checkout, payment, stock adapter, receipt, pagination, and 
 node --test modules/sales/data/sales-catalog.test.mjs modules/sales/pos/pos-model.test.mjs modules/sales/pos/payment-model.test.mjs modules/sales/data/sales-checkout.test.mjs modules/sales/data/sales-fulfillment.test.mjs modules/sales/pre-orders/pre-order-model.test.mjs modules/sales/dashboard/pickup-calendar-model.test.mjs modules/sales/dashboard/sales-history-model.test.mjs modules/sales/receipts/receipt-model.test.mjs modules/sales/components/pagination.test.mjs modules/sales/components/product-icons.test.mjs
 ```
 
-Transactions hold `reference`, ISO `createdAt`, integer `totalCentavos`, `status`, and optionally `itemCount`. Pre-orders may hold `reference`, `customerName`, ISO `pickupAt`, `remainingBalanceCentavos`, and `status`. The dashboard's overview counts only completed transactions on today's Asia/Manila business date, sums their integer-centavo totals, counts confirmed pre-orders awaiting readiness, and counts ready, uncollected pre-orders separately. Its history view can inspect completed sales by day or week. Completed and cancelled/collected orders do not appear in upcoming pickups.
+Transactions hold `reference`, ISO `createdAt`, integer `totalCentavos`, `status`, and optionally `itemCount`. Pre-orders may hold `reference`, `customerName`, ISO `pickupAt`, `remainingBalanceCentavos`, and `status`. The dashboard's overview counts only completed transactions on today's Asia/Manila business date, sums their integer-centavo totals, counts confirmed pre-orders awaiting readiness, and counts ready, uncollected pre-orders separately. Its read-only history view can inspect completed sales by day, week, month, or year. Completed and cancelled/collected orders do not appear in upcoming pickups.
 
 ## Pre-orders and cash deposits (Prompt #05)
 
 The Pre-orders page records customer requests, future pickup schedules, product snapshots, and one cash deposit. It uses the existing `pan-de-gaianna.sales.v1` envelope and current catalog boundary. New `preOrders[]` records carry an ID/reference, request ID and fingerprint, structured `customer: { firstName, lastName, middleInitial, contactNumber }`, separate order notes, creation timestamp and Manila business date, pickup timestamp/date/time, demo cashier snapshot, item name/price/recipe snapshots, item count/total in centavos, deposit percentage and required minimum snapshots, amount paid, remaining balance, associated payment/acknowledgment references, and `confirmed`/`pending` lifecycle status. `payments[]` gains a `purpose: "pre-order-deposit"` cash record associated by `preOrderReference`; the deposit payment is separate from walk-in completed transactions and is not counted as sales revenue.
 
-First and last names are converted to uppercase as typed/pasted and normalized again before confirmation; surrounding whitespace is trimmed, repeated internal whitespace is collapsed, and each is limited to 60 characters. Compound names, hyphens, apostrophes, and accented characters are retained. Middle Initial is optional, uppercased as entered and at validation, and stored without a period. Order Notes are uppercased at input and at validation while preserving spaces, punctuation, and line breaks; they are limited to 500 characters. Contact numbers on new pre-orders must be exactly 11 digits beginning `09`; formatting characters and `+63` are rejected. `data/customer-model.js` formats full names consistently for history, details, dashboard pickups, acknowledgments, receipt search, and customer search. Earlier flat `customerName` records, previously stored `+63` contacts, and Prompt #05.1 mixed-case customer snapshots remain readable and unchanged without guessing how a full name should be split. These customer details are browser-local prototype data and are not suitable for secure production storage.
+First and last names are converted to uppercase as typed/pasted and normalized again before confirmation; surrounding whitespace is trimmed, repeated internal whitespace is collapsed, and each is limited to 60 characters. Compound names, hyphens, apostrophes, and accented characters are retained. Middle Initial is optional, uppercased as entered and at validation, and stored without a period. Order Notes are uppercased at input and at validation while preserving spaces, punctuation, and line breaks; they are limited to 500 characters. New pre-order contact number input is capped at 11 characters and must contain exactly 11 digits beginning with `09`; formatting characters and `+63` are rejected. `data/customer-model.js` formats full names consistently for history, details, dashboard pickups, acknowledgments, receipt search, and customer search. Earlier flat `customerName` records, previously stored `+63` contacts, and Prompt #05.1 mixed-case customer snapshots remain readable and unchanged without guessing how a full name should be split. These customer details are browser-local prototype data and are not suitable for secure production storage.
 
 Pickup date and time are selected through a calendar-style date picker and 12-hour hour/minute/AM-PM controls. The calendar shares the dashboard's month grid/date utilities, defaults to the current Asia/Manila month, disables past days, and requires an explicit date click. The picker converts the chosen time to 24-hour form and validates a future timestamp interpreted in `Asia/Manila` (UTC+08:00), including same-day time checks. No opening hours, lead time, holiday schedule, or order capacity is assumed. Scheduling a pickup does not verify production availability or guarantee fulfillment.
 
@@ -142,23 +144,23 @@ node --test modules/sales/data/sales-fulfillment.test.mjs modules/sales/pre-orde
 
 ## Future integration boundaries
 
-No integration is active or claimed as complete. Proposed responsibilities, subject to shared contract and authorization decisions:
+The Sales ↔ Operations replenishment flow is a local-browser prototype, not a live multi-user integration. It uses `pan-de-gaianna.integration.sales-replenishment.v1` for the request/response queue and records Operations releases as inbound movements in the Sales store. Proposed production responsibilities remain subject to shared contracts and authorization decisions:
 
 | Module / group | Sales boundary |
 | --- | --- |
 | Admin — Code Blooded | Cashier identity, permissions, product catalog, approved prices, and restricted-action authorization. |
 | Inventory — CyberSquad | Finished-product sellable availability, pre-sale stock validation, checkout stock issuance, and future pre-order reservation/fulfillment. |
-| Operations — Code & Commerce | Confirmed pre-order demand, product-to-recipe mapping, required quantities/pickup dates, and production readiness. |
+| Operations — Code & Commerce | Confirmed pre-order demand, product-to-recipe mapping, required quantities/pickup dates, production readiness, and the demo replenishment handoff. |
 | Finance — Squadra 4 | Completed sales and payments, pre-order deposits and balance payments, receipt references, and duplicate-record prevention. |
 | Purchasing — 4 Bytes | Sales demand passed through Operations and Inventory; Sales does not write purchasing or supplier records. |
 | HR — Majorians | Cashier identity and future shift/register-session references through appropriate shared services. |
 
-The Sales module does not modify Operations planning records or any other group's data. Temporary product, stock, and cashier values are local fixtures only.
+The demo handoff does not modify Operations planning records. Manager decisions are not permission-protected, and browser storage is shared only within the same browser profile and origin; it does not notify users on other devices. Product, stock, and cashier values remain local demo data.
 
 ## Pending features and limitations
 
 - Approved bakery policies, real Operations readiness confirmation, and live Inventory/Finance integration contracts.
-- Real authentication, authorization, shared catalog, live inventory, backend persistence, and cross-module contracts.
+- Real manager authentication/authorization, shared catalog, live inventory, backend persistence, and cross-device notifications.
 - Dashboard has meaningful empty states until real local Sales records exist; the prototype foundation does not seed transactions or pre-orders.
 - Cart drafts are intentionally not persisted. A completed local demo sale is persisted in the browser's Sales key.
 - Cash-only behavior is an unapproved prototype assumption; no external payment gateway or alternative tender is supported.

@@ -30,9 +30,10 @@ function renderTransactions(data) {
   const history = getSalesPeriodHistory(data.transactions, period, selectedHistoryDate);
   const pageInfo = paginateItems(history.transactions, historyPage);
   historyPage = pageInfo.page;
-  document.querySelector('#history-range').textContent = period === 'daily'
-    ? `Daily · ${history.startDate}` : `Weekly · ${history.startDate} to ${history.endDate}`;
-  document.querySelector('#history-sales-label').textContent = period === 'daily' ? 'Sales for this day' : 'Sales for this week';
+  const periodLabels = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' };
+  const salesLabels = { daily: 'Sales for this day', weekly: 'Sales for this week', monthly: 'Sales for this month', yearly: 'Sales for this year' };
+  document.querySelector('#history-range').textContent = `${periodLabels[period]} · ${history.startDate}${history.startDate === history.endDate ? '' : ` to ${history.endDate}`}`;
+  document.querySelector('#history-sales-label').textContent = salesLabels[period];
   document.querySelector('#history-sales').textContent = formatPeso(history.salesCentavos);
   document.querySelector('#history-transactions').textContent = history.transactionCount.toLocaleString('en-PH');
   document.querySelector('#transaction-count').textContent = `${history.transactionCount} ${history.transactionCount === 1 ? 'transaction' : 'transactions'}`;

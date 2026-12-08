@@ -1,0 +1,44 @@
+.operations-app .stock-requests-page h1{font-size:var(--font-size-page-title);font-weight:600}
+.operations-app .demo-handoff-notice,.operations-app .stock-requests-feedback,.operations-app .stock-requests-error{margin:0 0 18px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--white);font-size:var(--font-size-meta)}
+.operations-app .demo-handoff-notice{border-color:#e3d3bd;background:#fffaf3;color:var(--espresso)}
+.operations-app .stock-requests-feedback{border-color:#cfe0d1;background:#f2faf2;color:var(--success)}
+.operations-app .stock-requests-feedback.is-error,.operations-app .stock-requests-error{border-color:#e8c2bc;background:#fff7f5;color:var(--danger)}
+.operations-app .stock-requests-panel{overflow:hidden;border:1px solid var(--border);border-radius:var(--radius);background:var(--white)}
+.operations-app .stock-requests-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px;border-bottom:1px solid var(--border)}
+.operations-app .stock-requests-heading h2{font-size:var(--font-size-section-title)}
+.operations-app .stock-requests-heading p{color:var(--muted);font-size:var(--font-size-meta)}
+.operations-app .stock-requests-list{display:grid;gap:12px;padding:18px}
+.operations-app .stock-request-card{display:grid;gap:14px;padding:16px;border:1px solid var(--border);border-radius:var(--radius)}
+.operations-app .stock-requests-page :is(button,input,textarea):focus-visible{outline:3px solid var(--cinnamon);outline-offset:3px}
+.operations-app .stock-request-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.operations-app .stock-request-card h3{font-size:16px}
+.operations-app .stock-request-card-heading p{margin-top:3px;color:var(--muted);font-size:var(--font-size-meta)}
+.operations-app .request-status{padding:5px 9px;border-radius:20px;background:#fff7e9;color:var(--warning);font-size:11px;font-weight:600;text-align:center}
+.operations-app .request-status-rejected{background:#fff2f0;color:var(--danger)}
+.operations-app .request-status-fulfilled{background:#eff6ef;color:var(--success)}
+.operations-app .request-status-approved-for-operations{background:#eef4ff;color:var(--info)}
+.operations-app .stock-request-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.operations-app .stock-request-details>div{display:grid;gap:3px}
+.operations-app .stock-request-details dt{color:var(--muted);font-size:11px}
+.operations-app .stock-request-details dd{margin:0;font-size:13px;font-weight:550;overflow-wrap:anywhere}
+.operations-app .stock-request-actions,.operations-app .manager-review-actions{display:flex;justify-content:flex-end;gap:9px}
+.operations-app .order-button{min-height:40px;padding:9px 13px;border:1px solid var(--border);border-radius:var(--radius);background:var(--white);color:var(--espresso);font:500 var(--font-size-meta) var(--body-font);cursor:pointer}
+.operations-app .order-button.primary{border-color:var(--espresso);background:var(--espresso);color:white}
+.operations-app .order-button.danger{border-color:#e8c2bc;background:#fff7f5;color:var(--danger)}
+.operations-app .order-button:hover{filter:brightness(.97)}
+.operations-app .stock-release-form{display:flex;align-items:flex-end;justify-content:flex-end;gap:12px}
+.operations-app .stock-release-form label{display:grid;gap:6px;color:var(--muted);font-size:11px}
+.operations-app .stock-release-form input{width:160px;min-height:40px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);font:var(--font-size-body) var(--body-font)}
+.operations-app .stock-release-form input:focus-visible,.operations-app .manager-review-dialog textarea:focus-visible{outline:3px solid var(--cinnamon);outline-offset:3px}
+.operations-app .stock-requests-empty{padding:28px 14px;color:var(--muted);text-align:center}
+.operations-app .manager-review-dialog{width:min(500px,calc(100vw - 32px));max-height:85vh;overflow:auto;padding:0;border:1px solid var(--border);border-radius:10px;color:var(--text);box-shadow:0 20px 60px #24170f40}
+.operations-app .manager-review-dialog::backdrop{background:#24170f80}
+.operations-app .review-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:18px 20px;border-bottom:1px solid var(--border)}
+.operations-app .review-heading h2{font-size:18px}
+.operations-app .review-heading p{margin-top:4px;color:var(--muted);font-size:var(--font-size-meta)}
+.operations-app .manager-review-dialog form{display:grid;gap:12px;padding:18px 20px 20px}
+.operations-app .manager-review-dialog label{font-size:12px;font-weight:550}
+.operations-app .manager-review-dialog textarea{width:100%;min-height:90px;padding:10px;border:1px solid var(--border);border-radius:var(--radius);font:var(--font-size-body)/1.5 var(--body-font);resize:vertical}
+.operations-app .manager-review-actions{flex-wrap:wrap}
+.operations-app .stock-requests-page [hidden]{display:none}
+@media(max-width:600px){.operations-app .stock-requests-heading,.operations-app .stock-request-card-heading{align-items:flex-start;flex-direction:column}.operations-app .stock-release-form{align-items:stretch;flex-direction:column}.operations-app .stock-release-form input{width:100%}.operations-app .stock-release-form button{width:100%}.operations-app .manager-review-actions{flex-direction:column-reverse}.operations-app .manager-review-actions button{width:100%}}

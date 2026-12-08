@@ -5,6 +5,7 @@ export const navigation = [
   { id: 'recipes', label: 'Recipes', path: 'recipes', icon: 'recipes' },
   { id: 'production-plans', label: 'Production Plans', path: 'production-plans', icon: 'plans' },
   { id: 'production-orders', label: 'Production Orders', path: 'production-orders', icon: 'orders' },
+  { id: 'stock-requests', label: 'Sales Stock Requests', path: 'stock-requests', icon: 'orders' },
   { id: 'production-results', label: 'Production Results', path: 'production-results', icon: 'results' },
 ];
 

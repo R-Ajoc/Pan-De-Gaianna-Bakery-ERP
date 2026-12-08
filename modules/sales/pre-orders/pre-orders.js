@@ -257,6 +257,10 @@ for (const selector of ['#first-name', '#last-name', '#middle-initial', '#order-
   const normalize = event => { if (!event.isComposing) uppercaseInputPreservingSelection(input); };
   input.addEventListener('input', normalize); input.addEventListener('compositionend', normalize);
 }
+$('#customer-contact').addEventListener('input', event => {
+  const input = event.currentTarget;
+  if (input.value.length > 11) input.value = input.value.slice(0, 11);
+});
 $('#pickup-date-calendar').addEventListener('click', event => {
   const day = event.target.closest('[data-date]'); if (!day || day.disabled) return;
   selectedPickupDate = day.dataset.date; $('#pickup-date').value = selectedPickupDate; renderPickupDateCalendar();

@@ -1,6 +1,6 @@
 import { parseCashCentavos } from '../pos/payment-model.js';
 import { customerSearchValues } from '../data/customer-model.js';
-import { businessDate } from '../data/sales-model.js';
+import { businessDate, formatPeso } from '../data/sales-model.js';
 import { pickupBusinessDate } from '../data/customer-model.js';
 
 export const PREORDER_DEPOSIT_PERCENT = 50;
@@ -53,7 +53,7 @@ export function normalizeCustomer({ firstName, lastName, middleInitial = '', con
   if (!cleanLastName) throw new PreOrderValidationError('LAST_NAME_REQUIRED', 'Enter the customer’s last name.');
   if (cleanFirstName.length > PREORDER_CUSTOMER_NAME_MAX || cleanLastName.length > PREORDER_CUSTOMER_NAME_MAX) throw new PreOrderValidationError('CUSTOMER_NAME_TOO_LONG', `First and last names must be ${PREORDER_CUSTOMER_NAME_MAX} characters or fewer.`);
   if (initialInput && !/^[A-Za-z]$/.test(initialInput)) throw new PreOrderValidationError('MIDDLE_INITIAL_INVALID', 'Middle Initial must be one alphabetic letter.');
-  if (!/^09[0-9]{9}$/.test(rawContact)) throw new PreOrderValidationError('CONTACT_INVALID', 'Enter exactly 11 digits in the format 09XXXXXXXXX. Do not include spaces, symbols, or a +63 prefix.');
+  if (!/^09[0-9]{9}$/.test(rawContact)) throw new PreOrderValidationError('CONTACT_INVALID', 'Enter 11 digits starting with 09.');
   if (cleanNotes.length > PREORDER_NOTES_MAX) throw new PreOrderValidationError('NOTES_TOO_LONG', `Notes must be ${PREORDER_NOTES_MAX} characters or fewer.`);
   return { customer: { firstName: cleanFirstName, lastName: cleanLastName, middleInitial: cleanInitial, contactNumber: rawContact }, notes: cleanNotes };
 }
@@ -109,7 +109,7 @@ export function calculatePreOrderPayment(totalCentavos, appliedRaw, cashRaw, dep
   if (!Number.isSafeInteger(depositPercent) || depositPercent < 1 || depositPercent > 100) throw new PreOrderValidationError('POLICY_INVALID', 'The deposit configuration is invalid.');
   const minimumDownPaymentCentavos = Number((BigInt(totalCentavos) * BigInt(depositPercent) + 99n) / 100n);
   const applied = typeof appliedRaw === 'number' ? { valid: Number.isSafeInteger(appliedRaw), centavos: appliedRaw } : parseCashCentavos(appliedRaw);
-  if (!applied.valid || applied.centavos < minimumDownPaymentCentavos || applied.centavos > totalCentavos) throw new PreOrderValidationError('DEPOSIT_INVALID', `Deposit must be between ${minimumDownPaymentCentavos} and ${totalCentavos} centavos.`, { minimumDownPaymentCentavos, totalCentavos });
+  if (!applied.valid || applied.centavos < minimumDownPaymentCentavos || applied.centavos > totalCentavos) throw new PreOrderValidationError('DEPOSIT_INVALID', `Deposit must be at least ${formatPeso(minimumDownPaymentCentavos)} and cannot exceed ${formatPeso(totalCentavos)}.`, { minimumDownPaymentCentavos, totalCentavos });
   const cash = typeof cashRaw === 'number' ? { valid: Number.isSafeInteger(cashRaw), centavos: cashRaw } : parseCashCentavos(cashRaw);
   if (!cash.valid || cash.centavos < applied.centavos) throw new PreOrderValidationError('CASH_INVALID', 'Cash tendered must cover the applied down payment.');
   return { downPaymentPercent: depositPercent, minimumDownPaymentCentavos, amountPaidCentavos: applied.centavos,

@@ -13,7 +13,8 @@
   <div class="sales-workspace">
     <header id="sales-header" class="sales-header"></header>
     <main id="main-content" class="pos-main" tabindex="-1">
-      <div class="page-heading"><div><h1>Point of Sale</h1><p class="page-description">Search products, check demo availability, and prepare an order.</p></div></div>
+      <div class="page-heading"><div><h1>Point of Sale</h1><p class="page-description">Search products, check demo availability, and prepare an order.</p></div><div class="page-heading-actions"><button id="sales-notifications-button" class="button button-secondary" type="button" aria-haspopup="dialog">Notifications <span id="sales-notifications-count" class="stock-alert-count">0</span></button></div></div>
+      <p id="sales-notifications-error" class="pos-error" role="alert" hidden></p>
       <p id="pos-feedback" class="pos-feedback no-print" role="status" aria-live="polite" hidden></p>
       <div class="pos-workspace">
         <section class="catalog-panel" aria-labelledby="catalog-title">
@@ -43,6 +44,22 @@
     <p class="stock-alert-impact-note">Out-of-stock products cannot be added to new walk-in sales in <strong>Sales → Point of Sale</strong>. Low-stock products can still be sold while available. Pre-orders are future demand and do not reserve stock.</p>
     <p id="stock-alert-error" class="pos-error dialog-error" role="alert" hidden></p>
     <div id="stock-alert-list" class="stock-alert-list" aria-live="polite"></div>
+  </dialog>
+
+  <dialog id="stock-request-dialog" class="order-review stock-request-dialog" aria-labelledby="stock-request-title">
+    <div class="review-heading"><div><h2 id="stock-request-title">Request manager approval</h2><p id="stock-request-product"></p></div><button id="close-stock-request" class="dialog-close" type="button" aria-label="Close request form">×</button></div>
+    <form id="stock-request-form" class="stock-request-form">
+      <p>Send this low-stock request for manager review. If approved, it will appear in Operations for replenishment.</p>
+      <p id="stock-request-error" class="pos-error" role="alert" hidden></p>
+      <label for="stock-request-quantity">Quantity requested</label>
+      <input id="stock-request-quantity" type="number" min="1" step="1" inputmode="numeric" required>
+      <div class="stock-request-actions"><button id="cancel-stock-request" class="button button-secondary" type="button">Cancel</button><button class="button button-primary" type="submit">Send for approval</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="sales-notifications-dialog" class="order-review sales-notifications-dialog" aria-labelledby="sales-notifications-title">
+    <div class="review-heading"><div><h2 id="sales-notifications-title">Sales notifications</h2><p>Manager responses and products released by Operations.</p></div><button id="close-sales-notifications" class="dialog-close" type="button" aria-label="Close notifications">×</button></div>
+    <div id="sales-notifications-list" class="sales-notifications-list" aria-live="polite"></div>
   </dialog>
 
   <dialog id="order-review" class="order-review" aria-labelledby="payment-title">

@@ -38,6 +38,10 @@ modules/operations/
     production-orders.html
     production-orders.css
     production-orders.js
+  stock-requests/
+    stock-requests.html
+    stock-requests.css
+    stock-requests.js
   production-results/
     production-results.html
     production-results.css
@@ -66,7 +70,13 @@ modules/operations/
   README.md
 ```
 
-The dashboard includes status counts calculated from sample records, a production queue, a shortage alert, links to Production Orders, and the current date in Asia/Manila. Recipes now provides the list and details described below. Production Planning provides schedules, targets, demand references, materials and shortage previews. Production Orders now has the Baker-facing execution layout described below; Production Results retains its placeholder. Navigation and the header are rendered by reusable ES Modules. Status text, keyboard focus indicators, a skip link, and scrollable tables support accessibility.
+The dashboard includes status counts calculated from sample records, a production queue, a shortage alert, links to Production Orders, and the current date in Asia/Manila. Recipes now provides the list and details described below. Production Planning provides schedules, targets, demand references, materials and shortage previews. Production Orders now has the Baker-facing execution layout described below; Sales Stock Requests provides a local manager-review and product-release handoff; Production Results retains its placeholder. Navigation and the header are rendered by reusable ES Modules. Status text, keyboard focus indicators, a skip link, and scrollable tables support accessibility.
+
+## Sales stock request handoff prototype
+
+Open `stock-requests/stock-requests.html` from the local server. Low-stock requests created in the Sales POS appear in this queue. The demo manager can approve or reject a request; approval moves it to Operations, where a positive whole-number released quantity can be pushed into the Sales POS stock ledger. Sales receives an in-app notification for each manager response and Operations release.
+
+This is a same-browser, same-origin LocalStorage prototype. It does not update Operations production plans, authenticate manager or Operations actions, or sync across devices. The Operations release is recorded as an inbound movement in the Sales demo store, not as verified inventory issuance. If the stock write succeeds but the handoff status write fails, retrying the same request and quantity is idempotent.
 
 ## Recipe Management layout
 
@@ -242,7 +252,7 @@ Keep interface text tied to a task: labels, units, status, instructions needed t
 
 Before implementing each feature, map every agreed responsibility to working behavior and an acceptance check. Complete and verify the selected feature's workflow, including validation, cancellation, empty states, and persistence where required. Identify dependencies explicitly; fixtures must not be presented as a live inter-module integration.
 
-Recipes and Production Planning now have their reviewed prototype workflows. The next layout feature after the Orders review is Production Results. Admin-specific actions and live integration contracts remain deferred.
+Recipes and Production Planning have their reviewed prototype workflows. Sales Stock Requests is a local cross-module demo. Production Results remains the next production workflow feature. Central authorization and live integration contracts remain deferred.
 
 ## Future authentication and integrations
 
@@ -255,7 +265,7 @@ Replace `sampleBaker` in `components/operations-header.js` with centrally suppli
 ## Review checklist
 
 1. Open the explicit dashboard URL without signing in.
-2. Visit all five sidebar links and check that exactly one active item matches the current page.
+2. Visit all six sidebar links and check that exactly one active item matches the current page.
 3. Check the brand link, both dashboard order links, and each placeholder's dashboard link.
 4. Reload each page directly and check that its CSS and ES Module load without 404s.
 5. Inspect the browser console for errors, and check keyboard navigation and desktop/tablet sizing.

@@ -177,8 +177,17 @@ export function isValidSalesData(data) {
         && isNonnegativeCentavos(record.cashTenderedCentavos) && isNonnegativeCentavos(record.changeCentavos)
         && record.cashTenderedCentavos === record.amountAppliedCentavos + record.changeCentavos
         && typeof record.paidAt === 'string' && !Number.isNaN(Date.parse(record.paidAt)) && isRecord(record.cashier)))))
-    && data.stockMovements.every(record => isRecord(record) && (!['walk-in-sale', 'pre-order-fulfillment'].includes(record.movementType)
-      || (typeof record.id === 'string' && typeof record.productId === 'string' && record.direction === 'out'
+    && data.stockMovements.every(record => {
+      if (!isRecord(record)) return false;
+      if (record.movementType === 'operations-replenishment') {
+        return typeof record.id === 'string' && typeof record.productId === 'string'
+          && record.direction === 'in' && Number.isSafeInteger(record.quantity) && record.quantity > 0
+          && typeof record.requestReference === 'string' && record.requestReference.length > 0
+          && typeof record.occurredAt === 'string' && !Number.isNaN(Date.parse(record.occurredAt))
+          && record.source === 'Operations (demo)';
+      }
+      if (!['walk-in-sale', 'pre-order-fulfillment'].includes(record.movementType)) return true;
+      return typeof record.id === 'string' && typeof record.productId === 'string' && record.direction === 'out'
         && Number.isSafeInteger(record.quantity) && record.quantity > 0 && typeof record.transactionReference === 'string'
         && typeof record.occurredAt === 'string' && !Number.isNaN(Date.parse(record.occurredAt))
         && (record.movementType !== 'pre-order-fulfillment' || (typeof record.preOrderReference === 'string'
@@ -186,7 +195,8 @@ export function isValidSalesData(data) {
             && transaction.reference === record.transactionReference && transaction.preOrderReference === record.preOrderReference)
           && data.preOrders.some(order => order.reference === record.preOrderReference
             && order.status === 'collected' && order.items.some(item => item.productId === record.productId
-              && item.quantity === record.quantity))))))));
+              && item.quantity === record.quantity))));
+    }));
 }
 
 export function deriveDashboardMetrics(data, date = businessDate()) {

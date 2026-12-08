@@ -17,7 +17,16 @@ function formatBusinessDate(date) {
 export function getSalesPeriodRange(period, selectedDate) {
   const date = parseBusinessDate(selectedDate);
   if (period === 'daily') return { startDate: selectedDate, endDate: selectedDate };
-  if (period !== 'weekly') throw new TypeError('Sales history period must be daily or weekly.');
+  if (period === 'monthly') {
+    const start = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
+    const end = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0));
+    return { startDate: formatBusinessDate(start), endDate: formatBusinessDate(end) };
+  }
+  if (period === 'yearly') {
+    const year = date.getUTCFullYear();
+    return { startDate: `${year}-01-01`, endDate: `${year}-12-31` };
+  }
+  if (period !== 'weekly') throw new TypeError('Sales history period must be daily, weekly, monthly, or yearly.');
 
   const weekdayFromMonday = (date.getUTCDay() + 6) % 7;
   const start = new Date(date.getTime() - weekdayFromMonday * 86400000);

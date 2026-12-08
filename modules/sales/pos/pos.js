@@ -8,6 +8,12 @@ import { getPosSnapshot } from './pos-stock.js';
 import { renderReceipt } from '../receipts/receipt-renderer.js';
 import { productIconFor } from '../components/product-icons.js';
 import { salesCategoryLabels } from '../data/sales-seed.js';
+import {
+  createSalesReplenishmentRequest,
+  getSalesReplenishmentState,
+  markSalesNotificationsRead,
+  salesReplenishmentStorageKey,
+} from '../../../integration/services/sales-replenishment.js';
 
 initializeLayout('pos', 'Point of Sale');
 
@@ -70,6 +76,7 @@ function stockLabel(product) {
 }
 
 function renderProducts() {
+  updateSalesNotificationButton();
   if (!snapshot) {
     updateStockAlertButton();
     elements.catalogError.textContent = snapshotError || 'Product availability could not be verified.';
@@ -129,9 +136,35 @@ function updateStockAlertButton() {
   document.querySelector('#stock-alert-button').disabled = !snapshot;
 }
 
+function updateSalesNotificationButton() {
+  const button = document.querySelector('#sales-notifications-button');
+  const error = document.querySelector('#sales-notifications-error');
+  try {
+    const state = getSalesReplenishmentState();
+    const unread = state.events.filter(event => event.readAt === null).length;
+    document.querySelector('#sales-notifications-count').textContent = String(unread);
+    button.disabled = false;
+    setMessage(error, '');
+  } catch (failure) {
+    document.querySelector('#sales-notifications-count').textContent = '!';
+    button.disabled = true;
+    setMessage(error, failure instanceof Error ? failure.message : 'Sales notifications could not be loaded.');
+  }
+}
+
 function renderStockAlerts(products) {
   const alerts = getStockAlerts(products);
   const list = document.querySelector('#stock-alert-list');
+  const error = document.querySelector('#stock-alert-error');
+  let state;
+  try {
+    state = getSalesReplenishmentState();
+    setMessage(error, '');
+  } catch (failure) {
+    setMessage(error, failure instanceof Error ? failure.message : 'Replenishment requests could not be loaded.');
+    list.replaceChildren();
+    return;
+  }
   if (!alerts.length) {
     const empty = document.createElement('p');
     empty.className = 'stock-alert-empty';
@@ -153,10 +186,49 @@ function renderStockAlerts(products) {
     status.textContent = product.stockStatus === 'out'
       ? 'Out of stock · 0 available'
       : `Low stock · ${product.availableQuantity.toLocaleString('en-PH')} available`;
-    row.append(details, status);
+    const activeRequest = state.requests.find(request => request.productId === product.productId
+      && ['pending-manager', 'approved-for-operations'].includes(request.status));
+    const requestButton = document.createElement('button');
+    requestButton.type = 'button';
+    requestButton.className = 'button button-secondary stock-request-trigger';
+    if (activeRequest) {
+      requestButton.disabled = true;
+      requestButton.textContent = activeRequest.status === 'pending-manager'
+        ? 'Awaiting manager review' : 'Approved · awaiting Operations';
+    } else {
+      requestButton.dataset.requestProduct = product.productId;
+      requestButton.textContent = 'Request manager approval';
+    }
+    row.append(details, status, requestButton);
     return row;
   });
   list.replaceChildren(...rows);
+}
+
+function renderSalesNotifications(state) {
+  const list = document.querySelector('#sales-notifications-list');
+  if (!state.events.length) {
+    const empty = document.createElement('p');
+    empty.className = 'stock-alert-empty';
+    empty.textContent = 'No manager responses or Operations product releases yet.';
+    list.replaceChildren(empty);
+    return;
+  }
+  const requestById = new Map(state.requests.map(request => [request.id, request]));
+  const entries = [...state.events].reverse().map(event => {
+    const request = requestById.get(event.requestId);
+    const item = document.createElement('article');
+    item.className = `sales-notification sales-notification-${event.type}`;
+    const heading = document.createElement('strong');
+    heading.textContent = event.title;
+    const message = document.createElement('p');
+    message.textContent = event.message;
+    const meta = document.createElement('span');
+    meta.textContent = `${request?.reference || 'Request'} · ${request?.productName || 'Product'} · ${new Date(event.createdAt).toLocaleString('en-PH')}`;
+    item.append(heading, message, meta);
+    return item;
+  });
+  list.replaceChildren(...entries);
 }
 
 function cartValidation() {
@@ -438,8 +510,8 @@ stockAlertButton.addEventListener('click', () => {
   const fresh = getSnapshot();
   render();
   if (!fresh) {
-    setMessage(document.querySelector('#stock-alert-error'), snapshotError || 'Stock availability could not be verified.');
     renderStockAlerts([]);
+    setMessage(document.querySelector('#stock-alert-error'), snapshotError || 'Stock availability could not be verified.');
   } else {
     setMessage(document.querySelector('#stock-alert-error'), '');
     renderStockAlerts(fresh.products);
@@ -452,6 +524,72 @@ document.querySelector('#close-stock-alerts').addEventListener('click', () => st
 stockAlertDialog.addEventListener('close', () => {
   if (stockAlertReturnFocus?.isConnected) stockAlertReturnFocus.focus();
 });
+const stockAlertList = document.querySelector('#stock-alert-list');
+const stockRequestDialog = document.querySelector('#stock-request-dialog');
+const stockRequestForm = document.querySelector('#stock-request-form');
+const stockRequestQuantity = document.querySelector('#stock-request-quantity');
+let stockRequestProductId = null;
+stockAlertList.addEventListener('click', event => {
+  const button = event.target.closest('button[data-request-product]');
+  if (!button) return;
+  const product = snapshot?.products.find(item => item.productId === button.dataset.requestProduct);
+  if (!product || !['low', 'out'].includes(product.stockStatus)) {
+    showFeedback('Stock changed. Refresh the alert list before requesting replenishment.');
+    return;
+  }
+  stockRequestProductId = product.productId;
+  document.querySelector('#stock-request-product').textContent = `${product.name} · ${product.availableQuantity} ${product.unit} available`;
+  stockRequestQuantity.value = '';
+  setMessage(document.querySelector('#stock-request-error'), '');
+  stockRequestDialog.showModal();
+  stockRequestQuantity.focus();
+});
+stockRequestForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const rawQuantity = stockRequestQuantity.value.trim();
+  if (!/^\d+$/.test(rawQuantity) || !Number.isSafeInteger(Number(rawQuantity)) || Number(rawQuantity) <= 0) {
+    setMessage(document.querySelector('#stock-request-error'), 'Enter a positive whole-number quantity.');
+    return;
+  }
+  const fresh = getSnapshot();
+  const product = fresh?.products.find(item => item.productId === stockRequestProductId);
+  if (!product || !['low', 'out'].includes(product.stockStatus)) {
+    setMessage(document.querySelector('#stock-request-error'), snapshotError || 'This product is no longer low on stock. Refresh and review availability.');
+    return;
+  }
+  try {
+    const request = createSalesReplenishmentRequest({
+      productId: product.productId,
+      productName: product.name,
+      category: product.category,
+      unit: product.unit,
+      currentStock: product.availableQuantity,
+      requestedQuantity: Number(rawQuantity),
+    });
+    stockRequestDialog.close();
+    refreshAndRender();
+    if (stockAlertDialog.open && snapshot) renderStockAlerts(snapshot.products);
+    showFeedback(`Request ${request.reference} sent for manager approval.`);
+  } catch (error) {
+    setMessage(document.querySelector('#stock-request-error'), error instanceof Error ? error.message : 'The request could not be saved.');
+  }
+});
+document.querySelector('#close-stock-request').addEventListener('click', () => stockRequestDialog.close());
+document.querySelector('#cancel-stock-request').addEventListener('click', () => stockRequestDialog.close());
+stockRequestDialog.addEventListener('close', () => { stockRequestProductId = null; });
+const salesNotificationsDialog = document.querySelector('#sales-notifications-dialog');
+document.querySelector('#sales-notifications-button').addEventListener('click', () => {
+  try {
+    const state = markSalesNotificationsRead();
+    renderSalesNotifications(state);
+    updateSalesNotificationButton();
+    salesNotificationsDialog.showModal();
+    document.querySelector('#close-sales-notifications').focus();
+  } catch (error) {
+    setMessage(document.querySelector('#sales-notifications-error'), error instanceof Error ? error.message : 'Sales notifications could not be loaded.');
+  }
+});
+document.querySelector('#close-sales-notifications').addEventListener('click', () => salesNotificationsDialog.close());
 elements.clear.addEventListener('click', () => {
   if (!cart.length || !window.confirm('Clear all items from the current order?')) return;
   cart.splice(0, cart.length); setMessage(elements.cartError, ''); showFeedback('Current order cleared.'); render();
@@ -480,6 +618,14 @@ window.addEventListener('storage', event => {
       paymentBlocked = Boolean(snapshotError || cartValidation().errors.length);
       setMessage(elements.paymentError, snapshotError || (paymentBlocked ? 'Sales stock changed. Return to the cart and review the order.' : 'Sales data changed. Reconfirm the order before payment.'));
       updatePaymentState();
+    }
+  }
+  if (event.key === salesReplenishmentStorageKey) {
+    updateSalesNotificationButton();
+    if (stockAlertDialog.open && snapshot) renderStockAlerts(snapshot.products);
+    if (salesNotificationsDialog.open) {
+      try { renderSalesNotifications(getSalesReplenishmentState()); }
+      catch (error) { setMessage(document.querySelector('#sales-notifications-error'), error.message); }
     }
   }
 });
