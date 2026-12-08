@@ -5,24 +5,46 @@ const STORAGE_KEYS = {
 };
 
 const PROFILE_FIELDS = ["emergencyName", "emergencyRelationship", "emergencyPhone", "pagIbig", "tin", "sss", "philHealth"];
+const DEFAULT_BRANCHES = [
+  "Pres. Magsaysay (Main Branch)",
+  "Zapatera Branch",
+  "Sto. Niño Branch"
+];
+
+const DEFAULT_POSITIONS = [
+  "System Admin",
+  "Manager",
+  "HR Staff",
+  "Finance Staff",
+  "Baker",
+  "Cashier"
+];
+
+const DEFAULT_DAILY_RATE = 550;
 
 const DEFAULT_EMPLOYEES = [
   {
     id: "EMP-001",
     name: "Maria Santos",
     role: "Head Baker",
+    branch: "Pres. Magsaysay (Main Branch)",
+    dailyRate: 650,
     status: "Active"
   },
   {
     id: "EMP-002",
     name: "Carlo Reyes",
     role: "Cashier",
+    branch: "Zapatera Branch",
+    dailyRate: 550,
     status: "Active"
   },
   {
     id: "EMP-003",
     name: "Ana Lim",
     role: "Assistant Baker",
+    branch: "Sto. Niño Branch",
+    dailyRate: 550,
     status: "On Leave"
   }
 ];
@@ -158,8 +180,9 @@ function renderEmployees(profileInputs, openProfile) {
 
   tbody.replaceChildren();
   for (const emp of employees) {
+    const rate = Number(emp.dailyRate) > 0 ? `₱${Number(emp.dailyRate).toFixed(2)}/day` : `₱${DEFAULT_DAILY_RATE.toFixed(2)}/day`;
     const row = tbody.insertRow();
-    for (const value of [emp.id, emp.name, emp.role, emp.branch || "Unassigned", emp.employmentType || "-", emp.hireDate || "-"]) {
+    for (const value of [emp.id, emp.name, emp.role, emp.branch || "Pres. Magsaysay (Main Branch)", rate, emp.hireDate || "-"]) {
       row.insertCell().textContent = value;
     }
     const badge = document.createElement("span");
@@ -212,11 +235,12 @@ function initEmployeesPage() {
   const correctedId = document.getElementById("corrected-employee-id");
   const position = document.getElementById("role");
   const branch = document.getElementById("employee-branch");
-  const branchOptions = document.getElementById("employee-branches");
+  const dailyRateInput = document.getElementById("daily_rate");
   const employmentType = document.getElementById("employment_type");
   const jobDetails = () => ({
     role: position.value,
     branch: branch.value.trim(),
+    dailyRate: Number(dailyRateInput.value) > 0 ? Number(dailyRateInput.value) : DEFAULT_DAILY_RATE,
     employmentType: employmentType.value
   });
   const profileInputs = PROFILE_FIELDS.map((field) => employeeForm.elements.namedItem(field));
@@ -225,15 +249,16 @@ function initEmployeesPage() {
   const openProfile = (employee = null) => {
     selectedEmployee = employee;
     employeeForm.reset();
-    branchOptions.replaceChildren(...[...new Set(["Pres. Magsaysay (Main Branch)", ...employees.map((record) => record.branch).filter(Boolean)])]
-      .map((name) => new Option(name, name)));
+    const allBranches = [...new Set([...DEFAULT_BRANCHES, ...employees.map((record) => record.branch).filter(Boolean)])];
+    branch.replaceChildren(new Option("Select branch", ""), ...allBranches.map((name) => new Option(name, name)));
     for (const [control, value] of [[position, employee?.role], [employmentType, employee?.employmentType]]) {
       if (value && ![...control.options].some((option) => option.value === value)) {
         control.add(new Option(value, value));
       }
       control.value = value || "";
     }
-    branch.value = employee?.branch || "";
+    branch.value = employee?.branch || DEFAULT_BRANCHES[0];
+    dailyRateInput.value = employee?.dailyRate ?? DEFAULT_DAILY_RATE;
     saveError.hidden = true;
     basics.hidden = basics.disabled = Boolean(employee);
     const hasDuplicate = employee && employeeIdInUse(employee.id, employees, employees.indexOf(employee));
@@ -264,7 +289,6 @@ function initEmployeesPage() {
   if (closeModalBtn) closeModalBtn.addEventListener("click", closeModal);
   if (cancelModalBtn) cancelModalBtn.addEventListener("click", closeModal);
 
-  // Close when clicking the dark backdrop outside the card
   modal.addEventListener("click", (event) => {
     if (event.target === modal) {
       closeModal();
@@ -276,6 +300,13 @@ function initEmployeesPage() {
 
     const storedEmployees = loadData(STORAGE_KEYS.employees, employees);
     const profile = Object.fromEntries(profileInputs.map((input) => [input.name, input.value.trim()]));
+
+    if (!branch.value.trim()) {
+      saveError.textContent = "Please select a branch for this employee.";
+      saveError.hidden = false;
+      branch.focus();
+      return;
+    }
 
     if (selectedEmployee) {
       const index = employees.indexOf(selectedEmployee);
@@ -566,7 +597,6 @@ function initStaffListScrolling() {
   syncButtons();
 }
 
-
 function initListControls(tableBody, searchHint) {
   const tableWrap = tableBody.closest(".table-wrap");
   const toolbar = document.createElement("div");
@@ -657,7 +687,6 @@ function initListControls(tableBody, searchHint) {
     refresh();
   });
 
-  // Keep controls in sync when an employee or leave update rebuilds the rows.
   new MutationObserver(refresh).observe(tableBody, { childList: true });
   refresh();
 }
@@ -767,8 +796,8 @@ if (page === "employees") initEmployeesPage();
 if (page === "leave") initLeavePage();
 
 const listSearchHints = {
-  "employee-table-body": "Search employee ID, name, or position",
-  "attendance-table-body": "Search employee, shift, or attendance status",
+  "employee-table-body": "Search employee ID, name, branch, or position",
+  "attendance-table-body": "Search employee, branch, shift, or attendance status",
   "leave-table-body": "Search employee, leave type, or status"
 };
 

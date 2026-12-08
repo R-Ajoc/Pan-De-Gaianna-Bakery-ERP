@@ -16,6 +16,16 @@ function scheduleEmployeeName(employee) {
   return parts.length > 1 ? `${parts.pop()}, ${parts.join(" ")}` : name;
 }
 
+function scheduleEmployeeRole(employee) {
+  const role = (employee.role || "").trim();
+
+  if (["Head Baker", "Assistant Baker", "Baker"].includes(role)) {
+    return "Baker";
+  }
+
+  return DEFAULT_POSITIONS.includes(role) ? role : "";
+}
+
 function initAttendanceWorkspace() {
   const byId = (id) => document.getElementById(id);
   const head = byId("schedule-head");
@@ -23,6 +33,7 @@ function initAttendanceWorkspace() {
   const dailyBody = byId("attendance-table-body");
   const position = byId("schedule-position");
   const branchFilter = byId("schedule-branch");
+  const dailyBranchFilter = byId("attendance-branch");
   const search = byId("schedule-search");
   const dateInput = byId("attendance-date");
   const undated = byId("attendance-undated");
@@ -45,12 +56,20 @@ function initAttendanceWorkspace() {
   let requests = leaves;
   let attendanceRecords = attendance;
 
-  for (const role of [...new Set(employees.map((employee) => employee.role).filter(Boolean))].sort()) {
-    position.add(new Option(role, role));
-  }
-  for (const branch of [...new Set(employees.map((employee) => employee.branch).filter(Boolean))].sort()) {
-    branchFilter.add(new Option(branch, "branch:" + branch));
-  }
+  for (const role of DEFAULT_POSITIONS) {
+  position.add(new Option(role, role));
+}
+  const allBranches = [
+  ...new Set([
+    ...DEFAULT_BRANCHES,
+    ...employees.map((employee) => employee.branch).filter(Boolean)
+  ])
+].sort();
+
+for (const branch of allBranches) {
+  branchFilter.add(new Option(branch, "branch:" + branch));
+  dailyBranchFilter.add(new Option(branch, "branch:" + branch));
+}
   dateInput.value = today;
 
   function openShift(employee, date, current = "") {
@@ -112,7 +131,7 @@ function initAttendanceWorkspace() {
     const roster = employees.filter((employee) => {
       const identity = `${employee.name} ${scheduleEmployeeName(employee)} ${employee.id}`.toLowerCase().replaceAll(",", "");
       const branch = employee.branch ? "branch:" + employee.branch : "unassigned";
-      return (!position.value || employee.role === position.value)
+      return (!position.value || scheduleEmployeeRole(employee) === position.value)
         && (!branchFilter.value || branch === branchFilter.value)
         && terms.every((term) => identity.includes(term));
     });
@@ -132,7 +151,7 @@ function initAttendanceWorkspace() {
       name.append(scheduleEmployeeName(employee), assignButton);
       row.append(name);
       row.insertCell().textContent = employee.id || "—";
-      row.insertCell().textContent = employee.role || "-";
+      row.insertCell().textContent = scheduleEmployeeRole(employee) || "-";
 
       for (const date of days) {
         const shift = scheduledShift(employee, date, assignments, requests);
@@ -156,22 +175,35 @@ function initAttendanceWorkspace() {
     }
   }
 
-  function renderDaily() {
+function renderDaily() {
     dailyBody.replaceChildren();
     const date = dateInput.value;
     const records = attendanceRecords.filter((record) => undated.checked ? !record.date : record.date === date);
-    const rows = records.map((record) => {
+    const rows = [];
+
+    for (const record of records) {
       const employee = employees.find((person) => employeeMatches(record, person));
+      const branchVal = employee?.branch ? "branch:" + employee.branch : "unassigned";
+      if (dailyBranchFilter.value && branchVal !== dailyBranchFilter.value) continue;
       const planned = date && !undated.checked && employee ? scheduledShift(employee, date, assignments, requests) : "";
-      return [record.employee || employee?.name, planned || record.shift, record.timeIn, record.timeOut, record.status];
-    });
+      rows.push([
+        record.employee || employee?.name,
+        employee?.branch || "Unassigned",
+        planned || record.shift,
+        record.timeIn,
+        record.timeOut,
+        record.status
+      ]);
+    }
 
     if (!undated.checked && date) {
       for (const employee of employees) {
+        const branchVal = employee.branch ? "branch:" + employee.branch : "unassigned";
+        if (dailyBranchFilter.value && branchVal !== dailyBranchFilter.value) continue;
         const shift = scheduledShift(employee, date, assignments, requests);
         if (!shift || records.some((record) => employeeMatches(record, employee))) continue;
         const status = shift === "Rest Day" || shift === "Approved Leave" ? shift : "No Clock Log";
-        rows.push([employee.name, shift, "", "", status]);
+        rows.push([employee.name, employee.branch || "Unassigned", shift, "", "", status]);
       }
     }
 
@@ -199,6 +231,7 @@ function initAttendanceWorkspace() {
   search.addEventListener("input", renderWeek);
   position.addEventListener("change", renderWeek);
   branchFilter.addEventListener("change", renderWeek);
+  dailyBranchFilter.addEventListener("change", renderDaily);
   dateInput.addEventListener("change", () => { undated.checked = false; renderDaily(); });
   undated.addEventListener("change", renderDaily);
   byId("close-shift-dialog").addEventListener("click", () => dialog.close());
