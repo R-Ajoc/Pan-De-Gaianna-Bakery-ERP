@@ -104,7 +104,9 @@ function renderDetails(){
   find('#defect-reason').value=record?.defectReason||'';find('#defect-reason').disabled=locked;
   find('#consumption-rows').replaceChildren(...order.materials.map((material,index)=>{
     const saved=record?.materials.find(line=>line.ingredientKey===resultMaterialKey(material));
-    const consumed=numericInput(`consumed-${index}`,`Consumed ${material.name} (${material.unit})`,saved?.consumed,locked);
+    // New records start from the recipe standard (backflushing): consumed = deducted for batch.
+    // The Baker edits only the ingredients that differed. Saved records keep their saved values.
+    const consumed=numericInput(`consumed-${index}`,`Consumed ${material.name} (${material.unit})`,saved?.consumed??(locked?undefined:material.issued),locked);
     const waste=numericInput(`waste-${index}`,`Wasted ${material.name} (${material.unit})`,saved?.waste??0,locked);
     const unused=element('span','Not recorded');unused.id=`unused-${index}`;
     const reason=document.createElement('input');reason.id=`waste-reason-${index}`;reason.type='text';reason.maxLength=200;reason.value=saved?.wasteReason||'';reason.disabled=locked;reason.setAttribute('aria-label',`Waste reason for ${material.name}`);
@@ -136,7 +138,13 @@ function updateLiveValues(){
   find('#defect-reason-field').hidden=!(Number(find('#defective-output').value)>0);
   order.materials.forEach((material,index)=>{
     const used=find(`#consumed-${index}`).value,waste=find(`#waste-${index}`).value;
-    find(`#unused-${index}`).textContent=used.trim()===''||waste.trim()===''?'Not recorded':formatQuantity(Number((material.issued-Number(used)-Number(waste)).toFixed(6)));
+    const recorded=used.trim()!==''&&waste.trim()!=='';
+    const unusedQuantity=Number((material.issued-Number(used)-Number(waste)).toFixed(6));
+    // Flag the row while typing when consumed + wasted exceeds the batch deduction; Save still validates.
+    const over=recorded&&unusedQuantity<0;
+    find(`#unused-${index}`).textContent=!recorded?'Not recorded':over?`Over by ${formatQuantity(-unusedQuantity)}`:formatQuantity(unusedQuantity);
+    find(`#consumed-${index}`).closest('tr').classList.toggle('is-over-deducted',over);
+    for(const id of [`#consumed-${index}`,`#waste-${index}`])find(id).setAttribute('aria-invalid',String(over));
     find(`#waste-reason-${index}`).hidden=!(Number(waste)>0);
     find(`#waste-reason-${index}`).required=Number(waste)>0;
   });

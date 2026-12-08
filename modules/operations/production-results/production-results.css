@@ -92,6 +92,9 @@
 .operations-app #consumption-rows input { min-height: 40px; }
 .operations-app #consumption-rows input[type=number] { min-width: 105px; }
 .operations-app #consumption-rows input[type=text] { min-width: 180px; }
+.operations-app #consumption-rows tr.is-over-deducted td { background: #fef2f2; }
+.operations-app #consumption-rows tr.is-over-deducted input[type=number] { border-color: var(--danger); }
+.operations-app #consumption-rows tr.is-over-deducted [id^="unused-"] { color: var(--danger); font-weight: 600; }
 .operations-app #result-detail :is(input,textarea):disabled { background: #f7f5f2; color: var(--text); opacity: 1; }
 .operations-app .result-form-actions { padding: 0 24px 24px; }
 .operations-app .result-form-actions .result-hint { margin: 0; }
