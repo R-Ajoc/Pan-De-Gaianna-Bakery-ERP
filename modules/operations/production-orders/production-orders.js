@@ -215,6 +215,10 @@ function selectTab(
   updateUrl = false,
 ) {
   const active = ['materials', 'method'].includes(name) ? name : 'overview';
+  // One visible primary action: beside the current step on Overview, in the header elsewhere.
+  for (const selector of ['#order-next-action', '#order-next-reason']) {
+    find(selector).classList.toggle('is-shown-in-stepper', active === 'overview');
+  }
   for (const tab of tabs) {
     const selected = tab.dataset.orderTab === active;
     tab.setAttribute('aria-selected', String(selected));

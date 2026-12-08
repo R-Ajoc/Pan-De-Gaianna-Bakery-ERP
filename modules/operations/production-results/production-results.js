@@ -147,6 +147,8 @@ function selectResultTab(name,focus=false,updateUrl=false){
   if(!tabNames.includes(name))name='output';
   for(const tab of resultTabs){const selected=tab.dataset.resultTab===name;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;find('#'+tab.getAttribute('aria-controls')).hidden=!selected;if(selected&&focus)tab.focus();}
   const actions=find('#result-form-actions');actions.hidden=name==='transfer'||actions.dataset.locked==='true';
+  // One visible primary action: beside the current step on the progress tab, in the header elsewhere.
+  for(const selector of ['#result-next-action','#result-next-reason'])find(selector).classList.toggle('is-shown-in-stepper',name==='transfer');
   if(updateUrl)history.replaceState(history.state,'',resultUrl(currentReference,name));
 }
 
