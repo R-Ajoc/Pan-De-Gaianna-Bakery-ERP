@@ -1,10 +1,13 @@
 // Administration data repository. Each getter returns a fresh clone so pages
 // can manage their own working copy without mutating the source records.
 const dashboard = {
-  kpis: [
+    kpis: [
     { label: 'Needs attention', value: 3, tone: 'danger' },
-    { label: 'Handled automatically today', value: 214, tone: 'success' },
-    { label: 'Failed events', value: 2, tone: 'danger' },
+    { label: 'Active accounts', value: '6 of 7', tone: 'success' },
+    { label: 'Failed sign-ins today', value: 3, tone: 'danger' },
+    { label: 'Temporary access expiring', value: 2, tone: 'warning' },
+    { label: 'Permission changes (7 days)', value: 4, tone: 'info' },
+    { label: 'Activities recorded today', value: 214, tone: 'success' },
   ],
   attention: [
     { title: '2 events in the failed queue', detail: 'Inventory → Purchasing (timeout)', action: 'Open', href: '../integrations/integrations.html' },
