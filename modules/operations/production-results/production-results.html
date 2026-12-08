@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=Poppins:wght@500;600;650;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../styles/operations.css?v=baker-manager-2">
-  <link rel="stylesheet" href="./production-results.css?v=results-detail-1">
-  <script type="module" src="./production-results.js?v=results-detail-1"></script>
+  <link rel="stylesheet" href="./production-results.css?v=results-polish-1">
+  <script type="module" src="./production-results.js?v=results-polish-1"></script>
 </head>
 <body class="operations-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -30,8 +30,8 @@
           <p id="result-count" class="result-count" role="status" aria-live="polite" aria-atomic="true"></p>
         </div>
         <dl id="result-totals" class="result-totals" aria-label="Totals for recorded results matching filters"></dl>
-        <div id="result-table-region" class="result-scroll" role="region" aria-label="Production result list" tabindex="0"><table class="result-table"><caption class="sr-only">Results for started and completed production batches</caption><thead><tr><th scope="col">Order / batch</th><th scope="col">Product</th><th scope="col">Planned</th><th scope="col">Actual</th><th scope="col">Accepted / defective</th><th scope="col">Variance</th><th scope="col">Record status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody id="result-rows"></tbody></table></div>
-        <div id="results-empty" class="results-empty" hidden><h2 id="results-empty-title"></h2><p id="results-empty-message"></p><button id="empty-clear-result-filters" class="result-button secondary" type="button" hidden>Clear filters</button></div>
+        <div id="result-table-region" class="result-scroll" role="region" aria-label="Production result list" tabindex="0"><table class="result-table result-list-table"><caption class="sr-only">Results for started and completed production batches</caption><thead><tr><th scope="col">Order / batch</th><th scope="col">Product</th><th scope="col" class="numeric">Planned</th><th scope="col" class="numeric">Actual</th><th scope="col">Accepted / defective</th><th scope="col" class="numeric">Variance</th><th scope="col">Record status</th><th scope="col"><span class="sr-only">Open result</span></th></tr></thead><tbody id="result-rows"></tbody></table></div>
+        <div id="results-empty" class="results-empty" hidden><span id="results-empty-icon" class="results-empty-icon" aria-hidden="true"></span><h2 id="results-empty-title"></h2><p id="results-empty-message"></p><button id="empty-clear-result-filters" class="result-button secondary" type="button" hidden>Clear filters</button></div>
       </section>
       <section id="result-detail" class="results-panel" aria-labelledby="result-detail-title" hidden>
         <header class="result-record-header">

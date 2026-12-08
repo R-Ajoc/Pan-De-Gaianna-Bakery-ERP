@@ -17,9 +17,12 @@ const pieces=(value,unit=currentOrder()?.unit||'pcs')=>`${formatQuantity(value)}
 const varianceText=(value,unit=currentOrder()?.unit||'pcs')=>`${value>0?'+':''}${formatQuantity(value)} ${unit}`;
 function element(tag,text,className=''){const node=document.createElement(tag);node.textContent=text;if(className)node.className=className;return node;}
 function message(selector,text,error=false){const node=find(selector);node.textContent=text;node.hidden=!text;node.classList.toggle('is-error',error);}
-function row(values){const node=document.createElement('tr');for(const value of values){const cell=document.createElement('td');if(typeof value==='object'&&value!==null)cell.append(value);else cell.textContent=value;node.append(cell);}return node;}
+function cell(value,className=''){const node=document.createElement('td');if(className)node.className=className;if(typeof value==='object'&&value!==null)node.append(value);else node.textContent=value;return node;}
+function row(values){const node=document.createElement('tr');node.append(...values.map(value=>value instanceof HTMLTableCellElement?value:cell(value)));return node;}
 function summary(container,entries){container.replaceChildren(...entries.map(([label,value])=>{const group=document.createElement('div');group.append(element('dt',label),element('dd',value));return group;}));}
-function badge(status){return element('span',status,`result-badge ${status==='Completed'?'success':status==='Not recorded'?'muted':'warning'}`);}
+// Same tone set as Production Orders: info = in progress here, warning = waiting on another department.
+const badgeTones={'Not recorded':'muted',Draft:'info','Transfer prepared':'info','Awaiting Inventory':'warning','Ready to finalize':'success',Completed:'success'};
+function badge(status){return element('span',status,`result-badge ${badgeTones[status]||'muted'}`);}
 function currentOrder(){return snapshot.orders.find(order=>order.reference===currentReference);}
 function currentRecord(){return snapshot.records[currentReference];}
 function plainClick(event){return event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey;}
@@ -34,14 +37,19 @@ function renderList(){
   const grouped=field=>{const units=new Map();for(const {order,record} of matches)if(record)units.set(order.unit,(units.get(order.unit)||0)+record[field]);return [...units].map(([unit,value])=>pieces(value,unit)).join(' / ')||'0';};
   summary(find('#result-totals'),[['Actual output',grouped('actual')],['Accepted',grouped('accepted')],['Defective',grouped('defective')]]);
   find('#result-rows').replaceChildren(...matches.map(({order,record,status})=>{
-    const identity=element('div','');identity.append(element('strong',order.reference),element('small',order.batchReference));
-    const quality=record?element('div',''):null;if(quality)quality.append(element('span',`${record.accepted} accepted`),element('small',`${record.defective} defective`));
     const label=record?'View result':'Record results';
-    const action=element('a',label,'result-button view-result');action.href=resultUrl(order.reference).href;action.dataset.order=order.reference;action.setAttribute('aria-label',`${label} ${order.reference}`);
-    action.addEventListener('click',event=>{if(plainClick(event)){event.preventDefault();openResult(order.reference,{navigate:true});}});
-    return row([identity,order.product,pieces(order.quantity,order.unit),record?pieces(record.actual,order.unit):'Not recorded',quality||'Not recorded',record?varianceText(record.actual-order.quantity,order.unit):'Not recorded',badge(status),action]);
+    const link=element('a',order.reference,'result-link');link.href=resultUrl(order.reference).href;link.dataset.order=order.reference;link.setAttribute('aria-label',`${label} ${order.reference}`);
+    link.addEventListener('click',event=>{if(plainClick(event)){event.preventDefault();openResult(order.reference,{navigate:true});}});
+    const identity=element('div','');identity.append(link,element('small',order.batchReference));
+    const quality=record?element('div',''):null;if(quality)quality.append(element('span',`${formatQuantity(record.accepted)} accepted`),element('small',`${formatQuantity(record.defective)} defective`));
+    const chevron=element('span','','result-row-chevron');chevron.innerHTML=icon('chevron');chevron.setAttribute('aria-hidden','true');
+    const node=row([identity,order.product,cell(pieces(order.quantity,order.unit),'numeric'),cell(record?pieces(record.actual,order.unit):'Not recorded','numeric'),quality||'Not recorded',cell(record?varianceText(record.actual-order.quantity,order.unit):'Not recorded','numeric'),badge(status),cell(chevron,'result-navigation-cell')]);
+    node.className='result-navigation-row';
+    node.addEventListener('click',event=>{if(!plainClick(event)||event.target.closest('a,button,input,select,textarea')||window.getSelection()?.toString())return;openResult(order.reference,{navigate:true});});
+    return node;
   }));
   find('#result-table-region').hidden=!matches.length;find('#results-empty').hidden=!!matches.length;
+  find('#results-empty-icon').innerHTML=icon(filtered?'search':'results');
   find('#results-empty-title').textContent=all.length?'No results found':'No batches available for recording';
   find('#results-empty-message').textContent=all.length?'Try another search, date or record status.':'Started and completed production batches will appear here.';
 }
