@@ -78,6 +78,9 @@ export function receiveHandoff(reference, action, reason='') {
     if (availabilityOf(plan) !== 'Available') throw new Error('Resolve the plan ingredient shortages before issuing materials.');
     state.issues[order.reference] = {reference:`ISS-${orderNumber(order.reference)}`, issuedAt:at};
     response.decision = 'Materials issued';
+  } else if (handoff.kind === 'new-product') {
+    if (action !== 'acknowledge') throw new Error('Choose product registration.');
+    response.decision = 'Product registered (mock)';
   } else if (handoff.kind === 'cancellation-review') {
     if (!['approve','reject'].includes(action)) throw new Error('Choose a cancellation decision.');
     const order = getProductionOrders().find(item => item.reference === handoff.source);

@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=Poppins:wght@500;600;650;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../styles/operations.css?v=stepper-2">
   <link rel="stylesheet" href="./recipes.css?v=baker-manager-2">
-  <script type="module" src="./recipes.js?v=baker-manager-2"></script>
+  <script type="module" src="./recipes.js?v=recipe-product-1"></script>
 </head>
 <body class="operations-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -100,8 +100,7 @@
         <p id="recipe-editor-feedback" class="recipe-feedback" role="status" hidden></p>
         <form id="recipe-draft-form">
           <div class="recipe-editor-fields">
-            <label>Product<select id="draft-recipe-product" aria-label="Product" required></select></label>
-            <label>Recipe name<input id="draft-recipe-name" maxlength="120" required></label>
+            <label>Recipe name<input id="draft-recipe-name" maxlength="120" required aria-describedby="draft-recipe-name-hint"><small id="draft-recipe-name-hint" class="recipe-secondary-text">Becomes the product name when the Manager approves this recipe.</small></label>
             <label>Batch yield<input id="draft-recipe-yield" type="number" min="1" max="1000000" step="1" required></label>
             <label>Output unit<select id="draft-recipe-unit" aria-label="Output unit"><option>pcs</option><option>packs</option><option>slices</option><option>loaves</option><option>cakes</option></select></label>
           </div>

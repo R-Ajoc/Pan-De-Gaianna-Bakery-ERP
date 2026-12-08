@@ -40,7 +40,7 @@ function render() {
       controls.append(reason,action('Approve recipe',()=>receiveHandoff(item.reference,'approve')),action('Reject recipe',()=>receiveHandoff(item.reference,'reject',reason.value)));
     } else if (!response) {
       if (['shortage-review','cancellation-review'].includes(item.kind)) controls.append(action('Approve',()=>receiveHandoff(item.reference,'approve')),action('Reject',()=>receiveHandoff(item.reference,'reject')));
-      else controls.append(action(item.kind==='material-request'?'Issue required ingredients':item.kind==='finished-goods'?'Confirm finished-goods receipt':item.kind==='unused-return'?'Confirm unused-material return':item.kind==='production-report'?'Acknowledge production report':'Acknowledge record',()=>receiveHandoff(item.reference,item.kind==='material-request'?'issue':'acknowledge')));
+      else controls.append(action(item.kind==='material-request'?'Issue required ingredients':item.kind==='finished-goods'?'Confirm finished-goods receipt':item.kind==='unused-return'?'Confirm unused-material return':item.kind==='production-report'?'Acknowledge production report':item.kind==='new-product'?'Register new product':'Acknowledge record',()=>receiveHandoff(item.reference,item.kind==='material-request'?'issue':'acknowledge')));
     }
     const data=node('div',item.kind.replaceAll('-',' ')), details=document.createElement('details');details.append(node('summary','View submitted data'),node('pre',JSON.stringify(item.payload,null,2)));data.append(details);
     const delivery=state.replenishments[item.reference];
