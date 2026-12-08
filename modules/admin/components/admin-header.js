@@ -1,7 +1,7 @@
 import { icon } from './icons.js';
 
 // Presentation context only. Replace at this layout boundary when central auth exists.
-export const currentAdministrator = Object.freeze({ fullName: 'Mia Santos', initials: 'MS', role: 'Manager' });
+export const currentAdministrator = Object.freeze({ fullName: 'Carlo Dizon', initials: 'CD', role: ' System Admin' });
 
 export function renderHeader(pageTitle) {
   document.querySelector('#admin-header').innerHTML = `

@@ -20,7 +20,7 @@ export function renderSidebar(activePage) {
 
   document.querySelector('#admin-sidebar').innerHTML = `
     <a class="brand" href="../dashboard/dashboard.html" aria-label="Pan De Gaianna Admin home">
-      <span class="brand-mark">${icon('bread')}</span><span class="brand-name">Pan De Gaianna</span>
+      <span class="brand-mark">${icon('bread')}</span><span class="brand-name">Pan De Gianna</span>
     </a>
     <div class="workspace-name">Administration</div>
     <nav aria-label="Administration navigation">${links}</nav>
