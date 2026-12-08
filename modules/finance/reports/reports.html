@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reports | Finance | Pan De Gaianna</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=Poppins:wght@500;600;650;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles/finance.css">
+  <script type="module" src="./reports.js"></script>
+</head>
+<body class="finance-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <aside id="finance-sidebar" class="finance-sidebar" aria-label="Finance workspace"></aside>
+  <div class="finance-workspace">
+    <header id="finance-header" class="finance-header"></header>
+    <main id="main-content" tabindex="-1">
+    <div class="page-heading"><div><h1>Reports</h1></div></div>
+    <p id="feedback" class="feedback" role="status" hidden></p>
+    <div class="report-tabs" id="report-tabs" role="tablist" aria-label="Reports"></div>
+    <section class="panel report-panel" id="report-panel" role="tabpanel" tabindex="0">
+      <div class="actions report-toolbar">
+        <label>From <input id="from" type="date"></label>
+        <label>To <input id="to" type="date"></label>
+        <button id="export" class="button secondary" type="button">Export CSV</button>
+      </div>
+      <div id="report"></div>
+    </section>
+  </main>
+    <noscript><p class="noscript-notice">Enable JavaScript to load the Finance navigation and page content.</p></noscript>
+  </div>
+</body>
+</html>
