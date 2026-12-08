@@ -1,12 +1,13 @@
-import { assignedBranch, sampleBaker } from '../data/operations-context.js';
+import { assignedBranch, currentBaker } from '../data/operations-context.js';
 import { icon } from './icons.js';
 
-export { sampleBaker };
+export { currentBaker };
 
 export function renderHeader(pageTitle) {
+  const baker = currentBaker();
   document.querySelector('#operations-header').innerHTML = `
     <div class="breadcrumb"><span>Operations</span>${icon('chevron')}<span class="breadcrumb-current">${pageTitle}</span></div>
     <div class="header-right"><span class="assigned-branch">${assignedBranch.name}</span>
-      <div class="profile"><span class="avatar" aria-hidden="true">${sampleBaker.initials}</span><span><strong>${sampleBaker.fullName}</strong><small>${sampleBaker.role}</small></span></div>
+      <div class="profile"><span class="avatar" aria-hidden="true">${baker.initials}</span><span><strong>${baker.fullName}</strong><small>${baker.role}</small></span></div>
     </div>`;
 }

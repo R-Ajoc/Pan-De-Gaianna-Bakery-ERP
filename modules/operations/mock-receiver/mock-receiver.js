@@ -4,6 +4,9 @@ import { readHandoffs } from '../data/handoff-store.js';
 import { readReceiverState } from '../data/mock-receiver-state.js';
 import { reviewPlan, releasePlan, receiveHandoff, receiveCancelledMaterials } from '../data/mock-receiver.js?v=baker-manager-1';
 import { availabilityOf, recipeFor } from '../data/planning-model.js';
+import { requireRoleAccess } from '../../../core/auth/route-guard.js';
+
+const authorizedUser = requireRoleAccess(['ROL-01']);
 
 const find = selector => document.querySelector(selector);
 function node(tag,text) { const value=document.createElement(tag); value.textContent=text; return value; }
@@ -50,6 +53,8 @@ function render() {
   find('#cancellation-returns').hidden=role!=='Inventory'||!returns.length;
   find('#receiver-returns').replaceChildren(...returns.map(order=>action(`Confirm unused return for ${order.reference}`,()=>receiveCancelledMaterials(order.reference))));
 }
-find('#receiver-role').addEventListener('change',()=>{find('#receiver-feedback').hidden=true;render();});
-window.addEventListener('storage',()=>location.reload());
-try { render(); } catch(error) {find('#receiver-feedback').hidden=false;find('#receiver-feedback').textContent=error.message;}
+if (authorizedUser) {
+  find('#receiver-role').addEventListener('change',()=>{find('#receiver-feedback').hidden=true;render();});
+  window.addEventListener('storage',()=>location.reload());
+  try { render(); } catch(error) {find('#receiver-feedback').hidden=false;find('#receiver-feedback').textContent=error.message;}
+}

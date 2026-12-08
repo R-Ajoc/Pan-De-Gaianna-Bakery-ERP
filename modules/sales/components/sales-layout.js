@@ -1,10 +1,14 @@
 import { renderSidebar } from './sales-sidebar.js';
 import { renderHeader } from './sales-header.js';
 import { icon } from './icons.js';
+import { requireRoleAccess } from '../../../core/auth/route-guard.js';
 
 export function initializeLayout(page, title) {
+  const user = requireRoleAccess(['ROL-06']);
+  if (!user) return null;
   renderSidebar(page);
   renderHeader(title);
+  return user;
 }
 
 export function renderPlaceholder({ page, title, description, symbol }) {

@@ -1,5 +1,5 @@
 import { initializeLayout } from '../components/sales-layout.js';
-import { demoCashier } from '../data/sales-seed.js';
+import { currentCashier } from '../data/sales-seed.js';
 import { getSalesData, refreshSalesData, salesStorageNotice } from '../data/sales-store.js';
 import { businessDate, deriveDashboardMetrics, formatBusinessDate, formatDateTime, formatPeso, formatStatus } from '../data/sales-model.js';
 import { customerDisplayName } from '../data/customer-model.js';
@@ -9,7 +9,7 @@ import { paginateItems, renderPagination } from '../components/pagination.js';
 import { icon } from '../components/icons.js';
 
 initializeLayout('dashboard', 'Cashier Dashboard');
-document.querySelector('#welcome-name').textContent = demoCashier.firstName;
+document.querySelector('#welcome-name').textContent = currentCashier().firstName;
 
 const definitions = [
   { title: "Today's Sales", iconName: 'sales', render: metrics => formatPeso(metrics.salesCentavos) },

@@ -1,5 +1,5 @@
 import { businessDate, isValidSalesData } from './sales-model.js';
-import { demoCashier } from './sales-seed.js';
+import { currentCashier } from './sales-seed.js';
 import { saveSalesData, salesStorageNotice } from './sales-store.js';
 import { getPosSnapshot } from '../pos/pos-stock.js';
 import { parseCashCentavos } from '../pos/payment-model.js';
@@ -74,7 +74,8 @@ export function markPreOrderReady(reference, now = new Date()) {
   const updated = next.preOrders.find(record => record.reference === reference);
   updated.status = 'ready';
   updated.readyAt = now.toISOString();
-  updated.readyBy = { id: demoCashier.id, displayName: demoCashier.fullName };
+  const actor = currentCashier();
+  updated.readyBy = { id: actor.id, displayName: actor.fullName };
   persist(next, 'The pre-order readiness update could not be saved.');
   return updated;
 }
@@ -118,7 +119,8 @@ export function collectPreOrder({ reference, cashTenderedCentavos = 0, now = new
   const saleReference = uniqueReference('SAL', date, references);
   const receiptReference = uniqueReference('RCP', date, references);
   const balancePaymentReference = balanceCentavos > 0 ? uniqueReference('PAY', date, references) : null;
-  const cashier = { id: demoCashier.id, displayName: demoCashier.fullName };
+  const actor = currentCashier();
+  const cashier = { id: actor.id, displayName: actor.fullName };
   const transaction = {
     id: uniqueId('sale', ids), reference: saleReference, type: 'pre-order-fulfillment',
     status: 'completed', createdAt: stamp, businessDate: date, cashier,

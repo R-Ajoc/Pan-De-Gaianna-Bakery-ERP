@@ -1,5 +1,5 @@
 import { businessDate, isValidSalesData } from './sales-model.js';
-import { demoCashier } from './sales-seed.js';
+import { currentCashier } from './sales-seed.js';
 import { saveSalesData, salesStorageNotice } from './sales-store.js';
 import { getPosSnapshot } from '../pos/pos-stock.js';
 import { calculateCart, validateCartForPayment } from '../pos/pos-model.js';
@@ -118,7 +118,8 @@ function createTransactionRecords({ data, checkoutId, cart, products, cashReceiv
   const subtotalCentavos = items.reduce((sum, item) => sum + item.lineSubtotalCentavos, 0);
   const cashResult = calculateCashPayment(cashReceivedCentavos, subtotalCentavos);
   if (!cashResult.valid) throw new CheckoutError('PAYMENT_INVALID', cashResult.error, cashResult);
-  const cashier = { id: demoCashier.id, displayName: demoCashier.fullName };
+  const actor = currentCashier();
+  const cashier = { id: actor.id, displayName: actor.fullName };
   const transaction = {
     id: ensureUniqueId('txn', idSet), reference: transactionReference, checkoutId, requestFingerprint: fingerprint(cart, cashReceivedCentavos),
     type: 'walk-in-sale', status: 'completed', createdAt: timestamp, businessDate: date, cashier,

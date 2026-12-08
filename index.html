@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Sign in to the Pan De Gaianna Bakery ERP.">
+  <title>Sign In | Pan De Gaianna Bakery ERP</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./shared/styles/login.css">
+  <script type="module" src="./core/app.js"></script>
+</head>
+<body class="login-page auth-pending">
+  <main class="login-shell">
+    <section class="brand-panel" aria-labelledby="brand-title">
+      <div class="brand-content">
+        <a class="brand-lockup" href="./index.html" aria-label="Pan De Gaianna home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none"><path d="M10 29c0-9 6.3-16 14-16s14 7 14 16v7H10v-7Z" stroke="currentColor" stroke-width="2"/><path d="M17 18c2 3 2 7 1 11M24 14c2 4 2 9 1 15M31 18c-2 3-2 7-1 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 36h34" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          <span><strong>Pan De Gaianna</strong><small>Bakery ERP</small></span>
+        </a>
+        <div class="brand-message">
+          <p class="eyebrow">One bakery. One system.</p>
+          <h1 id="brand-title">The day starts here.</h1>
+          <p>Sign in to open the tools assigned to your role and keep every part of the bakery moving together.</p>
+        </div>
+        <p class="brand-footnote">Warm service. Careful craft. Reliable operations.</p>
+      </div>
+      <div class="bread-pattern" aria-hidden="true"></div>
+    </section>
+
+    <section class="login-panel" aria-labelledby="login-title">
+      <div class="login-card">
+        <div class="mobile-brand" aria-hidden="true">
+          <span class="mobile-brand-mark">PG</span><span>Pan De Gaianna</span>
+        </div>
+        <div class="login-heading">
+          <p class="eyebrow">Employee access</p>
+          <h2 id="login-title">Welcome back</h2>
+          <p>Enter your assigned account to continue.</p>
+        </div>
+
+        <form id="login-form" novalidate>
+          <label class="field" for="username">
+            <span>Username</span>
+            <span class="input-wrap">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 6.5 12 12l8-5.5M5 18h14a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <input id="username" name="username" type="email" autocomplete="username" inputmode="email" placeholder="name@example.com" required aria-describedby="login-error">
+            </span>
+          </label>
+
+          <label class="field" for="password">
+            <span>Password</span>
+            <span class="input-wrap">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M7 10V8a5 5 0 0 1 10 0v2M6 10h12a1 1 0 0 1 1 1v8H5v-8a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required aria-describedby="login-error">
+              <button id="toggle-password" class="password-toggle" type="button" aria-pressed="false" aria-label="Show password">Show</button>
+            </span>
+          </label>
+
+          <p id="login-error" class="form-message" role="alert" aria-live="polite" hidden></p>
+          <button id="login-submit" class="login-button" type="submit"><span>Sign in</span><span class="button-arrow" aria-hidden="true">&#8594;</span></button>
+        </form>
+
+        <div class="access-note"><span aria-hidden="true">i</span><p>Access is limited to authorized bakery employees. Contact the system administrator if your account is unavailable.</p></div>
+        <p class="login-footer">Pan De Gaianna Bakery &middot; Internal ERP</p>
+      </div>
+    </section>
+  </main>
+  <noscript><p class="noscript-notice">JavaScript is required to sign in to the Bakery ERP.</p></noscript>
+</body>
+</html>
