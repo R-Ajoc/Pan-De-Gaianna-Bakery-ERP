@@ -156,6 +156,15 @@
   .operations-app .batch-step-body { padding-top: 4px; }
 }
 
+/* Shared status badge: same tones as the Orders, Results and Plans badges.
+   info = in progress, warning = waiting on another role, danger = problem/rejected. */
+.operations-app .status-badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: var(--font-size-meta); font-weight: 400; line-height: 1.5; white-space: nowrap; }
+.operations-app .status-badge.info { color: var(--info); background: #eff6ff; }
+.operations-app .status-badge.warning { color: var(--warning); background: #fff6df; }
+.operations-app .status-badge.danger { color: var(--danger); background: #fef2f2; }
+.operations-app .status-badge.success { color: var(--success); background: #edf7ef; }
+.operations-app .status-badge.muted { color: var(--muted); background: #f4f2ef; }
+
 /* Shared action spacing; segmented views and tabs keep their connected layout. */
 .operations-app .action-group { display:flex; flex-wrap:wrap; align-items:center; gap:var(--action-gap); }
 .operations-app .action-group > :is(button,a,details) { max-width:100%; }

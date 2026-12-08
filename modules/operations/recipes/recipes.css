@@ -424,3 +424,6 @@
 
 .operations-app .recipe-editor-heading { position:sticky; top:-28px; z-index:1; padding:12px 0; background:var(--white); }
 @media(max-width:700px){.operations-app .recipe-editor-heading{top:-20px;}}
+
+.operations-app .recipe-title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; }
+.operations-app .recipe-title h1 { overflow-wrap: anywhere; }
