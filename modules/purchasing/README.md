@@ -15,6 +15,19 @@ Purchasing supports branch-scoped, on-demand **Spot Purchasing** only. The baker
 
 The `Finance approve` / `Finance reject` actions in this frontend are demo controls for exercising the state flow. They do not authenticate a Finance user or replace an integration with the Finance module.
 
+## Manual requisition ingredient catalog
+
+When a manager creates a requisition manually, ingredient/material names are selected from this catalog and the unit is filled in automatically. Quantities use the listed purchasing unit; use `Other / alert item` for inventory alerts or materials not in this bakery ingredient list, and enter their name and unit manually.
+
+| Category | Selectable ingredients and units |
+|---|---|
+| Flours & Starches | All-purpose flour (kg), Cake flour (kg), Whole wheat flour (kg), Cornstarch (kg) |
+| Sugars & Sweeteners | Light brown sugar (kg), Dark brown sugar (kg), Confectioners’ / powdered sugar (kg), Honey (kg), Glucose syrup (kg) |
+| Fats & Oils | Vegetable shortening (kg), Lard (kg), Canola oil (L), Vegetable oil (L), Corn oil (L), Margarine (kg) |
+| Leavening Agents & Conditioners | Baking powder (kg), Baking soda (kg), Cream of tartar (kg), Bread improver / dough conditioner (kg) |
+| Dairy & Eggs | Fresh eggs (dozen), Fresh whole milk (L), Powdered skim milk (kg), Heavy whipping cream (L), Cream cheese (kg), Cheddar cheese (kg) |
+| Flavorings, Seasonings & Fillings | Fine iodized salt (kg), Kosher salt (kg), Vanilla extract (mL), Cocoa powder (kg), Baking chocolate (chips or blocks) (kg), Ground cinnamon (kg), Ground nutmeg (kg), Ube halaya (kg), Jam (kg), Fruit filling (kg) |
+
 ## Pages and files
 
 ```text
@@ -292,7 +305,7 @@ The purchase invoice should be stored in a document service in production. The p
 
 1. Open the five routes above and verify Purchasing navigation.
 2. Create a requisition from a low-stock or baker-feedback alert; confirm the alert is linked and not offered a second time.
-3. Create a manual requisition with multiple items.
+3. Create a manual requisition with multiple catalog ingredients; verify the unit is set for each ingredient and custom alert items can still be entered.
 4. Create a PO from an open requisition; verify the fixed procurement type, manual vendor field, and Local Store subtypes.
 5. Verify the PO is `Pending Finance`, record a demo Finance approval, and check that only then can it be marked `Ordered`.
 6. Confirm receipt cannot be completed without an accepted invoice file, then verify the PO becomes `Received`.

@@ -13,6 +13,75 @@ let alerts = loadInventoryAlerts(demoManager.branchId);
 const alertPagination = createTablePagination(document.querySelector('#alertsPagination'), renderAlerts);
 const requisitionPagination = createTablePagination(document.querySelector('#requisitionsPagination'), renderRequisitions);
 
+const ingredientCatalog = [
+  {
+    category: 'Flours & Starches',
+    items: [
+      { name: 'All-purpose flour', unit: 'kg' },
+      { name: 'Cake flour', unit: 'kg' },
+      { name: 'Whole wheat flour', unit: 'kg' },
+      { name: 'Cornstarch', unit: 'kg' },
+    ],
+  },
+  {
+    category: 'Sugars & Sweeteners',
+    items: [
+      { name: 'Light brown sugar', unit: 'kg' },
+      { name: 'Dark brown sugar', unit: 'kg' },
+      { name: 'Confectioners’ / powdered sugar', unit: 'kg' },
+      { name: 'Honey', unit: 'kg' },
+      { name: 'Glucose syrup', unit: 'kg' },
+    ],
+  },
+  {
+    category: 'Fats & Oils',
+    items: [
+      { name: 'Vegetable shortening', unit: 'kg' },
+      { name: 'Lard', unit: 'kg' },
+      { name: 'Canola oil', unit: 'L' },
+      { name: 'Vegetable oil', unit: 'L' },
+      { name: 'Corn oil', unit: 'L' },
+      { name: 'Margarine', unit: 'kg' },
+    ],
+  },
+  {
+    category: 'Leavening Agents & Conditioners',
+    items: [
+      { name: 'Baking powder', unit: 'kg' },
+      { name: 'Baking soda', unit: 'kg' },
+      { name: 'Cream of tartar', unit: 'kg' },
+      { name: 'Bread improver / dough conditioner', unit: 'kg' },
+    ],
+  },
+  {
+    category: 'Dairy & Eggs',
+    items: [
+      { name: 'Fresh eggs', unit: 'dozen' },
+      { name: 'Fresh whole milk', unit: 'L' },
+      { name: 'Powdered skim milk', unit: 'kg' },
+      { name: 'Heavy whipping cream', unit: 'L' },
+      { name: 'Cream cheese', unit: 'kg' },
+      { name: 'Cheddar cheese', unit: 'kg' },
+    ],
+  },
+  {
+    category: 'Flavorings, Seasonings & Fillings',
+    items: [
+      { name: 'Fine iodized salt', unit: 'kg' },
+      { name: 'Kosher salt', unit: 'kg' },
+      { name: 'Vanilla extract', unit: 'mL' },
+      { name: 'Cocoa powder', unit: 'kg' },
+      { name: 'Baking chocolate (chips or blocks)', unit: 'kg' },
+      { name: 'Ground cinnamon', unit: 'kg' },
+      { name: 'Ground nutmeg', unit: 'kg' },
+      { name: 'Ube halaya', unit: 'kg' },
+      { name: 'Jam', unit: 'kg' },
+      { name: 'Fruit filling', unit: 'kg' },
+    ],
+  },
+];
+const ingredients = ingredientCatalog.flatMap(group => group.items);
+
 function toast(message) {
   const element = document.querySelector('#toast');
   element.textContent = message;
@@ -83,9 +152,25 @@ function renderRequisitions() {
 }
 
 function itemRow(item = {}) {
-  return `<td><input class="req-name" value="${escapeHtml(item.name || '')}" placeholder="e.g. Bread flour" required><input type="hidden" class="req-item-id" value="${escapeHtml(item.itemId || '')}"></td>
+  const selectedIngredient = ingredients.find(ingredient =>
+    ingredient.name.toLowerCase() === (item.name || '').toLowerCase());
+  const customName = !selectedIngredient && item.name ? item.name : '';
+  const selectedValue = selectedIngredient?.name || (customName ? 'custom' : '');
+  const options = ingredientCatalog.map(group => `
+    <optgroup label="${escapeHtml(group.category)}">${group.items.map(ingredient => `
+      <option value="${escapeHtml(ingredient.name)}" ${selectedValue === ingredient.name ? 'selected' : ''}>${escapeHtml(ingredient.name)}</option>`).join('')}
+    </optgroup>`).join('');
+  const unit = selectedIngredient?.unit || item.unit || '';
+
+  return `<td><select class="req-ingredient" required aria-label="Select ingredient">
+      <option value="" ${selectedValue ? '' : 'selected'} disabled>Select ingredient</option>
+      ${options}
+      <option value="custom" ${selectedValue === 'custom' ? 'selected' : ''}>Other / alert item</option>
+    </select>
+    <input class="req-custom-name" value="${escapeHtml(customName)}" placeholder="Enter item name" ${customName ? '' : 'hidden'}>
+    <input type="hidden" class="req-item-id" value="${escapeHtml(item.itemId || '')}"></td>
     <td><input class="req-qty" type="number" min=".01" step=".01" value="${item.qty ?? 1}" required></td>
-    <td><input class="req-unit" value="${escapeHtml(item.unit || 'kg')}" placeholder="kg, sacks, pieces" required></td>
+    <td><input class="req-unit" value="${escapeHtml(unit)}" placeholder="Select ingredient first" ${selectedIngredient ? 'readonly' : ''} required></td>
     <td><button class="link-btn remove-row" type="button" aria-label="Remove item">×</button></td>`;
 }
 
@@ -124,6 +209,20 @@ function openRequisitionModal(alert = null) {
   document.querySelector('#requisitionItems').addEventListener('click', event => {
     if (event.target.matches('.remove-row')) event.target.closest('tr').remove();
   });
+  document.querySelector('#requisitionItems').addEventListener('change', event => {
+    if (!event.target.matches('.req-ingredient')) return;
+    const row = event.target.closest('tr');
+    const ingredient = ingredients.find(item => item.name === event.target.value);
+    const custom = event.target.value === 'custom';
+    const customName = row.querySelector('.req-custom-name');
+    const unit = row.querySelector('.req-unit');
+    customName.hidden = !custom;
+    customName.required = custom;
+    if (!custom) customName.value = '';
+    unit.readOnly = !custom;
+    unit.value = ingredient?.unit || '';
+    row.querySelector('.req-item-id').value = '';
+  });
   document.querySelector('#add-requisition-item').addEventListener('click', () => {
     const row = document.createElement('tr');
     row.innerHTML = itemRow();
@@ -132,12 +231,15 @@ function openRequisitionModal(alert = null) {
 }
 
 function saveRequisition(alert, initialSourceLabel) {
-  const items = [...document.querySelectorAll('#requisitionItems tr')].map(row => ({
-    itemId: row.querySelector('.req-item-id').value || undefined,
-    name: row.querySelector('.req-name').value.trim(),
-    qty: Number(row.querySelector('.req-qty').value),
-    unit: row.querySelector('.req-unit').value.trim(),
-  }));
+  const items = [...document.querySelectorAll('#requisitionItems tr')].map(row => {
+    const ingredient = ingredients.find(item => item.name === row.querySelector('.req-ingredient').value);
+    return {
+      itemId: row.querySelector('.req-item-id').value || undefined,
+      name: ingredient?.name || row.querySelector('.req-custom-name').value.trim(),
+      qty: Number(row.querySelector('.req-qty').value),
+      unit: row.querySelector('.req-unit').value.trim(),
+    };
+  });
   if (!items.length || items.some(item => !item.name || !item.unit || !Number.isFinite(item.qty) || item.qty <= 0)) {
     toast('Enter a valid item name, quantity, and unit for each row.');
     return;
