@@ -24,12 +24,12 @@ globalThis.tailwind.config = {
         'secondary-container': '#FFEDE4',
         'on-secondary-container': '#6B3A13',
         'surface': '#FAF6EF',
-        'on-surface': '#3D2B1F',
+        'on-surface': '#262220',
         'surface-container-lowest': '#FFFFFF',
         'surface-container-low': '#FEFCF9',
         'surface-container': '#F4F0E9',
         'surface-container-high': '#E6E2DB',
-        'on-surface-variant': '#705A4C',
+        'on-surface-variant': '#756D68',
         'outline': '#E6E2DB',
         'outline-variant': '#F4F0E9',
         'sidebar-muted': '#C1A695',
@@ -65,11 +65,11 @@ globalThis.tailwind.config = {
         'xl': '24px',
         '2xl': '32px',
       },
-      fontFamily: {
+        fontFamily: {
         'title': ['"Poppins"', 'sans-serif'],
         'section': ['"Poppins"', 'sans-serif'],
         'card': ['"Poppins"', 'sans-serif'],
-        'stat': ['"Inter"', 'sans-serif'],
+        'stat': ['"Poppins"', 'sans-serif'],
         'body': ['"Inter"', 'sans-serif'],
         'nav': ['"Inter"', 'sans-serif'],
         'label': ['"Inter"', 'sans-serif'],
@@ -77,17 +77,17 @@ globalThis.tailwind.config = {
         'caption': ['"Inter"', 'sans-serif'],
       },
       fontSize: {
-        'page-title': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
-        'section-heading': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
-        'card-heading': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
-        'stat-value': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
-        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
-        'nav-item': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
-        'button-label': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
-        'table-header': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
-        'table-cell': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'page-title': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'section-heading': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'card-heading': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'stat-value': ['32px', { lineHeight: '38px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'nav-item': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'button-label': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'table-header': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'table-cell': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
         'caption': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
-        'badge-label': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'badge-label': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
       },
       transitionDuration: {
         'state-change': '150ms',
@@ -118,7 +118,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div>
         <div class="px-xl py-lg border-b border-sidebar-hover flex items-center gap-md">
           <span class="w-9 h-9 rounded bg-sidebar-hover text-wheat inline-flex items-center justify-center shrink-0">
-            <span class="material-symbols-outlined text-[20px]">bakery_dining</span>
+            <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a4 4 0 0 1 0-8h14a4 4 0 0 1 0 8v10H5Z"/><path d="m9 6 1 3m4-3 1 3"/></svg>
           </span>
           <div class="leading-tight">
             <span data-design-text-token="card-heading" class="font-card text-card-heading text-on-primary block">Pan De Gaianna</span>
@@ -133,13 +133,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <nav aria-label="Overview navigation" class="flex flex-col gap-xs">
               <a href="../../admin/dashboard/dashboard.html" class="flex items-center justify-between px-md py-sm rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-primary font-nav text-nav-item transition-colors duration-state-change">
                 <span class="flex items-center gap-md">
-                  <span class="material-symbols-outlined text-[18px]">grid_view</span>
+                  <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
                   <span data-design-text-token="nav-item">Dashboard</span>
                 </span>
               </a>
               <a href="../../admin/approvals/approvals.html" class="flex items-center justify-between px-md py-sm rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-primary font-nav text-nav-item transition-colors duration-state-change">
                 <span class="flex items-center gap-md">
-                  <span class="material-symbols-outlined text-[18px]">task_alt</span>
+                  <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
                   <span data-design-text-token="nav-item">Approvals</span>
                 </span>
                 <span data-design-text-token="caption" class="px-sm py-xs rounded-full bg-sidebar-hover text-on-primary font-caption text-caption tabular-nums leading-none">3</span>
@@ -151,31 +151,31 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span data-design-text-token="caption" class="font-caption text-caption uppercase tracking-wider text-sidebar-muted px-md block mb-xs">Administration</span>
             <nav aria-label="Administration navigation" class="flex flex-col gap-xs">
               <a href="../../admin/users/users.html" class="flex items-center gap-md px-md py-sm rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-primary font-nav text-nav-item transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-[18px]">group</span>
+                <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.4 3.5 6"/></svg>
                 <span data-design-text-token="nav-item">User Accounts</span>
               </a>
               <a href="../../admin/roles/roles.html" class="flex items-center gap-md px-md py-sm rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-primary font-nav text-nav-item transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-[18px]">verified_user</span>
+                <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.4 3.5 6"/></svg>
                 <span data-design-text-token="nav-item">Roles &amp; Permissions</span>
               </a>
               <a href="../../admin/catalog/catalog.html" class="flex items-center gap-md px-md py-sm rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-primary font-nav text-nav-item transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-[18px]">package_2</span>
+                <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg>
                 <span data-design-text-token="nav-item">Products</span>
               </a>
               <a href="../../admin/suppliers/suppliers.html" class="flex items-center gap-md px-md py-sm rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-primary font-nav text-nav-item transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-[18px]">local_shipping</span>
+                <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
                 <span data-design-text-token="nav-item">Suppliers</span>
               </a>
               <a href="../../admin/configuration/configuration.html" class="flex items-center gap-md px-md py-sm rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-primary font-nav text-nav-item transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-[18px]">tune</span>
+                <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
                 <span data-design-text-token="nav-item">Configuration</span>
               </a>
               <a href="../../admin/audit-logs/audit-logs.html" class="flex items-center gap-md px-md py-sm rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-primary font-nav text-nav-item transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-[18px]">description</span>
+                <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
                 <span data-design-text-token="nav-item">Audit Logs</span>
               </a>
               <a href="../../admin/integrations/integrations.html" class="flex items-center gap-md px-md py-sm rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-primary font-nav text-nav-item transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-[18px]">link</span>
+                <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
                 <span data-design-text-token="nav-item">Integrations</span>
               </a>
             </nav>
