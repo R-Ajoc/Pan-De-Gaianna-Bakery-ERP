@@ -189,6 +189,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </div>
         </section>
 
+        <section class="bg-surface-container-lowest border border-outline rounded-md shadow-sm overflow-hidden shrink-0">
+          <div class="px-xl py-lg border-b border-outline flex items-center justify-between gap-md">
+            <div>
+              <div class="flex items-center gap-md">
+                <h2 class="font-card text-card-heading text-on-surface">Recipe requests from Operations</h2>
+                <span id="recipe-count" class="inline-flex px-sm py-xs rounded bg-warning-container text-on-warning-container font-label text-badge-label"></span>
+              </div>
+              <p class="font-caption text-caption text-on-surface-variant">Proposed by the baker. Approving saves the recipe to the product database.</p>
+            </div>
+            <button id="reset-demo" type="button" class="font-caption text-caption text-secondary underline shrink-0">Reset demo requests</button>
+          </div>
+          <div class="overflow-x-auto"><table class="w-full text-left border-collapse">
+            <thead><tr class="border-b border-outline bg-surface-container-low"><th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant">Request</th><th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant">Recipe / product</th><th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant">Batch yield</th><th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant">Status</th><th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant text-right">Action</th></tr></thead>
+            <tbody id="recipe-rows-req" class="divide-y divide-outline-variant"></tbody>
+          </table></div>
+        </section>
+
         <!-- Search & Filters + Products Table -->
         <section class="bg-surface-container-lowest border border-outline rounded-md shadow-sm overflow-hidden">
           <div class="px-xl py-lg border-b border-outline flex items-center justify-between gap-md">
@@ -318,6 +335,36 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
   </div>
 
+  <!-- Recipe Review Modal -->
+  <div id="recipe-modal" class="hidden fixed inset-0 z-50 bg-espresso/50 flex items-center justify-center p-xl" role="dialog" aria-modal="true" aria-labelledby="recipe-title">
+    <div class="w-full max-w-3xl max-h-full overflow-y-auto bg-surface-container-lowest border border-outline rounded-md shadow-lg p-xl flex flex-col gap-lg">
+      <div class="flex items-start justify-between gap-md">
+        <div>
+          <h2 id="recipe-title" class="font-section text-section-heading text-on-surface"></h2>
+          <p id="recipe-meta" class="font-caption text-caption text-on-surface-variant"></p>
+        </div>
+        <button id="recipe-close" type="button" class="px-lg py-sm rounded border border-outline bg-surface-container-lowest text-on-surface font-label text-button-label hover:bg-surface-container">Close</button>
+      </div>
+      <div id="recipe-body" class="flex flex-col gap-lg"></div>
+      <div id="recipe-approval" class="border-t border-outline pt-lg flex flex-col gap-md">
+        <p id="recipe-match" class="p-md rounded bg-info-container text-on-info-container font-body text-body-md"></p>
+        <div id="recipe-new-fields" class="grid grid-cols-3 gap-md">
+          <div><label for="r-category" class="block font-caption text-caption font-medium mb-xs">Category</label>
+            <select id="r-category" class="w-full rounded border-outline bg-surface-container-low text-body-md font-body text-on-surface focus:border-cinnamon focus:ring-cinnamon"><option value="Bread">Bread &amp; pastries</option><option value="Drinks">Drinks</option><option value="Frozen">Ice cream &amp; frozen</option></select></div>
+          <div><label for="r-sku" class="block font-caption text-caption font-medium mb-xs">SKU</label><input id="r-sku" type="text" class="w-full rounded border-outline bg-surface-container-low text-body-md font-body text-on-surface focus:border-cinnamon focus:ring-cinnamon"></div>
+          <div><label for="r-price" class="block font-caption text-caption font-medium mb-xs">Selling price (₱)</label><input id="r-price" type="number" min="0" step="0.01" placeholder="Optional" class="w-full rounded border-outline bg-surface-container-low text-body-md font-body text-on-surface focus:border-cinnamon focus:ring-cinnamon"></div>
+        </div>
+        <div><label for="r-remarks" class="block font-caption text-caption font-medium mb-xs">Manager remarks <span class="text-on-surface-variant font-normal">(required when returning)</span></label>
+          <textarea id="r-remarks" rows="2" class="w-full rounded border-outline bg-surface-container-low text-body-md font-body text-on-surface focus:border-cinnamon focus:ring-cinnamon"></textarea></div>
+        <p id="recipe-error" class="hidden font-caption text-caption text-danger" role="alert"></p>
+        <div class="flex items-center justify-end gap-md">
+          <button id="recipe-return" type="button" class="px-lg py-sm rounded border border-outline bg-surface-container-lowest text-on-surface font-label text-button-label hover:bg-surface-container">Return to baker</button>
+          <button id="recipe-approve" type="button" class="px-lg py-sm rounded bg-primary text-on-primary font-label text-button-label hover:bg-sidebar-hover">Approve &amp; save to database</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-6 right-6 z-50 bg-espresso text-white px-lg py-sm rounded shadow-lg font-body text-body-md" role="status" aria-live="polite"></div>
 
@@ -437,6 +484,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <td class="px-xl py-lg">
               <p class="font-table text-table-cell font-medium text-on-surface">${esc(p.name)}</p>
               <p class="font-caption text-caption text-on-surface-variant tabular-nums">${esc(p.sku)}${p.unit ? ' · ' + esc(p.unit) : ''}</p>
+              ${p.recipe ? `<button type="button" data-action="recipe" data-sku="${esc(p.sku)}" class="font-caption text-caption text-secondary underline">View recipe</button>` : ''}
             </td>
             <td class="px-xl py-lg"><span class="inline-flex items-center px-sm py-xs rounded ${cat.badge} font-label text-badge-label">${cat.label}</span></td>
             <td class="px-xl py-lg font-table text-table-cell text-on-surface-variant">${esc(p.source)}</td>
@@ -534,7 +582,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       };
       if (state.editingSku) {
         const i = state.products.findIndex((p) => p.sku === state.editingSku);
-        state.products[i] = record;
+        state.products[i] = { ...state.products[i], ...record };
       } else {
         state.products.unshift(record);
         state.page = 1;
@@ -552,6 +600,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       if (!btn) return;
       const sku = btn.dataset.sku;
       if (btn.dataset.action === 'edit') return openModal(sku);
+      if (btn.dataset.action === 'recipe') {
+        const item = state.products.find((x) => x.sku === sku);
+        return showRecipe(item.recipe, item.name, `${item.sku} · Approved recipe ${item.recipe.id}`, false);
+      }
       const p = state.products.find((x) => x.sku === sku);
       state.deletingSku = sku;
       $('delete-text').textContent = `${p.name} (${p.sku}) will be removed from the products database.`;
@@ -573,7 +625,129 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       if (e.key === 'Escape') { showModal(modal, false); showModal(delModal, false); }
     });
 
+    // ---------- Recipe requests (mock data; fields mirror the baker's "Create recipe" form) ----------
+    const ing = (rows) => rows.map(([name, qty, unit]) => ({ name, qty, unit }));
+    const RECIPE_SEED = [
+      { id: 'RCP-021', status: 'Pending', by: 'Alex Reyes', at: 'Today, 09:10 AM', name: 'Ube Cheese Pandesal', batchYield: 40, outputUnit: 'pcs',
+        ingredients: ing([['Bread flour', 1000, 'g'], ['Sugar', 180, 'g'], ['Ube halaya', 250, 'g'], ['Cheese', 200, 'g'], ['Instant yeast', 12, 'g'], ['Milk', 500, 'ml']]),
+        method: 'Knead dough until smooth, add ube halaya, divide, fill with cheese and roll in breadcrumbs.', proofing: 'First proof 60 minutes, second proof 30 minutes.', temperature: '175 °C', duration: '15 minutes', cooling: 'Cool on a rack for 10 minutes.' },
+      { id: 'RCP-022', status: 'Pending', by: 'Alex Reyes', at: 'Today, 08:40 AM', name: 'Ensaymada', batchYield: 30, outputUnit: 'pcs',
+        ingredients: ing([['Bread flour', 800, 'g'], ['Sugar', 150, 'g'], ['Butter', 200, 'g'], ['Egg yolk', 6, 'pcs'], ['Instant yeast', 10, 'g'], ['Cheese', 150, 'g']]),
+        method: 'Mix dough, rest, roll thin, brush with butter and coil into moulds.', proofing: 'Proof until doubled, about 90 minutes.', temperature: '170 °C', duration: '18 minutes', cooling: 'Brush with butter, then top with sugar and cheese once cool.' },
+      { id: 'RCP-023', status: 'Pending', by: 'Alex Reyes', at: 'Yesterday, 03:15 PM', name: 'Banana Loaf', batchYield: 8, outputUnit: 'loaves',
+        ingredients: ing([['All-purpose flour', 1200, 'g'], ['Ripe banana', 1500, 'g'], ['Sugar', 600, 'g'], ['Egg', 8, 'pcs'], ['Oil', 400, 'ml'], ['Baking soda', 20, 'g']]),
+        method: 'Mash bananas, mix wet ingredients, fold in dry ingredients, pour into loaf pans.', proofing: 'No proofing needed.', temperature: '175 °C', duration: '50 minutes', cooling: 'Cool in pan 15 minutes before unmoulding.' },
+    ];
+    const RECIPE_KEY = 'pdg.inventory.recipeRequests.v1';
+    function loadRecipes() {
+      try { const v = JSON.parse(localStorage.getItem(RECIPE_KEY)); if (Array.isArray(v)) return v; } catch (_) {}
+      return structuredClone(RECIPE_SEED);
+    }
+    let recipes = loadRecipes();
+    let reviewingId = null;
+    const saveRecipes = () => { try { localStorage.setItem(RECIPE_KEY, JSON.stringify(recipes)); return true; } catch (_) { return false; } };
+    const TONE = { Pending: 'bg-warning-container text-on-warning-container', Approved: 'bg-success-container text-on-success-container', Returned: 'bg-danger-container text-on-danger-container' };
+    const findByName = (name) => state.products.find((p) => p.name.trim().toLowerCase() === name.trim().toLowerCase());
+
+    function renderRecipeRequests() {
+      $('recipe-count').textContent = `${recipes.filter((r) => r.status === 'Pending').length} pending`;
+      $('recipe-rows-req').innerHTML = recipes.map((r) => `
+        <tr class="hover:bg-surface-container-low">
+          <td class="px-xl py-md font-table text-table-cell"><p class="font-medium text-secondary">${esc(r.id)}</p><p class="text-caption text-on-surface-variant">${esc(r.by)} · ${esc(r.at)}</p></td>
+          <td class="px-xl py-md font-table text-table-cell"><p class="font-medium">${esc(r.name)}</p><p class="text-caption text-on-surface-variant">${findByName(r.name) ? 'Existing product' : 'New product'}</p></td>
+          <td class="px-xl py-md font-table text-table-cell tabular-nums">${esc(r.batchYield)} ${esc(r.outputUnit)}</td>
+          <td class="px-xl py-md"><span class="inline-flex px-md py-xs rounded-full font-label text-badge-label ${TONE[r.status]}">${r.status}</span></td>
+          <td class="px-xl py-md text-right"><button type="button" data-recipe="${esc(r.id)}" class="px-md py-xs rounded border border-outline font-label text-button-label hover:bg-surface-container">${r.status === 'Pending' ? 'Review recipe' : 'View'}</button></td>
+        </tr>`).join('');
+    }
+
+    function recipeHtml(r) {
+      const field = (label, value) => `<div><p class="font-caption text-caption text-on-surface-variant">${label}</p><p class="font-body text-body-md text-on-surface whitespace-pre-line">${esc(value || '—')}</p></div>`;
+      return `
+        <div class="grid grid-cols-3 gap-md">${field('Recipe name', r.name)}${field('Batch yield', r.batchYield)}${field('Output unit', r.outputUnit)}</div>
+        <div>
+          <h3 class="font-card text-card-heading mb-sm">Ingredients per batch</h3>
+          <table class="w-full text-left border border-outline font-table text-table-cell">
+            <thead><tr class="bg-surface-container-low border-b border-outline"><th class="px-md py-sm">Ingredient</th><th class="px-md py-sm">Quantity</th><th class="px-md py-sm">Unit</th></tr></thead>
+            <tbody class="divide-y divide-outline-variant">${r.ingredients.map((i) => `<tr><td class="px-md py-sm">${esc(i.name)}</td><td class="px-md py-sm tabular-nums">${esc(i.qty)}</td><td class="px-md py-sm">${esc(i.unit)}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+        <div class="grid grid-cols-2 gap-md">${field('Preparation method', r.method)}${field('Proofing / resting notes', r.proofing)}${field('Cooking temperature', r.temperature)}${field('Cooking duration', r.duration)}${field('Cooling / finishing notes', r.cooling)}${r.remarks ? field('Manager remarks', r.remarks) : ''}</div>`;
+    }
+
+    function showRecipe(r, title, meta, canDecide) {
+      $('recipe-title').textContent = title;
+      $('recipe-meta').textContent = meta;
+      $('recipe-body').innerHTML = recipeHtml(r);
+      $('recipe-approval').classList.toggle('hidden', !canDecide);
+      showModal($('recipe-modal'), true);
+    }
+
+    function reviewRecipe(id) {
+      const r = recipes.find((x) => x.id === id);
+      const existing = findByName(r.name);
+      reviewingId = id;
+      showRecipe(r, `${r.id} · ${r.name}`, `Proposed by ${r.by} (Baker) · ${r.at} · ${r.status}`, r.status === 'Pending');
+      $('recipe-match').textContent = existing
+        ? `${existing.name} (${existing.sku}) is already in the database. Approving ${existing.recipe ? 'replaces its current recipe' : 'adds this recipe to it'}.`
+        : 'New product. Approving adds it to the database under the recipe name.';
+      $('recipe-new-fields').classList.toggle('hidden', !!existing);
+      $('r-category').value = 'Bread';
+      $('r-sku').value = nextSku('Bread');
+      $('r-price').value = '';
+      $('r-remarks').value = '';
+      $('recipe-error').classList.add('hidden');
+    }
+
+    function decideRecipe(approve) {
+      const r = recipes.find((x) => x.id === reviewingId);
+      const remarks = $('r-remarks').value.trim();
+      const fail = (m) => { $('recipe-error').textContent = m; $('recipe-error').classList.remove('hidden'); };
+      let saved = true;
+      if (!approve) {
+        if (!remarks) return fail('Add a remark so the baker knows what to change.');
+        r.status = 'Returned';
+      } else {
+        let product = findByName(r.name);
+        if (!product) {
+          const sku = $('r-sku').value.trim().toUpperCase();
+          const price = $('r-price').value.trim();
+          if (!sku) return fail('Please enter a SKU.');
+          if (state.products.some((p) => p.sku === sku)) return fail(`SKU ${sku} is already used by another product.`);
+          if (price !== '' && !(Number(price) >= 0)) return fail('Selling price must be a positive number.');
+          product = { sku, name: r.name, category: $('r-category').value, source: 'Baked in-house', price: price === '' ? null : Number(price), unit: '', status: 'Active' };
+          state.products.unshift(product);
+          state.page = 1;
+        }
+        const { id, name, batchYield, outputUnit, ingredients, method, proofing, temperature, duration, cooling } = r;
+        product.recipe = { id, name, batchYield, outputUnit, ingredients, method, proofing, temperature, duration, cooling };
+        saved = saveProducts();
+        r.status = 'Approved';
+      }
+      r.remarks = remarks;
+      saved = saveRecipes() && saved;
+      showModal($('recipe-modal'), false);
+      render();
+      renderRecipeRequests();
+      toast((approve ? `${r.name} recipe saved to the database` : `${r.name} returned to baker`) + (saved ? '' : ' (could not save to this browser)'));
+    }
+
+    $('recipe-rows-req').addEventListener('click', (e) => { const b = e.target.closest('button[data-recipe]'); if (b) reviewRecipe(b.dataset.recipe); });
+    $('r-category').addEventListener('change', () => { $('r-sku').value = nextSku($('r-category').value); });
+    $('recipe-approve').addEventListener('click', () => decideRecipe(true));
+    $('recipe-return').addEventListener('click', () => decideRecipe(false));
+    $('recipe-close').addEventListener('click', () => showModal($('recipe-modal'), false));
+    $('recipe-modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) showModal(e.currentTarget, false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') showModal($('recipe-modal'), false); });
+    $('reset-demo').addEventListener('click', () => {
+      // Resets the request queue only; products already saved stay in the database.
+      recipes = structuredClone(RECIPE_SEED);
+      saveRecipes();
+      renderRecipeRequests();
+    });
+
     render();
+    renderRecipeRequests();
   </script>
 </body>
 </html>
