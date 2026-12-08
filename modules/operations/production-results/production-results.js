@@ -126,7 +126,7 @@ function renderDetails(){
   const unused=record?unusedMaterials(order,record):[];
   find('#unused-return-summary').textContent=record?(unused.length?unused.map(item=>`${item.name}: ${formatQuantity(item.quantity)} ${item.unit}`).join(' · '):'No unused materials to return.'):'Save material consumption first.';
   find('#export-result').hidden=!record;
-  document.title=`${order.batchReference} | Production Results | Pan De Gaianna ERP`;
+  document.title=`${order.batchReference} | Production Results | Pan De Gianna ERP`;
   updateLiveValues();
   renderNextAction();
 }
@@ -169,7 +169,7 @@ function showList(){
   const wasDetail=!detail.hidden;
   if(wasDetail)discardNotice();
   detail.hidden=true;find('#results-list').hidden=false;find('#results-heading').hidden=false;
-  document.title='Production Results | Pan De Gaianna ERP';
+  document.title='Production Results | Pan De Gianna ERP';
   if(wasDetail){
     renderList();
     const link=find(`#result-rows a[data-order="${CSS.escape(returnReference||currentReference||'')}"]`);

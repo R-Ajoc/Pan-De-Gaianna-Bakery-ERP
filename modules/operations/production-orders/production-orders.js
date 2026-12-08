@@ -357,7 +357,7 @@ function renderDetails() {
   find('#return-guidance').textContent = order.materials.some(material => material.issued > 0)
     ? 'Unused deducted ingredients require an Inventory return review. Requesting cancellation does not restore stock.'
     : 'No ingredients have been deducted for this order.';
-  document.title = `${order.reference} | Production Orders | Pan De Gaianna ERP`;
+  document.title = `${order.reference} | Production Orders | Pan De Gianna ERP`;
 }
 
 function openOrder(
@@ -389,7 +389,7 @@ function showList() {
   detail.hidden = true;
   find('#orders-list').hidden = false;
   find('#orders-heading').hidden = false;
-  document.title = 'Production Orders | Pan De Gaianna ERP';
+  document.title = 'Production Orders | Pan De Gianna ERP';
   if (wasDetail) {
     const link = [...find('#order-rows').querySelectorAll('[data-order]')].find(item => (
       item.dataset.order === returnReference

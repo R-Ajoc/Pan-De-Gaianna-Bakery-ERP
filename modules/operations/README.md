@@ -107,7 +107,7 @@ Cancellation review is demonstrated for unstarted orders. If materials were issu
 
 Run `node --test modules/operations/data/tests/*.test.mjs` from the repository root. The workflow test covers Sales demand, plan approval/release, shortage forwarding, Purchasing acknowledgement, Inventory delivery/issuance, Baker start, report locking, receipt-gated finalization, returns, Finance acknowledgement and cancellation returns. All submissions and receiver effects remain browser-local mock data.
 
-The interface is branded **Pan De Gaianna**. The shared sidebar is defined in `components/operations-sidebar.js`; its styling is in `styles/operations.css`. The sidebar Logout button is intentionally disabled until Administration supplies authentication and sign-out behavior. Prototype labels and decorative development text are omitted from the interface; the current profile and production records remain fixtures.
+The interface is branded **Pan De Gianna**. The shared sidebar is defined in `components/operations-sidebar.js`; its styling is in `styles/operations.css`. The sidebar Logout button is intentionally disabled until Administration supplies authentication and sign-out behavior. Prototype labels and decorative development text are omitted from the interface; the current profile and production records remain fixtures.
 
 Code & Commerce's frontend prototype uses HTML, scoped CSS, and vanilla JavaScript ES Modules. It opens directly with a sample Baker profile and illustrative production records.
 
@@ -343,7 +343,7 @@ Poppins and Inter load through Google Fonts, with local sans-serif fallbacks whe
 
 ## Standards for subsequent phases
 
-The reviewed Phase 1 interface is the visual baseline. Keep Pan De Gaianna branding, the approved palette, shared sidebar/header, active navigation, spacing, borders, and responsive layout consistent. Follow `../../docs/UI_UX design.md`: Poppins for headings and Inter for body text, navigation, tables, forms, buttons, and dashboard statistics. Reuse the CSS font variables rather than introducing new font families.
+The reviewed Phase 1 interface is the visual baseline. Keep Pan De Gianna branding, the approved palette, shared sidebar/header, active navigation, spacing, borders, and responsive layout consistent. Follow `../../docs/UI_UX design.md`: Poppins for headings and Inter for body text, navigation, tables, forms, buttons, and dashboard statistics. Reuse the CSS font variables rather than introducing new font families.
 
 Keep interface text tied to a task: labels, units, status, instructions needed to proceed, validation, empty states, and action feedback. Omit decorative slogans, redundant descriptions, prototype badges, and development credits. Explain implementation details in documentation rather than the product interface.
 

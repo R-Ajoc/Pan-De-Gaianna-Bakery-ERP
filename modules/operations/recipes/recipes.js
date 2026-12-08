@@ -195,7 +195,7 @@ export function mountRecipeList(
     find('#recipe-list-heading').hidden = true;
     detail.hidden = false;
     selectTab(new URL(location.href).searchParams.get('tab'));
-    document.title = `${recipe.name} | Recipe Management | Pan De Gaianna ERP`;
+    document.title = `${recipe.name} | Recipe Management | Pan De Gianna ERP`;
     window.scrollTo(0, 0);
     find('#recipe-detail-title').focus({ preventScroll: true });
   }
@@ -205,7 +205,7 @@ export function mountRecipeList(
     detail.hidden = true;
     list.hidden = false;
     find('#recipe-list-heading').hidden = false;
-    document.title = 'Recipe Management | Pan De Gaianna ERP';
+    document.title = 'Recipe Management | Pan De Gianna ERP';
     if (wasDetail) {
       const link = [...rows.querySelectorAll('[data-recipe-reference]')].find(item => (
         item.dataset.recipeReference === returnReference
