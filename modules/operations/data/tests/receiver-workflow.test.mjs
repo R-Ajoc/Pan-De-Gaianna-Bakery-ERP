@@ -63,11 +63,13 @@ test('Manager release, Purchasing replenishment, Inventory issuance and result r
     const secondRequest=orders.getProductionOrders().find(item=>item.reference===second.reference).materialRequest;
     const secondIssue=handoffs.submitHandoff('material-request',secondRequest.reference,'Inventory',{order:second.reference});
     receiver.receiveHandoff(secondIssue.reference,'issue');
+    assert.match(orders.getProductionOrders().find(item=>item.reference===second.reference).issuanceReference||'',/^ISS-\d{3}$/);
     orders.requestOrderCancellation(second.reference,'Schedule changed.');
     const cancel=handoffs.submitHandoff('cancellation-review',second.reference,'Manager',orders.getProductionOrders().find(item=>item.reference===second.reference).cancellationRequest);
     receiver.receiveHandoff(cancel.reference,'approve');
     assert.notEqual(orders.getProductionOrders().find(item=>item.reference===second.reference).status,'Cancelled');
     receiver.receiveCancelledMaterials(second.reference);
+    assert.equal(readReceiverState().decisions[second.reference].returnReference,`RET-${second.reference.split('-').pop()}`);
     assert.equal(orders.getProductionOrders().find(item=>item.reference===second.reference).status,'Cancelled');
     // Rejected allocations no longer hide the need for an Manager replacement plan.
     const replacementCandidate=planning.planDemand('DEM-005');

@@ -8,6 +8,9 @@ import { readHandoffs, submitHandoff } from './handoff-store.js';
 import { recipeFor, availabilityOf } from './planning-model.js';
 import { productionReportPayload, validateResult } from './production-results-model.js';
 
+// ISS-/RET- references reuse the order's number, whatever the order prefix (PRO-003 → 003).
+const orderNumber = reference => reference.split('-').pop();
+
 // Deliberately separate from the Baker UI. These are local receiver simulations,
 // not authorization controls or integrations with the real departmental modules.
 export function reviewPlan(reference, decision) {
@@ -73,7 +76,7 @@ export function receiveHandoff(reference, action, reason='') {
     if (order.issuanceReference) throw new Error('Materials are already issued.');
     const plan = getPlanningSnapshot().plans.find(item => item.reference === order.planReference);
     if (availabilityOf(plan) !== 'Available') throw new Error('Resolve the plan ingredient shortages before issuing materials.');
-    state.issues[order.reference] = {reference:`ISS-${order.reference.slice(3)}`, issuedAt:at};
+    state.issues[order.reference] = {reference:`ISS-${orderNumber(order.reference)}`, issuedAt:at};
     response.decision = 'Materials issued';
   } else if (handoff.kind === 'cancellation-review') {
     if (!['approve','reject'].includes(action)) throw new Error('Choose a cancellation decision.');
@@ -112,6 +115,6 @@ export function receiveHandoff(reference, action, reason='') {
 export function receiveCancelledMaterials(reference) {
   const state = readReceiverState(), order = getProductionOrders().find(item => item.reference === reference);
   if (state.decisions[reference]?.status !== 'Awaiting return' || !order || order.status === 'In progress') throw new Error('No approved unused-material return is pending.');
-  state.decisions[reference] = {...state.decisions[reference], status:'Approved', returnReference:`RET-${reference.slice(3)}`, returnedAt:new Date().toISOString()};
+  state.decisions[reference] = {...state.decisions[reference], status:'Approved', returnReference:`RET-${orderNumber(reference)}`, returnedAt:new Date().toISOString()};
   writeReceiverState(state);
 }
