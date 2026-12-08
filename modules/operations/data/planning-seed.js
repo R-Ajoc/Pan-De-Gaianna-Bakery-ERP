@@ -17,7 +17,8 @@ export function createPlanningSeed() {
       {reference:'DEM-004',customer:'Café order',recipeReference:'RCP-003',quantity:200,unit:'pcs',requiredDate:tomorrow},
       {reference:'DEM-005',customer:'School canteen order',recipeReference:'RCP-002',quantity:180,unit:'pcs',requiredDate:tomorrow},
     ],
-    salesHistory:sampleRecipes.map((recipe,index)=>({date:new Date(Date.parse(`${today}T12:00:00Z`)-86400000).toISOString().slice(0,10),recipeReference:recipe.reference,quantity:[800,400,100][index],unit:'pcs'})),
+    // Sales history covers the three core demo recipes only; other approved recipes have no history yet.
+    salesHistory:sampleRecipes.filter(recipe=>['RCP-001','RCP-002','RCP-003'].includes(recipe.reference)).map((recipe,index)=>({date:new Date(Date.parse(`${today}T12:00:00Z`)-86400000).toISOString().slice(0,10),recipeReference:recipe.reference,quantity:[800,400,100][index],unit:'pcs'})),
     plans:[
       {reference:'PLN-001',date:today,startTime:'05:00',planningStatus:'Confirmed',executionLinked:true,materialsChecked:true,demandReferences:['DEM-001'],targets:[{recipeReference:'RCP-001',quantity:1000,recipeSnapshot:structuredClone(recipeTemplates.find(item=>item.reference==='RCP-001'))}]},
       {reference:'PLN-002',date:today,startTime:'08:00',planningStatus:'Confirmed',executionLinked:true,materialsChecked:true,demandReferences:['DEM-002','DEM-003'],targets:[{recipeReference:'RCP-001',quantity:500,recipeSnapshot:structuredClone(recipeTemplates.find(item=>item.reference==='RCP-001'))},{recipeReference:'RCP-002',quantity:240,recipeSnapshot:structuredClone(recipeTemplates.find(item=>item.reference==='RCP-002'))}],shortageRequest:{reference:'MSR-001',status:'Awaiting Manager review'}},
