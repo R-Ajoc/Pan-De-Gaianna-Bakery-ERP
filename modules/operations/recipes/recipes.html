@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=Poppins:wght@500;600;650;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../styles/operations.css?v=brand-1">
-  <link rel="stylesheet" href="./recipes.css?v=baker-manager-2">
-  <script type="module" src="./recipes.js?v=recipe-product-1"></script>
+  <link rel="stylesheet" href="../styles/operations.css?v=badge-1">
+  <link rel="stylesheet" href="./recipes.css?v=badge-1">
+  <script type="module" src="./recipes.js?v=badge-1"></script>
 </head>
 <body class="operations-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -59,7 +59,7 @@
       <section id="recipe-detail" class="recipe-panel" aria-labelledby="recipe-detail-title" hidden>
         <header class="recipe-record-header">
           <a id="back-to-recipes" class="recipe-button recipe-back" href="./recipes.html">Back to recipes</a>
-          <div class="page-heading"><h1 id="recipe-detail-title" tabindex="-1"></h1><div class="action-group"><button id="edit-recipe" class="recipe-button secondary-button" type="button">Edit recipe</button><button id="submit-recipe" class="recipe-button secondary-button" type="button">Submit for Manager approval</button></div></div><p id="recipe-review-status" class="recipe-secondary-text" role="status"></p><p id="recipe-source-note" class="recipe-secondary-text"></p>
+          <div class="page-heading"><div class="recipe-title"><h1 id="recipe-detail-title" tabindex="-1"></h1><span id="recipe-status-badge"></span></div><div class="action-group"><button id="edit-recipe" class="recipe-button secondary-button" type="button">Edit recipe</button><button id="submit-recipe" class="recipe-button secondary-button" type="button">Submit for Manager approval</button></div></div><p id="recipe-review-status" class="recipe-secondary-text" role="status"></p><p id="recipe-source-note" class="recipe-secondary-text"></p>
           <p class="recipe-record-identity"><span id="detail-reference"></span> · <span id="detail-product"></span></p>
           <dl class="recipe-summary">
             <div><dt>Category</dt><dd id="detail-category"></dd></div>

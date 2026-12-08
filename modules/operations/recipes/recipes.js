@@ -39,6 +39,16 @@ export function mountRecipeList(
     return node;
   }
 
+  const statusTones = {
+    Draft: 'info',
+    'Awaiting Manager approval': 'warning',
+    Approved: 'success',
+    Rejected: 'danger',
+  };
+  function statusBadge(status) {
+    return element('span', status, `status-badge ${statusTones[status] || 'muted'}`);
+  }
+
   function cell(
     value,
     className = '',
@@ -160,7 +170,10 @@ export function mountRecipeList(
     }
     find('#recipe-feedback').hidden = true;
     const published=getApprovedRecipes().find(item=>item.reference===recipe.reference);
-    find('#recipe-review-status').textContent=`${recipe.status}${recipe.submissionReference?' · '+recipe.submissionReference:''}${recipe.reviewReason?' · '+recipe.reviewReason:''}${recipe.status!=='Approved'&&published?' · Approved revision '+published.revision+' remains in production.':''}`;
+    // Status is a badge beside the title (as on Orders and Results); the line below keeps only the review details.
+    find('#recipe-status-badge').replaceChildren(statusBadge(recipe.status||'Approved'));
+    const reviewDetails=[recipe.status==='Awaiting Manager approval'&&recipe.submissionReference?`Submitted · ${recipe.submissionReference}`:'',recipe.reviewReason?`${recipe.status==='Rejected'?'Manager note':'Previous Manager note'}: ${recipe.reviewReason}`:'',recipe.status!=='Approved'&&published?`Approved revision ${published.revision} remains in production.`:''].filter(Boolean).join(' · ');
+    find('#recipe-review-status').textContent=reviewDetails;find('#recipe-review-status').hidden=!reviewDetails;
     find('#recipe-source-note').replaceChildren();
     if(recipe.isMockFormula)find('#recipe-source-note').append(document.createTextNode('Mock formula and yield. '+(recipe.sourceNote||'')));
     if(recipe.sourceUrl){const link=element('a',' Recipe reference');link.href=recipe.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';find('#recipe-source-note').append(link);}
@@ -257,7 +270,7 @@ export function mountRecipeList(
         cell(categoryName(recipe)),
         cell(yieldText(recipe), 'numeric'),
         cell(String(recipe.ingredients.length), 'numeric'),
-        cell(element('span',recipe.status||'Approved','recipe-secondary-text')),
+        cell(statusBadge(recipe.status||'Approved')),
         cell(arrow, 'recipe-navigation-cell'),
       );
       link.addEventListener('click', event => {

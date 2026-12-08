@@ -13,6 +13,9 @@ test('pricelist manufacturing catalog includes packaging variants and Pudding bu
   assert.equal(recipeTemplates.some(item=>['Softdrinks','Water bottle'].includes(item.productName)),false);
   assert.equal(recipeTemplates.filter(item=>item.productName.startsWith('Banana cake')).length,2);
   const pudding=recipeTemplates.find(item=>item.productName==='Pudding bread');
+  // Demo fixture: all seed recipes are approved except two drafts kept for the approval demo.
+  assert.deepEqual(recipeTemplates.filter(item=>item.status==='Draft').map(item=>item.productName).sort(),['Crinkles','Pudding bread']);
+  assert.equal(getApprovedRecipes().length,17);
   assert.equal(pudding.status,'Draft');assert(pudding.ingredients.some(item=>item.name==='Reusable day-old bread'));
 });
 

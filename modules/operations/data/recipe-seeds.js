@@ -39,18 +39,20 @@ const proposals={
   'Pudding bread':{yield:12,source:'pudding',values:{'Reusable day-old bread':300,Milk:480,Sugar:100,Butter:42,Eggs:2,'Vanilla extract':5,'Ground cinnamon':1,Salt:1},instructions:{mixing:'Soak the Inventory-approved reusable bread in the measured mixture.',proofing:'No yeast proofing.',bakingTemperature:'175 °C (reference rounded)',bakingDuration:'About 60 minutes; validate the production pan and portion size.',finishing:'Cool and portion. Inventory owns age, eligibility and reusable-stock tracking.'},note:'Mock yield: 12 small portions, adapted from a 6-serving reference. Sales demand or a Manager target initiates production; age alone never creates a batch.'},
 };
 const coreNames=['Star bread','Choco lanay','Ensaymada'];
+// Demo fixture: every seed recipe starts approved except these two, kept as drafts to demonstrate submit → Manager approval.
+export const demoDraftRecipeNames=Object.freeze(['Crinkles','Pudding bread']);
 export const recipeTemplates=productCatalog.filter(product=>product.manufactured).map(product=>{
   const core=coreNames.indexOf(product.name),proposal=proposals[product.name];
   const legacy=core>=0?structuredClone(legacyRecipes[core]):null;
   const reference=core>=0?`RCP-00${core+1}`:`RCP-${String(4+Object.keys(proposals).indexOf(product.name)).padStart(3,'0')}`;
   const sourceKey=core===0?'star':core===1?'enriched':core===2?'ensaymada':proposal.source;
   return {reference,productId:product.id,productName:product.name,name:product.name,categoryId:product.categoryId,
-    status:core>=0?'Approved':'Draft',revision:1,yieldQuantity:legacy?.yieldQuantity||proposal.yield,yieldUnit:proposal?.unit||'pcs',
+    status:demoDraftRecipeNames.includes(product.name)?'Draft':'Approved',revision:1,yieldQuantity:legacy?.yieldQuantity||proposal.yield,yieldUnit:proposal?.unit||'pcs',
     ingredients:legacy?.ingredients||lines(proposal.values),instructions:legacy?.instructions||{...baseInstructions,...proposal.instructions},
     sourceUrl:recipeSources[sourceKey],sourceNote:proposal?.note||'Reference-based mock adaptation; quantities and yield require bakery validation.',
     packSize:proposal?.packSize||null,isMockFormula:true};
 });
-// The initial three approvals are explicit sample fixtures, not a user approval.
+// Seed approvals are demonstration fixtures, not a user approval.
 for(const recipe of recipeTemplates){
   if(recipe.reference==='RCP-001'){recipe.ingredients=recipe.ingredients.filter(item=>item.name!=='Breadcrumbs');recipe.ingredients.push({name:'Milk powder',quantity:0.5,unit:'kg'});recipe.instructions={...baseInstructions,mixing:'Prepare the milk dough and shape a scored star crown.',bakingTemperature:'180 °C (reference)',bakingDuration:'17–20 minutes (reference)'};}
   if(recipe.reference==='RCP-002'){
