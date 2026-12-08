@@ -1,0 +1,579 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Products Database — Pan De Gaianna Inventory</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'espresso': '#3D2B1F',
+        'cinnamon': '#A66A3F',
+        'wheat': '#DDB892',
+        'cream': '#FAF6EF',
+        'white': '#FFFFFF',
+        'primary': '#3D2B1F',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#DDB892',
+        'on-primary-container': '#28180D',
+        'secondary': '#885128',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFEDE4',
+        'on-secondary-container': '#6B3A13',
+        'surface': '#FAF6EF',
+        'on-surface': '#262220',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#FEFCF9',
+        'surface-container': '#F4F0E9',
+        'surface-container-high': '#E6E2DB',
+        'on-surface-variant': '#756D68',
+        'outline': '#E6E2DB',
+        'outline-variant': '#F4F0E9',
+        'sidebar-muted': '#C1A695',
+        'sidebar-hover': '#574335',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#E8F5E9',
+        'on-success-container': '#005312',
+        'warning': '#9D643C',
+        'warning-container': '#FFEDE4',
+        'on-warning-container': '#6B3A13',
+        'danger': '#B91C1C',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FFEDEA',
+        'on-danger-container': '#93000B',
+        'info': '#005AC2',
+        'on-info': '#FFFFFF',
+        'info-container': '#EDF0FF',
+        'on-info-container': '#004395',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+      },
+      fontFamily: {
+        'title': ['"Poppins"', 'sans-serif'],
+        'section': ['"Poppins"', 'sans-serif'],
+        'card': ['"Poppins"', 'sans-serif'],
+        'stat': ['"Poppins"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'nav': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'table': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'page-title': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'section-heading': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'card-heading': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'stat-value': ['32px', { lineHeight: '38px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'nav-item': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'button-label': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'table-header': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'table-cell': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'caption': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'badge-label': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <link rel="stylesheet" href="../../../shared/styles/manager-sidebar.css">
+  <script type="module">
+    import { renderManagerSidebar } from '../../../shared/components/manager-sidebar.js';
+    renderManagerSidebar('products-db');
+  </script>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="ms-shell min-h-[1024px] flex bg-surface">
+
+    <!-- Shared Manager Sidebar (Inventory + Purchasing) -->
+    <aside id="manager-sidebar" class="manager-sidebar" aria-label="Manager workspace"></aside>
+
+    <!-- Main Workspace -->
+    <div class="ms-workspace flex-1 flex flex-col min-w-0">
+
+      <!-- Top Header Bar -->
+      <header class="h-16 bg-surface-container-lowest border-b border-outline px-2xl flex items-center justify-between shrink-0">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-sm text-caption font-caption">
+          <span class="text-on-surface-variant">Inventory</span>
+          <span class="text-on-surface-variant" aria-hidden="true">&gt;</span>
+          <span class="text-on-surface font-medium">Products Database</span>
+        </nav>
+        <div class="flex items-center gap-md">
+          <span class="w-9 h-9 rounded-full bg-surface-container text-secondary font-nav text-nav-item inline-flex items-center justify-center">BM</span>
+          <div class="leading-tight">
+            <p class="font-body text-body-md font-medium text-on-surface">Bakery Manager</p>
+            <p class="font-caption text-caption text-on-surface-variant">Pan De Gianna Bakery</p>
+          </div>
+        </div>
+      </header>
+
+      <!-- Page Content -->
+      <main class="flex-1 px-2xl py-xl flex flex-col gap-xl">
+        <!-- Title Row + Primary Add Button -->
+        <div class="flex items-start justify-between gap-lg">
+          <div>
+            <h1 class="font-title text-page-title text-on-surface">Products Database</h1>
+            <p class="font-body text-body-md text-on-surface-variant">Master list of everything the bakery sells: baked goods, drinks, and frozen items with their SKUs and selling prices.</p>
+          </div>
+          <button id="open-add-modal-btn" type="button" class="inline-flex items-center justify-center gap-sm px-lg py-sm rounded bg-primary text-on-primary font-label text-button-label hover:bg-sidebar-hover transition-colors duration-state-change shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span>Add product</span>
+          </button>
+        </div>
+
+        <!-- Overview KPIs -->
+        <section aria-labelledby="db-overview" class="flex flex-col gap-md">
+          <h2 id="db-overview" class="font-card text-card-heading text-on-surface">Catalog summary</h2>
+          <div class="grid grid-cols-4 gap-lg items-stretch">
+            <article class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
+              <header class="flex items-center justify-between gap-sm">
+                <h3 class="font-caption text-caption text-on-surface-variant">Total products</h3>
+                <span class="w-8 h-8 rounded bg-info-container text-on-info-container inline-flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]">list_alt</span></span>
+              </header>
+              <p id="kpi-total" class="font-stat text-stat-value text-on-surface tabular-nums">00</p>
+            </article>
+            <article class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
+              <header class="flex items-center justify-between gap-sm">
+                <h3 class="font-caption text-caption text-on-surface-variant">Bread &amp; pastries</h3>
+                <span class="w-8 h-8 rounded bg-secondary-container text-on-secondary-container inline-flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]">bakery_dining</span></span>
+              </header>
+              <p id="kpi-bread" class="font-stat text-stat-value text-on-surface tabular-nums">00</p>
+            </article>
+            <article class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
+              <header class="flex items-center justify-between gap-sm">
+                <h3 class="font-caption text-caption text-on-surface-variant">Drinks</h3>
+                <span class="w-8 h-8 rounded bg-success-container text-on-success-container inline-flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]">local_drink</span></span>
+              </header>
+              <p id="kpi-drinks" class="font-stat text-stat-value text-on-surface tabular-nums">00</p>
+            </article>
+            <article class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
+              <header class="flex items-center justify-between gap-sm">
+                <h3 class="font-caption text-caption text-on-surface-variant">Ice cream &amp; frozen</h3>
+                <span class="w-8 h-8 rounded bg-warning-container text-on-warning-container inline-flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]">icecream</span></span>
+              </header>
+              <p id="kpi-frozen" class="font-stat text-stat-value text-on-surface tabular-nums">00</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- Search & Filters + Products Table -->
+        <section class="bg-surface-container-lowest border border-outline rounded-md shadow-sm overflow-hidden">
+          <div class="px-xl py-lg border-b border-outline flex items-center justify-between gap-md">
+            <div class="relative flex-1 max-w-md">
+              <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-md top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+              <label for="product-search" class="sr-only">Search products</label>
+              <input id="product-search" type="text" placeholder="Search product name or SKU..." class="w-full pl-2xl pr-md py-sm rounded border-outline bg-surface-container-low text-body-md font-body text-on-surface placeholder:text-on-surface-variant focus:border-cinnamon focus:ring-cinnamon">
+            </div>
+            <div class="flex items-center gap-md">
+              <label for="category-filter" class="sr-only">Filter by category</label>
+              <select id="category-filter" class="rounded border-outline bg-surface-container-low text-body-md font-body text-on-surface py-sm pl-md pr-2xl focus:border-cinnamon focus:ring-cinnamon">
+                <option value="all">All categories</option>
+                <option value="Bread">Bread &amp; pastries</option>
+                <option value="Drinks">Drinks</option>
+                <option value="Frozen">Ice cream &amp; frozen</option>
+              </select>
+              <label for="status-filter" class="sr-only">Filter by status</label>
+              <select id="status-filter" class="rounded border-outline bg-surface-container-low text-body-md font-body text-on-surface py-sm pl-md pr-2xl focus:border-cinnamon focus:ring-cinnamon">
+                <option value="all">All statuses</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-outline bg-surface-container-low">
+                  <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant">Product</th>
+                  <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant">Category</th>
+                  <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant">Source</th>
+                  <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant">Selling price</th>
+                  <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant">Status</th>
+                  <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="product-rows" class="divide-y divide-outline-variant"></tbody>
+            </table>
+          </div>
+
+          <div class="px-xl py-md border-t border-outline flex items-center justify-between gap-md">
+            <p id="page-info" class="font-caption text-caption text-on-surface-variant">Showing 0 of 0</p>
+            <div class="flex items-center gap-sm">
+              <button id="prev-page" type="button" class="px-md py-xs rounded border border-outline bg-surface-container-lowest text-on-surface font-label text-badge-label hover:bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed">Previous</button>
+              <span id="page-label" class="font-caption text-caption text-on-surface-variant tabular-nums px-sm">Page 1 of 1</span>
+              <button id="next-page" type="button" class="px-md py-xs rounded border border-outline bg-surface-container-lowest text-on-surface font-label text-badge-label hover:bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed">Next</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add / Edit Product Modal -->
+  <div id="product-modal" class="hidden fixed inset-0 z-50 bg-espresso/50 flex items-center justify-center p-xl" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="w-full max-w-md bg-surface-container-lowest border border-outline rounded-md shadow-lg p-xl flex flex-col gap-lg">
+      <div class="flex items-center justify-between">
+        <h2 id="modal-title" class="font-section text-section-heading text-on-surface">Add new product</h2>
+        <button id="close-modal-btn" type="button" aria-label="Close modal" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <form id="product-form" class="flex flex-col gap-md" novalidate>
+        <div>
+          <label for="f-name" class="block font-caption text-caption font-medium text-on-surface mb-xs">Product name</label>
+          <input id="f-name" type="text" required placeholder="e.g. Pan de Sal" class="w-full rounded border-outline bg-surface-container-low text-body-md font-body text-on-surface focus:border-cinnamon focus:ring-cinnamon">
+        </div>
+        <div class="grid grid-cols-2 gap-md">
+          <div>
+            <label for="f-sku" class="block font-caption text-caption font-medium text-on-surface mb-xs">SKU</label>
+            <input id="f-sku" type="text" required placeholder="FG-030" class="w-full rounded border-outline bg-surface-container-low text-body-md font-body text-on-surface focus:border-cinnamon focus:ring-cinnamon">
+          </div>
+          <div>
+            <label for="f-price" class="block font-caption text-caption font-medium text-on-surface mb-xs">Selling price (₱)</label>
+            <input id="f-price" type="number" min="0" step="0.01" placeholder="6.00" class="w-full rounded border-outline bg-surface-container-low text-body-md font-body text-on-surface focus:border-cinnamon focus:ring-cinnamon">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-md">
+          <div>
+            <label for="f-category" class="block font-caption text-caption font-medium text-on-surface mb-xs">Category</label>
+            <select id="f-category" class="w-full rounded border-outline bg-surface-container-low text-body-md font-body text-on-surface focus:border-cinnamon focus:ring-cinnamon">
+              <option value="Bread">Bread &amp; pastries</option>
+              <option value="Drinks">Drinks</option>
+              <option value="Frozen">Ice cream &amp; frozen</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-source" class="block font-caption text-caption font-medium text-on-surface mb-xs">Source</label>
+            <select id="f-source" class="w-full rounded border-outline bg-surface-container-low text-body-md font-body text-on-surface focus:border-cinnamon focus:ring-cinnamon">
+              <option value="Baked in-house">Baked in-house</option>
+              <option value="Resold">Resold</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-md">
+          <div>
+            <label for="f-unit" class="block font-caption text-caption font-medium text-on-surface mb-xs">Size / variant <span class="text-on-surface-variant font-normal">(optional)</span></label>
+            <input id="f-unit" type="text" placeholder="e.g. 1.5L" class="w-full rounded border-outline bg-surface-container-low text-body-md font-body text-on-surface focus:border-cinnamon focus:ring-cinnamon">
+          </div>
+          <div>
+            <label for="f-status" class="block font-caption text-caption font-medium text-on-surface mb-xs">Status</label>
+            <select id="f-status" class="w-full rounded border-outline bg-surface-container-low text-body-md font-body text-on-surface focus:border-cinnamon focus:ring-cinnamon">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+        <p id="form-error" class="hidden font-caption text-caption text-danger" role="alert"></p>
+        <div class="flex items-center justify-end gap-md pt-sm">
+          <button id="cancel-modal-btn" type="button" class="px-lg py-sm rounded border border-outline bg-surface-container-lowest text-on-surface font-label text-button-label hover:bg-surface-container">Cancel</button>
+          <button id="save-btn" type="submit" class="px-lg py-sm rounded bg-primary text-on-primary font-label text-button-label hover:bg-sidebar-hover">Save product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Remove Confirmation Modal -->
+  <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-espresso/50 flex items-center justify-center p-xl" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+    <div class="w-full max-w-sm bg-surface-container-lowest border border-outline rounded-md shadow-lg p-xl flex flex-col gap-lg">
+      <h2 id="delete-title" class="font-section text-section-heading text-on-surface">Remove product?</h2>
+      <p id="delete-text" class="font-body text-body-md text-on-surface-variant"></p>
+      <div class="flex items-center justify-end gap-md">
+        <button id="delete-cancel" type="button" class="px-lg py-sm rounded border border-outline bg-surface-container-lowest text-on-surface font-label text-button-label hover:bg-surface-container">Cancel</button>
+        <button id="delete-confirm" type="button" class="px-lg py-sm rounded bg-danger text-on-danger font-label text-button-label hover:opacity-90">Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-6 right-6 z-50 bg-espresso text-white px-lg py-sm rounded shadow-lg font-body text-body-md" role="status" aria-live="polite"></div>
+
+  <script>
+    // Seed data: bakery price list (list-of-products.txt). Finished goods reuse the FG-### SKUs from Product Stock.
+    // Price is null where no selling price has been set yet.
+    const seed = [];
+    const add = (sku, name, category, source, price, unit = '', status = 'Active') =>
+      seed.push({ sku, name, category, source, price, unit, status });
+
+    // Bread & pastries (baked in-house)
+    add('FG-001', 'Classic Pandesal', 'Bread', 'Baked in-house', null);
+    add('FG-002', 'Spanish Bread', 'Bread', 'Baked in-house', null);
+    add('FG-003', 'Ensaymada', 'Bread', 'Baked in-house', 6);
+    add('FG-004', 'Monay', 'Bread', 'Baked in-house', null);
+    add('FG-005', 'Pan de Coco', 'Bread', 'Baked in-house', 6);
+    add('FG-006', 'Pudding Bread', 'Bread', 'Baked in-house', null);
+    [['King Roll', 6], ['Pan de Julia', 6], ['Hawaiian Bread', 6], ['Hopia', 5], ['Siacoy', 5],
+     ['Francis Orig', 5], ['Chocolate Crinkles', 6], ['Fig Pie', 5], ['Everlasting', 5], ['Elorde', 5],
+     ['Mushroom', 5], ['Corn Bread', 5], ['Choco German', 6], ['Binangkal', 5], ['Papaya Bread', 5],
+     ['Cheese Bread', 6], ['Yoyo', 6]].forEach(([n, p], i) => add('FG-' + String(7 + i).padStart(3, '0'), n, 'Bread', 'Baked in-house', p));
+    add('FG-024', 'Graciosa Loaf', 'Bread', 'Baked in-house', 28);
+
+    // Drinks (resold)
+    [['Pepsi', '1.5L', 75], ['Coke', '1.5L', 75], ['Royal', '1.5L', 75], ['Sprite', '1.5L', 75], ['Mountain Dew', '1.5L', 75],
+     ['Coke Mismo', 'Mismo', 15], ['Royal Mismo', 'Mismo', 15], ['Sprite Mismo', 'Mismo', 15]]
+      .forEach(([n, u, p], i) => add('BEV-' + String(i + 1).padStart(3, '0'), n, 'Drinks', 'Resold', p, u));
+
+    // Ice cream & frozen (resold)
+    const frozen = [
+      ['Cornetto Disc Matcha Crumble', 25, 'Disc'], ['Cornetto Disc Choco Almond', 25, 'Disc'],
+      ['Cornetto Disc Choco Cookies', 25, 'Disc'], ['Cornetto Disc Cookies and Cream', 25, 'Disc'],
+      ['Selecta Limited Edition: Tres Leches', 350, '1.3L'], ['Selecta Limited Edition: Strawberry Cheesecake', 350, '1.3L'],
+      ['Selecta Limited Edition: Tiramisu', 350, '1.3L'],
+      ['Selecta Cup: Choco', 25, 'Cup'], ['Selecta Cup: Boom Boom Chocolate', 25, 'Cup'],
+      ['Selecta Cup: Boom Boom Cookies & Cream', 25, 'Cup'], ['Selecta Cup: Crunchy Max', 25, 'Cup'],
+      ['3-in-1 Birthday Ice Cream', 140, '750ml'], ['Selecta Creamdae: Cookies & Rocky Road', 245, '1.3L'],
+      ['Supreme: Cookies & Cream', 350, '1.4L tub'], ['Supreme: Choco Almond Fudge', 350, '1.4L tub'],
+      ['Supreme: Coffee Crumble', 350, '1.4L tub'], ['Supreme: Rocky Road', 350, '1.4L tub'],
+      ['Supreme: Double Dutch', 350, '1.4L tub'], ['Supreme: Super Thick Vanilla', 350, '1.4L tub'],
+      ['Supreme: Super Thick Avocado', 350, '1.4L tub'],
+    ];
+    frozen.forEach(([n, p, u], i) => add('FRZ-' + String(i + 1).padStart(3, '0'), n, 'Frozen', 'Resold', p, u));
+
+    // Products are saved in this browser (localStorage) so added, edited and removed items survive a refresh.
+    const STORAGE_KEY = 'pdg.inventory.products.v1';
+    function loadProducts() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (Array.isArray(saved) && saved.every((p) => p && p.sku && p.name && p.category)) return saved;
+      } catch (_) { /* fall back to seed data */ }
+      return seed.slice();
+    }
+    function saveProducts() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.products)); return true; }
+      catch (_) { return false; }
+    }
+    const state = { products: [], page: 1, pageSize: 10, editingSku: null, deletingSku: null };
+    state.products = loadProducts();
+
+    let toastTimer;
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 2500);
+    }
+
+    const CATEGORY = {
+      Bread:  { label: 'Bread & pastries',    badge: 'bg-secondary-container text-on-secondary-container' },
+      Drinks: { label: 'Drinks',              badge: 'bg-success-container text-on-success-container' },
+      Frozen: { label: 'Ice cream & frozen',  badge: 'bg-info-container text-on-info-container' },
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const rows = $('product-rows');
+    const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const pad = (n) => String(n).padStart(2, '0');
+    const peso = (n) => n == null ? null : '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function filtered() {
+      const q = $('product-search').value.trim().toLowerCase();
+      const cat = $('category-filter').value;
+      const st = $('status-filter').value;
+      return state.products.filter((p) =>
+        (cat === 'all' || p.category === cat) &&
+        (st === 'all' || p.status === st) &&
+        (!q || (p.name + ' ' + p.sku + ' ' + p.unit).toLowerCase().includes(q)));
+    }
+
+    function renderKpis() {
+      const count = (c) => state.products.filter((p) => p.category === c).length;
+      $('kpi-total').textContent = pad(state.products.length);
+      $('kpi-bread').textContent = pad(count('Bread'));
+      $('kpi-drinks').textContent = pad(count('Drinks'));
+      $('kpi-frozen').textContent = pad(count('Frozen'));
+    }
+
+    function render() {
+      renderKpis();
+      const list = filtered();
+      const pages = Math.max(1, Math.ceil(list.length / state.pageSize));
+      state.page = Math.min(state.page, pages);
+      const start = (state.page - 1) * state.pageSize;
+      const slice = list.slice(start, start + state.pageSize);
+
+      if (!slice.length) {
+        rows.innerHTML = '<tr><td colspan="6" class="px-xl py-2xl text-center font-body text-body-md text-on-surface-variant">No products match your search or filters.</td></tr>';
+      } else {
+        rows.innerHTML = slice.map((p) => {
+          const cat = CATEGORY[p.category];
+          const price = peso(p.price);
+          const active = p.status === 'Active';
+          return `
+          <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+            <td class="px-xl py-lg">
+              <p class="font-table text-table-cell font-medium text-on-surface">${esc(p.name)}</p>
+              <p class="font-caption text-caption text-on-surface-variant tabular-nums">${esc(p.sku)}${p.unit ? ' · ' + esc(p.unit) : ''}</p>
+            </td>
+            <td class="px-xl py-lg"><span class="inline-flex items-center px-sm py-xs rounded ${cat.badge} font-label text-badge-label">${cat.label}</span></td>
+            <td class="px-xl py-lg font-table text-table-cell text-on-surface-variant">${esc(p.source)}</td>
+            <td class="px-xl py-lg font-table text-table-cell tabular-nums ${price ? 'text-on-surface' : 'text-on-surface-variant'}">${price || 'Not set'}</td>
+            <td class="px-xl py-lg"><span class="inline-flex items-center gap-xs px-sm py-xs rounded-full ${active ? 'bg-success-container text-on-success-container' : 'bg-surface-container text-on-surface-variant'} font-label text-badge-label"><span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-success' : 'bg-on-surface-variant'}"></span>${p.status}</span></td>
+            <td class="px-xl py-lg text-right">
+              <div class="inline-flex items-center gap-sm">
+                <button type="button" data-action="edit" data-sku="${esc(p.sku)}" aria-label="Edit ${esc(p.name)}" class="inline-flex items-center justify-center w-8 h-8 rounded border border-outline bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change"><span class="material-symbols-outlined text-[16px]">edit</span></button>
+                <button type="button" data-action="remove" data-sku="${esc(p.sku)}" aria-label="Remove ${esc(p.name)}" class="inline-flex items-center justify-center w-8 h-8 rounded border border-outline bg-surface-container-lowest text-danger hover:bg-danger-container transition-colors duration-state-change"><span class="material-symbols-outlined text-[16px]">delete</span></button>
+              </div>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+
+      const from = list.length ? start + 1 : 0;
+      $('page-info').textContent = `Showing ${from}–${start + slice.length} of ${list.length} products`;
+      $('page-label').textContent = `Page ${state.page} of ${pages}`;
+      $('prev-page').disabled = state.page <= 1;
+      $('next-page').disabled = state.page >= pages;
+    }
+
+    // Filters & paging
+    ['input', 'change'].forEach((evt) => {
+      $('product-search').addEventListener(evt, () => { state.page = 1; render(); });
+      $('category-filter').addEventListener(evt, () => { state.page = 1; render(); });
+      $('status-filter').addEventListener(evt, () => { state.page = 1; render(); });
+    });
+    $('prev-page').addEventListener('click', () => { state.page--; render(); });
+    $('next-page').addEventListener('click', () => { state.page++; render(); });
+
+    // Add / edit modal
+    const modal = $('product-modal');
+    const form = $('product-form');
+    const err = $('form-error');
+    const showModal = (el, show) => el.classList.toggle('hidden', !show);
+
+    function nextSku(category) {
+      const prefix = { Bread: 'FG', Drinks: 'BEV', Frozen: 'FRZ' }[category];
+      const max = state.products
+        .filter((p) => p.sku.startsWith(prefix + '-'))
+        .reduce((m, p) => Math.max(m, parseInt(p.sku.split('-')[1], 10) || 0), 0);
+      return `${prefix}-${String(max + 1).padStart(3, '0')}`;
+    }
+
+    function openModal(sku) {
+      state.editingSku = sku || null;
+      err.classList.add('hidden');
+      form.reset();
+      if (sku) {
+        const p = state.products.find((x) => x.sku === sku);
+        $('modal-title').textContent = 'Edit product';
+        $('save-btn').textContent = 'Save changes';
+        $('f-name').value = p.name; $('f-sku').value = p.sku; $('f-price').value = p.price ?? '';
+        $('f-category').value = p.category; $('f-source').value = p.source;
+        $('f-unit').value = p.unit; $('f-status').value = p.status;
+      } else {
+        $('modal-title').textContent = 'Add new product';
+        $('save-btn').textContent = 'Save product';
+        $('f-sku').value = nextSku($('f-category').value);
+      }
+      showModal(modal, true);
+      $('f-name').focus();
+    }
+
+    $('open-add-modal-btn').addEventListener('click', () => openModal());
+    $('close-modal-btn').addEventListener('click', () => showModal(modal, false));
+    $('cancel-modal-btn').addEventListener('click', () => showModal(modal, false));
+    $('f-category').addEventListener('change', () => {
+      if (!state.editingSku) {
+        $('f-sku').value = nextSku($('f-category').value);
+        $('f-source').value = $('f-category').value === 'Bread' ? 'Baked in-house' : 'Resold';
+      }
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = $('f-name').value.trim();
+      const sku = $('f-sku').value.trim().toUpperCase();
+      const priceRaw = $('f-price').value.trim();
+      const fail = (msg) => { err.textContent = msg; err.classList.remove('hidden'); };
+
+      if (!name) return fail('Please enter a product name.');
+      if (!sku) return fail('Please enter a SKU.');
+      if (priceRaw !== '' && (isNaN(Number(priceRaw)) || Number(priceRaw) < 0)) return fail('Selling price must be a positive number.');
+      if (state.products.some((p) => p.sku === sku && p.sku !== state.editingSku)) return fail(`SKU ${sku} is already used by another product.`);
+
+      const record = {
+        sku, name,
+        category: $('f-category').value,
+        source: $('f-source').value,
+        price: priceRaw === '' ? null : Number(priceRaw),
+        unit: $('f-unit').value.trim(),
+        status: $('f-status').value,
+      };
+      if (state.editingSku) {
+        const i = state.products.findIndex((p) => p.sku === state.editingSku);
+        state.products[i] = record;
+      } else {
+        state.products.unshift(record);
+        state.page = 1;
+      }
+      const saved = saveProducts();
+      showModal(modal, false);
+      render();
+      toast((state.editingSku ? `${record.name} updated` : `${record.name} added`) + (saved ? '' : ' (could not save to this browser)'));
+    });
+
+    // Remove
+    const delModal = $('delete-modal');
+    rows.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const sku = btn.dataset.sku;
+      if (btn.dataset.action === 'edit') return openModal(sku);
+      const p = state.products.find((x) => x.sku === sku);
+      state.deletingSku = sku;
+      $('delete-text').textContent = `${p.name} (${p.sku}) will be removed from the products database.`;
+      showModal(delModal, true);
+    });
+    $('delete-cancel').addEventListener('click', () => showModal(delModal, false));
+    $('delete-confirm').addEventListener('click', () => {
+      const removed = state.products.find((p) => p.sku === state.deletingSku);
+      state.products = state.products.filter((p) => p.sku !== state.deletingSku);
+      saveProducts();
+      showModal(delModal, false);
+      render();
+      if (removed) toast(`${removed.name} removed`);
+    });
+
+    [modal, delModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) showModal(m, false); }));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { showModal(modal, false); showModal(delModal, false); }
+    });
+
+    render();
+  </script>
+</body>
+</html>
