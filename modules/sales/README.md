@@ -17,6 +17,7 @@ The prototype is desktop-first and uses browser-native HTML, CSS, and JavaScript
 - Cashier dashboard with Asia/Manila business date, dynamically derived summary cards, recent transactions, and upcoming pickups.
 - Quick links to Point of Sale and Pre-orders.
 - Functional POS product search, category filtering, stock display, cart editing, centavo totals, and pre-payment validation.
+- POS stock alerts that list low/out-of-stock products and identify the affected Sales → Point of Sale workflow; values remain local demo stock.
 - Cash-only walk-in checkout with payment/change validation and a single-write Sales data update.
 - Historical receipt generation, search, viewing, print, and reprint for walk-in sales and pre-order deposits.
 - Pre-order customer and pickup validation, configurable provisional minimum deposit, cash change/balance calculation, one-write confirmation, history filters, and saved acknowledgment rendering.

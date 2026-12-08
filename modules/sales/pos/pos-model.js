@@ -16,6 +16,10 @@ export function filterProducts(products, query = '', category = 'all') {
       || product.productId.toLocaleLowerCase('en-PH').includes(term)));
 }
 
+export function getStockAlerts(products) {
+  return products.filter(product => product.stockStatus === 'low' || product.stockStatus === 'out');
+}
+
 export function calculateCart(cart) {
   let totalQuantity = 0;
   let subtotalCentavos = 0;

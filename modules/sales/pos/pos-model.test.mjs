@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { salesProducts } from '../data/sales-seed.js';
 import { getPosSnapshot } from './pos-stock.js';
-import { calculateCart, filterProducts, quantityError, validateCartForPayment } from './pos-model.js';
+import { calculateCart, filterProducts, getStockAlerts, quantityError, validateCartForPayment } from './pos-model.js';
 
 const catalog = salesProducts.map(product => ({ ...product, sellable: true }));
 
@@ -43,6 +43,14 @@ test('quantities reject zero, negatives, decimals, and values above availability
   assert.equal(quantityError(100, 100), '');
   assert.match(quantityError(101, 100), /Only 100 available/);
   assert.match(quantityError(1, 0), /Only 0 available/);
+});
+
+test('stock alerts include low and out-of-stock products only', () => {
+  assert.deepEqual(getStockAlerts([
+    { productId: 'in-stock', stockStatus: 'in' },
+    { productId: 'low-stock', stockStatus: 'low' },
+    { productId: 'out-of-stock', stockStatus: 'out' },
+  ]).map(product => product.productId), ['low-stock', 'out-of-stock']);
 });
 
 test('payment validation rejects empty carts, out-of-stock lines, and removed products', () => {

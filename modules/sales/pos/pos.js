@@ -2,7 +2,7 @@ import { initializeLayout } from '../components/sales-layout.js';
 import { icon } from '../components/icons.js';
 import { formatPeso } from '../data/sales-model.js';
 import { completeWalkInSale, createCheckoutId, CheckoutError } from '../data/sales-checkout.js';
-import { calculateCart, filterProducts, quantityError, validateCartForPayment } from './pos-model.js';
+import { calculateCart, filterProducts, getStockAlerts, quantityError, validateCartForPayment } from './pos-model.js';
 import { calculateCashPayment, parseCashCentavos } from './payment-model.js';
 import { getPosSnapshot } from './pos-stock.js';
 import { renderReceipt } from '../receipts/receipt-renderer.js';
@@ -72,6 +72,7 @@ function stockLabel(product) {
 
 function renderProducts() {
   if (!snapshot) {
+    updateStockAlertButton();
     elements.catalogError.textContent = snapshotError || 'Product availability could not be verified.';
     elements.catalogError.hidden = false;
     elements.productGrid.replaceChildren();
@@ -80,6 +81,7 @@ function renderProducts() {
     elements.productGrid.append(empty);
     return;
   }
+  updateStockAlertButton();
   elements.catalogError.hidden = true;
   renderCategoryOptions(snapshot.products);
   const products = filterProducts(snapshot.products, elements.search.value.trim(), elements.category.value);
@@ -111,6 +113,42 @@ function renderProducts() {
     return card;
   });
   elements.productGrid.replaceChildren(...cards);
+}
+
+function updateStockAlertButton() {
+  const count = snapshot ? getStockAlerts(snapshot.products).length : '—';
+  document.querySelector('#stock-alert-count').textContent = String(count);
+  document.querySelector('#stock-alert-button').disabled = !snapshot;
+}
+
+function renderStockAlerts(products) {
+  const alerts = getStockAlerts(products);
+  const list = document.querySelector('#stock-alert-list');
+  if (!alerts.length) {
+    const empty = document.createElement('p');
+    empty.className = 'stock-alert-empty';
+    empty.textContent = 'No low-stock or out-of-stock products right now.';
+    list.replaceChildren(empty);
+    return;
+  }
+  const rows = alerts.map(product => {
+    const row = document.createElement('article');
+    row.className = `stock-alert-row stock-alert-${product.stockStatus}`;
+    const details = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = product.name;
+    const identifier = document.createElement('span');
+    identifier.textContent = `${categoryName(product.category)} · ${product.productId}`;
+    details.append(name, identifier);
+    const status = document.createElement('span');
+    status.className = 'stock-alert-status';
+    status.textContent = product.stockStatus === 'out'
+      ? 'Out of stock · 0 available'
+      : `Low stock · ${product.availableQuantity.toLocaleString('en-PH')} available`;
+    row.append(details, status);
+    return row;
+  });
+  list.replaceChildren(...rows);
 }
 
 function cartValidation() {
@@ -385,6 +423,27 @@ elements.cartLines.addEventListener('change', event => {
 });
 elements.search.addEventListener('input', renderProducts);
 elements.category.addEventListener('change', renderProducts);
+const stockAlertDialog = document.querySelector('#stock-alert-dialog');
+const stockAlertButton = document.querySelector('#stock-alert-button');
+let stockAlertReturnFocus = null;
+stockAlertButton.addEventListener('click', () => {
+  const fresh = getSnapshot();
+  render();
+  if (!fresh) {
+    setMessage(document.querySelector('#stock-alert-error'), snapshotError || 'Stock availability could not be verified.');
+    renderStockAlerts([]);
+  } else {
+    setMessage(document.querySelector('#stock-alert-error'), '');
+    renderStockAlerts(fresh.products);
+  }
+  stockAlertReturnFocus = stockAlertButton;
+  stockAlertDialog.showModal();
+  document.querySelector('#close-stock-alerts').focus();
+});
+document.querySelector('#close-stock-alerts').addEventListener('click', () => stockAlertDialog.close());
+stockAlertDialog.addEventListener('close', () => {
+  if (stockAlertReturnFocus?.isConnected) stockAlertReturnFocus.focus();
+});
 elements.clear.addEventListener('click', () => {
   if (!cart.length || !window.confirm('Clear all items from the current order?')) return;
   cart.splice(0, cart.length); setMessage(elements.cartError, ''); showFeedback('Current order cleared.'); render();

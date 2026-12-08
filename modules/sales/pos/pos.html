@@ -17,7 +17,7 @@
       <p id="pos-feedback" class="pos-feedback no-print" role="status" aria-live="polite" hidden></p>
       <div class="pos-workspace">
         <section class="catalog-panel" aria-labelledby="catalog-title">
-          <div class="catalog-heading"><div><h2 id="catalog-title">Product catalog</h2><p>Availability shown is local demo stock.</p></div></div>
+          <div class="catalog-heading"><div><h2 id="catalog-title">Product catalog</h2><p>Availability shown is local demo stock.</p></div><button id="stock-alert-button" class="button button-secondary stock-alert-button" type="button" aria-haspopup="dialog">Stock Alerts <span id="stock-alert-count" class="stock-alert-count">0</span></button></div>
           <div class="catalog-filters">
             <div class="search-control"><label for="product-search">Search products</label><input id="product-search" type="search" placeholder="Name or product ID" autocomplete="off"></div>
             <div class="category-control"><label for="category-filter">Category</label><select id="category-filter"><option value="all">All Products</option></select></div>
@@ -37,6 +37,13 @@
       </div>
     </main>
   </div>
+
+  <dialog id="stock-alert-dialog" class="order-review stock-alert-dialog" aria-labelledby="stock-alert-title">
+    <div class="review-heading"><div><h2 id="stock-alert-title">Stock alerts and affected module</h2><p>Local demo stock status for products that need attention.</p></div><button id="close-stock-alerts" class="dialog-close" type="button" aria-label="Close stock alerts">×</button></div>
+    <p class="stock-alert-impact-note">Out-of-stock products cannot be added to new walk-in sales in <strong>Sales → Point of Sale</strong>. Low-stock products can still be sold while available. Pre-orders are future demand and do not reserve stock.</p>
+    <p id="stock-alert-error" class="pos-error dialog-error" role="alert" hidden></p>
+    <div id="stock-alert-list" class="stock-alert-list" aria-live="polite"></div>
+  </dialog>
 
   <dialog id="order-review" class="order-review" aria-labelledby="payment-title">
     <section id="payment-panel">
