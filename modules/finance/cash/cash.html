@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cash & bank | Finance | Pan De Gaianna</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=Poppins:wght@500;600;650;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles/finance.css">
+  <script type="module" src="./cash.js"></script>
+</head>
+<body class="finance-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <aside id="finance-sidebar" class="finance-sidebar" aria-label="Finance workspace"></aside>
+  <div class="finance-workspace">
+    <header id="finance-header" class="finance-header"></header>
+    <main id="main-content" tabindex="-1">
+    <div class="page-heading"><div><h1>Cash & bank</h1></div></div>
+    <p id="feedback" class="feedback" role="status" hidden></p>
+    <div class="split">
+      <section class="panel"><h2>Accounts</h2><div id="accounts"></div></section>
+      <section class="panel"><h2>Add an account</h2><div id="account-form"></div></section>
+    </div>
+    <section class="panel">
+      <div class="panel-head"><h2>Transactions</h2><label>Account <select id="account-filter"></select></label></div>
+      <div id="movements"></div>
+      <div id="reconcile-section">
+        <h3>Reconcile to bank statement</h3>
+        <div id="reconcile"></div>
+      </div>
+    </section>
+    <section class="panel" id="history-panel"><h2>Reconciliation history</h2><div id="history"></div></section>
+  </main>
+    <noscript><p class="noscript-notice">Enable JavaScript to load the Finance navigation and page content.</p></noscript>
+  </div>
+</body>
+</html>
