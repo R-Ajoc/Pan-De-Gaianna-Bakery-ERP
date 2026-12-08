@@ -2,7 +2,7 @@ import { getPlanningSnapshot, checkPlanMaterials, planDemand } from '../data/pla
 import { getProductionOrders } from '../data/production-orders-store.js';
 import { readHandoffs } from '../data/handoff-store.js';
 import { readReceiverState } from '../data/mock-receiver-state.js';
-import { reviewPlan, releasePlan, receiveHandoff, receiveCancelledMaterials } from '../data/mock-receiver.js';
+import { reviewPlan, releasePlan, receiveHandoff, receiveCancelledMaterials } from '../data/mock-receiver.js?v=shortage-2';
 import { availabilityOf } from '../data/planning-model.js';
 
 const find = selector => document.querySelector(selector);
@@ -27,12 +27,14 @@ function render() {
   }));
   const demands=snapshot.demands.filter(demand=>demand.additionalRequired>0);
   find('#receiver-demands').replaceChildren(...(demands.length?demands.map(demand=>action(`Create plan for ${demand.reference} · ${demand.additionalRequired} pcs`,()=>planDemand(demand.reference))):[node('p','All requests have planning coverage.')]));
-  const submissions=readHandoffs().filter(item=>item.destination===role||(role==='Inventory'&&item.kind==='purchasing-shortage'&&state.responses[item.reference]));
+  const submissions=readHandoffs().filter(item=>item.destination===role||(role==='Inventory'&&item.kind==='purchasing-shortage'&&state.responses[item.reference]?.decision==='Purchase arranged'));
   find('#receiver-empty').hidden=submissions.length>0;
   find('#receiver-submissions').replaceChildren(...submissions.map(item=>{
     const response=state.responses[item.reference], controls=node('div',''); controls.className='receiver-actions';
     if (role==='Inventory'&&item.kind==='purchasing-shortage') {
       controls.append(action('Receive replenishment',()=>receiveHandoff(item.reference,'replenish'),Boolean(state.replenishments[item.reference])));
+    } else if (role==='Purchasing'&&item.kind==='purchasing-shortage'&&(!response||response.decision==='Acknowledged by Purchasing')) {
+      controls.append(action('Process purchase',()=>receiveHandoff(item.reference,'purchase')),action('Reject request',()=>receiveHandoff(item.reference,'reject')));
     } else if (!response) {
       if (['shortage-review','cancellation-review'].includes(item.kind)) controls.append(action('Approve',()=>receiveHandoff(item.reference,'approve')),action('Reject',()=>receiveHandoff(item.reference,'reject')));
       else controls.append(action(item.kind==='material-request'?'Issue required ingredients':item.kind==='finished-goods'?'Confirm finished-goods receipt':item.kind==='unused-return'?'Confirm unused-material return':item.kind==='production-report'?'Acknowledge production report':'Acknowledge record',()=>receiveHandoff(item.reference,item.kind==='material-request'?'issue':'acknowledge')));

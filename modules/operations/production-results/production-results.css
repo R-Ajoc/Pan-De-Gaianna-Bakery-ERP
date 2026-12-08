@@ -64,3 +64,6 @@
 .operations-app .result-tabs { display:flex; overflow-x:auto; border-bottom:1px solid var(--border); margin-top:20px; }
 .operations-app .result-tabs button { flex-shrink:0; padding:16px 18px; background:transparent; border:0; border-bottom:3px solid transparent; color:var(--muted); font:500 14px var(--body-font); cursor:pointer; }
 .operations-app .result-tabs button[aria-selected=true] { color:var(--espresso); border-bottom-color:var(--cinnamon); }
+
+.operations-app .result-button { white-space:normal; text-align:center; }
+.operations-app .result-disclosure-body .action-group { margin-top:var(--section-gap); }

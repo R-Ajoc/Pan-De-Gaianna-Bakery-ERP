@@ -15,14 +15,11 @@ test('Admin release, Purchasing replenishment, Inventory issuance and result rec
     const reference = planning.planDemand('DEM-004');
     assert.throws(()=>receiver.reviewPlan(reference,'Confirmed'), /Check/);
     planning.checkPlanMaterials(reference);
-    planning.prepareShortageRequest(reference);
-    let plan = planning.getPlanningSnapshot().plans.find(item=>item.reference===reference);
-    const shortage = handoffs.submitHandoff('shortage-review',plan.shortageRequest.reference,'Admin',{
-      plan:reference,date:plan.date,shortages:plan.materials.filter(item=>item.shortage>0).map(({name,unit,required,shortage})=>({name,unit,required,shortage}))});
-    receiver.receiveHandoff(shortage.reference,'approve');
+    const {reportShortage}=await import('../shortage-store.js');
+    reportShortage(reference);
     const purchase = handoffs.readHandoffs().find(item=>item.kind==='purchasing-shortage');
     assert.throws(()=>receiver.receiveHandoff(purchase.reference,'replenish'), /Purchasing/);
-    receiver.receiveHandoff(purchase.reference,'acknowledge');
+    receiver.receiveHandoff(purchase.reference,'purchase');
     receiver.receiveHandoff(purchase.reference,'replenish');
     receiver.receiveHandoff(purchase.reference,'replenish');
     assert.equal(Object.keys(readReceiverState().replenishments).length,1);

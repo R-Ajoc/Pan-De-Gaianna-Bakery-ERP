@@ -22,6 +22,7 @@ export function materialReceiptStatus(order) {
 }
 
 export function orderNextAction(order) {
+  if(order.progress)return order.progress.action;
   if (['Completed', 'Cancelled'].includes(order.status)) {
     return { type: 'none', label: '', reason: 'This order is closed.' };
   }
@@ -34,7 +35,7 @@ export function orderNextAction(order) {
   if (order.automaticMaterials) {
     const blocker=startBlocker(order);
     const short=!order.materials.length||order.materials.some(line=>!Number.isFinite(line.available)||line.available+1e-8<line.required);
-    return blocker ? {type:short?'materials':'overview',label:short?'Review shortage':'Review start checks',reason:blocker} : {type:'start',label:'Start production',reason:'Starting this batch automatically records its ingredient deduction.'};
+    return blocker ? {type:short?'shortage':'overview',label:short?'Report shortage':'Review start checks',reason:blocker} : {type:'start',label:'Start production',reason:'Starting this batch automatically records its ingredient deduction.'};
   }
   if (!allMaterialsIssued(order)) {
     return { type: 'materials', label: 'Review materials', reason: 'Inventory must issue all required materials before production can start.' };

@@ -1,17 +1,43 @@
 # Operations Module — Baker Prototype
 
-## Final simplified workflow — first revision implemented
+## Final simplified workflow — start, shortage and batch progress revisions implemented
 
 Business decision: each branch bakes locally and ingredient deduction happens when a batch is processed. This prototype defines **Start production** as that event. Sales demand, plan creation and viewing availability do not deduct stock. No separate Baker material-request or receipt-acknowledgement action is required.
 
 Revision sequence:
 
 1. **Implemented:** automatic ingredient check/deduction when starting a batch. The Baker Materials tab shows requirements, current available quantities, deducted quantities and a reference. Historical already-issued allocations are preserved without a second deduction.
-2. **Next:** simplify Report shortage routing to Purchasing, with approvals handled inside the agreed purchasing process. Finance is not the Baker's shortage destination. The previous Admin-review mock shortage route remains until this phase is implemented.
-3. **Next:** add the simple batch timeline and recipe-stage updates, retaining separate production statuses.
-4. **Next:** align finalization/Finance submission wording and complete branch-scoped shared contracts with Inventory. The current Results tabs and receiver confirmations remain usable.
+2. **Implemented:** Report shortage goes directly to Purchasing from the batch or plan. Purchasing processes or rejects it; Inventory separately receives replenishment. Finance is not the Baker's shortage destination. The old Admin-review route remains readable only for historical mock records, not new Baker submissions.
+3. **Implemented:** automatic batch timeline and a single next action. No manual recipe-stage updates are required. Results are submitted to Inventory together.
+4. **Implemented:** Finalize & submit to Finance completes the batch and submits the finalized production record. Next: agree shared branch-scoped contracts with the connecting module owners.
 
 The assigned header branch is the demonstration `BR-001` / Branch 01 from `data/operations-context.js`; replace it with authenticated branch context. Existing single-branch fixtures belong to that branch. Full multi-branch datasets and real role enforcement are not implemented by this revision.
+
+### Shortage reporting and receiving
+
+Orders and Planning use the same `components/shortage-dialog.js` and `data/shortage-store.js`. A report is plan-scoped: it covers only the remaining shortage after already deducted/allocated ingredients are accounted for. It records branch, plan, linked active orders, needed date, required/available/missing ingredient quantities, units and submission time. Both entry points reuse one open request, including after reload. Rejected or received requests remain in history; another report is allowed only when a shortage remains.
+
+New handoffs use kind `purchasing-shortage`, destination `Purchasing`, source plan reference and `payload.branchId`, `plan`, `date`, `orderReferences`, `reportNumber`, `shortages`. Each shortage line contains `name`, `unit`, remaining `required`, `available`, and `shortage` (quantity requested). The local submission reference is the shared request identifier. Inventory/Purchasing should replace this local adapter with their agreed request/response contract; neither reporting nor purchasing processing increases stock.
+
+In the mock receiving desk, select Purchasing and choose **Process purchase** or **Reject request**. Processing changes the sender status to Awaiting Inventory delivery receipt. Inventory can then choose **Receive replenishment**, which records one delivery for the full reported shortage. Repeating receipt cannot add stock twice. Rejected/unprocessed purchases cannot receive a delivery. Real Inventory integration must supply actual delivery quantities, including partial deliveries; the current mock receipt assumes the full requested quantities were delivered.
+
+Baker pages reload on response changes. Opening a report or clicking Recheck availability refreshes stock comparison; Start remains guarded by the batch's current ingredients. The progress strip shows Reported, Purchase arranged, Inventory delivery received, and Availability sufficient. No separate Baker acknowledgement or Finance request is required. Historical Admin-routed records are retained without fabricating a new submission.
+
+### Batch progress and fewer Baker actions
+
+Orders and Results share the event-based timeline: **Ready → Started → Results saved → Submitted → Inventory confirmed → Completed**. It advances from saved events, not timers or manual Mixing/Proofing/Baking updates. Actual baking instructions remain in Method. On-hold batches show the blocking reason. Historical records without event timestamps remain readable without invented times.
+
+The Baker starts an eligible batch, records output/quality and consumption/waste, then saves. Saving opens Transfers & completion for review. **Submit results to Inventory** prepares the accepted-goods transfer and submits the production report, goods and any unused-material return with one action. `submitBatchResults` uses one outbox write through `submitHandoffs`; retrying the same payload reuses the existing submissions. These remain separate receiving records so Inventory can acknowledge each required item.
+
+The timeline waits for the report acknowledgement, full accepted-goods receipt and any unused-material return confirmation. Only then does **Finalize production** become available, including as the next action on the order. Finalization also submits the production record to Finance; Finance acknowledgement is separate. Local mock handoffs do not transmit data to another computer or a live departmental service.
+
+### Finalization and Finance handoff
+
+**Finalize & submit to Finance** is available only after required Inventory confirmations. The completion event is saved first; the finalized report is then queued for Finance. A Finance storage failure leaves the batch completed, clearly reports the pending handoff and offers **Send to Finance** in Results → Transfers & completion. Retrying does not repeat production completion, ingredient deduction or an existing Finance submission. Historical completed records are not sent merely by opening the page; they can be submitted explicitly with that same button.
+
+`submitProductionRecordToFinance` sends kind `production-record`, source result reference, destination Finance. Its immutable payload contains branch ID, order/batch/plan/recipe references, revision, production date, planned and actual quantities, variance, accepted/defective quantities and reason, per-unit ingredient allocation/consumption/waste/unused amounts and reasons, finalization timestamp when known, and transfer/return confirmation evidence. It sends quantities for Finance costing; Operations does not create prices, expenses or payments. Finance acknowledgement does not change stock or determine batch completion. CSV export is a download and does not change submission status.
+
+The mock receiving desk's Finance role acknowledges this record. Sender status distinguishes pending submission, submitted/awaiting acknowledgement, and acknowledged. All remain browser-local mock events until the real module replaces the adapter.
 
 ### Automatic start and Inventory boundary
 
@@ -22,6 +48,14 @@ The adapter derives physical mock balances from the shared ingredient fixtures, 
 Inventory should replace `processBatch` / the snapshot provider with an authenticated branch-scoped atomic check-and-deduct operation, keyed by branch/order and returning a movement reference and timestamp. The browser-local implementation is a single-user demonstration, not a concurrent multi-user stock service. Preserve this boundary when connecting the modules.
 
 For a clean starting fixture, PO-003 can start because its Pandesal ingredients are available; PO-004 is blocked by the Spanish Bread shortage. Starting PO-003 deducts its 15 kg flour once, leaving zero flour in the branch. This means part of a multi-product plan can be executable while another batch remains short. Current individual batch readiness is the authority for Start.
+
+## Final interface review — December 8, 2026
+
+Reviewed the five Baker screens: Dashboard, Recipes, Production Planning, Production Orders and Production Results. Action groups use a shared 12px gap and wrap; plan-linked order navigation and batch shortage actions have 20px separation from tables. Finance actions share an explicit action group. Segmented views and tabs retain their connected appearance. Long action labels can wrap. Stylesheet/entry-script versions allow normal reloads to show the revision.
+
+Verified recipe search/empty-state recovery and method navigation, plan filters and Sales demand navigation, linked order navigation, Ready order actions, cancellation dialog without submission, completed result controls, Finance status and shared layout widths at the available 1280px browser viewport. The dashboard alert SVG has a separate exclamation dot inside its circle; the no-shortage state now uses a check and No shortages. Fixed singular batch wording and clarified missing historical submission evidence. Phone viewport emulation was unavailable; responsive wrapping rules were inspected but no phone-size browser run is claimed.
+
+Validation: 48 workflow tests passed, all Operations JavaScript syntax checked, HTML IDs and local script/stylesheet paths checked, and git diff whitespace checks passed. No browser console errors were observed on the reviewed pages. Authentication/logout and live module transport remain integration work. This review does not reset saved demo data.
 
 ## Previous workflow revision (historical)
 

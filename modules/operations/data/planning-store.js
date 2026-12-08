@@ -1,3 +1,4 @@
+import { assignedBranch } from './operations-context.js';
 import { branchInventorySnapshot } from './batch-inventory-adapter.js';
 import { productionOrderSeeds } from './production-order-seed.js';
 import { readReceiverState } from './mock-receiver-state.js';
@@ -53,6 +54,7 @@ function planningState() {
     if (receiver.releases.some(order => order.planReference === plan.reference)) plan.executionLinked = true;
   }
   for (const delivery of Object.values(receiver.replenishments)) {
+    if(delivery.branchId && delivery.branchId!==assignedBranch.id)continue;
     for (const line of delivery.lines) {
       const material = state.rawMaterials.find(item => item.name === line.name && item.unit === line.unit);
       if (material) material.quantity += line.shortage;

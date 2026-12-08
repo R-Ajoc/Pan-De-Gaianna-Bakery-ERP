@@ -1,3 +1,7 @@
+import { renderProductionTimeline } from '../components/production-timeline.js';
+import { finalizeProductionResult } from '../data/production-results-store.js';
+import { createShortageDialog } from '../components/shortage-dialog.js';
+import { latestShortageRequest, shortageRequestStatus, activeShortageRequest } from '../data/shortage-store.js';
 import { renderHandoff } from '../components/handoff-action.js';
 import { initializeLayout } from '../components/operations-layout.js';
 import { icon } from '../components/icons.js';
@@ -160,6 +164,9 @@ function renderList() {
     const chevron = textElement('span', '', 'order-row-chevron');
     chevron.innerHTML = icon('chevron');
     chevron.setAttribute('aria-hidden', 'true');
+    const productionStatus=textElement('div','');
+    productionStatus.append(statusBadge(order.status));
+    if(!['Production in progress','Ready to start','Completed','Cancelled'].includes(order.stage))productionStatus.append(textElement('small',order.stage,'order-secondary-text'));
     const row = document.createElement('tr');
     row.className = 'order-navigation-row';
     row.append(
@@ -167,7 +174,7 @@ function renderList() {
       cell(order.product),
       cell(`${formatQuantity(order.quantity)} ${order.unit}`, 'numeric'),
       cell(schedule),
-      cell(statusBadge(order.status)),
+      cell(productionStatus),
       cell(materialReceiptStatus(order)),
       cell(chevron, 'order-navigation-cell'),
     );
@@ -283,13 +290,14 @@ function renderDetails() {
   find('#order-plan-link').textContent = order.planReference;
   find('#order-plan-link').href = `../production-plans/production-plans.html?plan=${encodeURIComponent(order.planReference)}`;
   find('#order-stage').textContent = order.stage;
+  renderProductionTimeline(find('#order-timeline'),order.progress);
   find('#order-next-action').hidden = next.type === 'none';
   find('#order-next-action').textContent = next.label;
   find('#order-next-reason').textContent = next.reason;
   find('#order-actions-menu').hidden = closed || Boolean(order.cancellationRequest);
   find('#order-priority').hidden = (
     closed
-    || (!order.cancellationRequest && ['start', 'method'].includes(next.type))
+    || (!order.cancellationRequest && ['start', 'results', 'finalize'].includes(next.type))
   );
   find('#order-priority-message').textContent = order.cancellationRequest
     ? 'Cancellation requested · Awaiting Admin review. The order has not been cancelled.'
@@ -309,9 +317,12 @@ function renderDetails() {
     item.append(symbol, textElement('span', label), textElement('small', passed ? 'Passed' : 'Pending'));
     return item;
   }));
+  const shortageRequest=latestShortageRequest(order.planReference);
+  if(next.type==='shortage'&&activeShortageRequest(order.planReference))find('#order-next-action').textContent='View shortage request';
   summary(find('#issuance-summary'), [
     ['Deduction reference', order.deductionReference || 'Recorded when production starts'],
     ['Ingredients', materialReceiptStatus(order)],
+    ...(shortageRequest?[['Purchasing request',`${shortageRequest.reference} - ${shortageRequestStatus(shortageRequest)}`]]:[]),
     ['Started', order.startedAt ? new Date(order.startedAt).toLocaleString('en-PH',{timeZone:'Asia/Manila'}) : ['Completed','In progress'].includes(order.status) ? 'Historical batch' : 'Not started'],
   ]);
   find('#issued-rows').replaceChildren(...order.materials.map(material => {
@@ -327,13 +338,13 @@ function renderDetails() {
   }));
   find('#issued-region').hidden = !order.materials.length;
   find('#materials-empty').hidden = order.materials.length > 0;
-  find('#review-plan-shortage').hidden=order.status!=='On hold';
-  find('#review-plan-shortage').href=`../production-plans/production-plans.html?plan=${encodeURIComponent(order.planReference)}&tab=materials`;
+  find('#report-order-shortage').hidden=order.status!=='On hold'&&!shortageRequest;
+  find('#report-order-shortage').textContent=shortageRequest?'View shortage request':'Report shortage';
   let resultLink=find('#order-results-link');
   if (!resultLink) { resultLink=document.createElement('a'); resultLink.id='order-results-link'; resultLink.className='order-button secondary'; find('#order-stage').after(resultLink); }
-  resultLink.textContent=order.status==='Completed'?'View results':'Record results';
+  resultLink.textContent=order.status==='Completed'?'View results':'Open results';
   resultLink.href=`../production-results/production-results.html?order=${encodeURIComponent(order.reference)}`;
-  resultLink.hidden=!['In progress','Completed'].includes(order.status);
+  resultLink.hidden=order.status!=='Completed';
   renderMethod(order);
   const cancellation = order.cancellationRequest;
   find('#cancellation-record').hidden = !cancellation;
@@ -417,20 +428,32 @@ function perform(
     message('#order-feedback', success);
     return true;
   } catch (error) {
+    orders = getProductionOrders();
+    renderList();
+    renderDetails();
     message(feedback, error.message, true);
     return false;
   }
 }
 
-find('#order-next-action').addEventListener('click', () => {
+const shortageDialog=createShortageDialog(()=>{orders=getProductionOrders();renderList();if(currentReference)renderDetails();});
+find('#report-order-shortage').addEventListener('click',event=>shortageDialog.open(currentOrder().planReference,event.currentTarget));
+find('#order-next-action').addEventListener('click',event => {
   const next = orderNextAction(currentOrder());
-  if (next.type === 'start') {
+  if (next.type === 'shortage') {
+    shortageDialog.open(currentOrder().planReference,event.currentTarget);
+  } else if (next.type === 'start') {
     perform(
       () => startOrder(currentReference),
       'Production started. Ingredient deduction recorded once for this batch.',
     );
+  } else if(next.type==='results'){
+    location.assign(`../production-results/production-results.html?order=${encodeURIComponent(currentReference)}&tab=${next.section||'output'}`);
+  } else if(next.type==='finalize'){
+    perform(()=>finalizeProductionResult(currentReference),'Production completed and submitted to Finance. Awaiting Finance acknowledgement.');
   } else if (['materials', 'method', 'overview'].includes(next.type)) {
     selectTab(next.type, true, true);
+    if(next.type==='overview')find('#start-requirements').open=true;
   }
 });
 

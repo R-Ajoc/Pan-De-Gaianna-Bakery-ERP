@@ -1,11 +1,11 @@
-import { renderHandoff } from '../components/handoff-action.js';
+import { createShortageDialog } from '../components/shortage-dialog.js';
+import { latestShortageRequest, shortageRequestStatus, activeShortageRequest } from '../data/shortage-store.js';
 import { initializeLayout } from '../components/operations-layout.js';
 import { icon } from '../components/icons.js';
 import {
   getPlanningSnapshot,
   savePlan,
   checkPlanMaterials,
-  prepareShortageRequest,
   planDemand,
   allocateDemandToPlan,
   storageNotice,
@@ -872,40 +872,12 @@ function renderDetails() {
   find('#material-check-time').textContent = plan.materialsCheckedAt
     ? `Last checked ${formatTimestamp(plan.materialsCheckedAt)}`
     : 'Last check time not recorded';
-  find('#prepare-request').hidden = planAvailability(plan) !== 'Shortage' || Boolean(plan.shortageRequest);
-  const request = plan.shortageRequest;
-  find('#plan-request-link').hidden = !request;
-  find('#jump-shortage').textContent = request
-    ? `${request.reference} · ${request.status}`
-    : '';
-  find('#request-title').textContent = request
-    ? `Internal shortage request ${request.reference}`
-    : 'Internal shortage request';
-  find('#shortage-submission').hidden = !request;
-  if (request) renderHandoff(find('#shortage-submission'), {kind: 'shortage-review', source: request.reference, destination: 'Admin', payload: {plan: plan.reference, date: plan.date, shortages: shortages.map(m => ({name:m.name, unit:m.unit, required:m.required, shortage:m.shortage}))}, label: 'Submit shortage request for review', disabled: !shortages.length || !plan.materialsChecked, buttonClass: 'plan-button primary'});
-  summary(find('#request-summary'), [
-    ['Production plan', plan.reference],
-    ['Needed by', `${formatPlanDate(plan.date)} · ${formatPlanTime(plan.startTime)}`],
-    ['Request preparation', request ? 'Prepared' : 'Not prepared'],
-    ['Purchasing handoff', 'Pending — receipt and approval are not recorded'],
-    ['Created', formatTimestamp(request?.createdAt)],
-  ]);
-  find('#shortage-rows').replaceChildren(...shortages.map(material => row([
-    material.name,
-    amount(material.required, material.unit),
-    amount(material.available, material.unit),
-    amount(material.shortage, material.unit),
-  ])));
-  find('#shortage-current-note').hidden = shortages.length > 0;
-  find('#shortage-region').hidden = !shortages.length;
-  const checked = planAvailability(plan) === 'Available';
-  find('#shortage-current-note-title').textContent = checked
-    ? 'No current ingredient shortages'
-    : 'Material availability needs checking';
-  find('#shortage-current-note-message').textContent = checked
-    ? 'Recorded stock covers the current requirements. The existing request remains available for review.'
-    : 'Recheck material availability to review the current shortages for this plan.';
-  find('#shortage-current-note [data-empty-icon]').innerHTML = icon(checked ? 'check' : 'results');
+  const request=latestShortageRequest(plan.reference);
+  find('#prepare-request').hidden=planAvailability(plan)!=='Shortage';
+  find('#prepare-request').textContent=activeShortageRequest(plan.reference)?'View shortage request':'Report shortage';
+  find('#plan-request-link').hidden=!request;
+  find('#jump-shortage').textContent=request?`${request.reference} - ${shortageRequestStatus(request)}`:'';
+
 }
 
 function openPlan(
@@ -1068,12 +1040,8 @@ find('#check-materials').addEventListener('click', () => perform(() => {
   }
   checkPlanMaterials(currentReference);
 }, 'Availability rechecked against current recorded stock.'));
-find('#prepare-request').addEventListener('click', () => perform(() => {
-  if (dirty) {
-    throw new Error('Save changes and check materials before preparing a request.');
-  }
-  prepareShortageRequest(currentReference);
-}, 'Internal shortage request saved in this browser. Purchasing handoff is pending.'));
+const shortageDialog=createShortageDialog(()=>{snapshot=getPlanningSnapshot();renderList();renderDemand();if(currentReference)renderDetails();});
+find('#prepare-request').addEventListener('click',event=>shortageDialog.open(currentReference,event.currentTarget));
 find('#shortages-only').addEventListener('change', () => renderMaterials(currentPlan()));
 find('#materials-empty-action').addEventListener('click', () => {
   if (planAvailability(currentPlan()) === 'Not checked') {
@@ -1085,13 +1053,7 @@ find('#materials-empty-action').addEventListener('click', () => {
   find('#shortages-only').focus();
 });
 find('#review-materials').addEventListener('click', () => selectTab('materials', true));
-const requestDialog = find('#shortage-request-dialog');
-find('#jump-shortage').addEventListener('click', () => {
-  requestDialog.showModal();
-  find('#close-shortage-request').focus();
-});
-find('#close-shortage-request').addEventListener('click', () => requestDialog.close());
-requestDialog.addEventListener('close', () => find('#jump-shortage').focus());
+find('#jump-shortage').addEventListener('click',event=>shortageDialog.open(currentReference,event.currentTarget));
 const tabs = [...workspace.querySelectorAll('[role="tab"]')];
 for (const tab of tabs) {
   tab.addEventListener('click', () => selectTab(tab.dataset.tab));

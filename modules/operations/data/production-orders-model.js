@@ -11,7 +11,7 @@ export function buildProductionOrders(plans, changes={}, released=[], receiver={
     const issue=receiver.issues[seed.reference];
     const decision=receiver.decisions[seed.reference];
     const status=decision?.status==='Approved'?'Cancelled':change.started?'In progress':issue?'Ready':seed.status;
-    return { ...seed, status, stage:status==='Cancelled'?'Cancelled':change.started?'Mixing':issue?'Awaiting receipt acknowledgement':seed.stage,
+    return { ...seed, status, stage:status==='Cancelled'?'Cancelled':change.started?'Production in progress':issue?'Awaiting receipt acknowledgement':seed.stage,
       issuanceReference:issue?.reference||seed.issuanceReference,
       date:plan.date,startTime:plan.startTime,planningStatus:plan.planningStatus,
       product:recipe.productName,recipeName:recipe.name,quantity:recipe.yieldQuantity,unit:recipe.yieldUnit,

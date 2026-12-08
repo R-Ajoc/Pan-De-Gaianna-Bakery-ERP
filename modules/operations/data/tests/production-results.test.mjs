@@ -85,7 +85,7 @@ test('local results persist, transfers are idempotent and receipt-gated finaliza
     snapshot=store.getProductionResultSnapshot();assert.equal(snapshot.records['PO-002'].transfer.reference,'FGT-002');
     assert.equal(snapshot.records['PO-002'].transfer.quantity,490);
     assert.equal(resultStatus(snapshot.records['PO-002']),'Transfer prepared');
-    assert.equal(snapshot.orders.find(order=>order.reference==='PO-002').stage,'Transfer prepared');
+    assert.equal(snapshot.orders.find(order=>order.reference==='PO-002').stage,'Results saved');
     // Preparation remains editable, and saving revised quantities discards its draft transfer.
     store.saveProductionResult('PO-002',draft());
     assert.equal(store.getProductionResultSnapshot().records['PO-002'].transfer,undefined);

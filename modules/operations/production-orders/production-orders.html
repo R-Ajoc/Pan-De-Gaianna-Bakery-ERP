@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=Poppins:wght@500;600;650;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../styles/operations.css">
-  <link rel="stylesheet" href="./production-orders.css">
-  <script type="module" src="./production-orders.js"></script>
+  <link rel="stylesheet" href="../styles/operations.css?v=operations-review-2">
+  <link rel="stylesheet" href="./production-orders.css?v=operations-review-2">
+  <script type="module" src="./production-orders.js?v=operations-review-2"></script>
 </head>
 <body class="operations-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -72,7 +72,7 @@
           <a id="back-to-orders" class="order-button order-back" href="./production-orders.html">Back to orders</a>
           <div class="order-titlebar">
             <div class="order-title"><h1 id="order-detail-title" tabindex="-1"></h1><span id="order-status-badge"></span></div>
-            <div class="order-header-actions">
+            <div class="order-header-actions action-group">
               <button id="order-next-action" class="order-button primary" type="button" aria-describedby="order-next-reason" hidden></button>
               <details id="order-actions-menu" class="order-actions-menu">
                 <summary class="order-button secondary">Actions</summary>
@@ -99,12 +99,8 @@
           <button id="tab-method" type="button" role="tab" aria-selected="false" aria-controls="panel-method" data-order-tab="method" tabindex="-1">Method</button>
         </div>
         <section id="panel-overview" class="order-tab-panel" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
-          <h2>Current stage</h2><p id="order-stage" class="order-stage"></p>
-          <section class="order-section" aria-labelledby="start-title">
-            <h2 id="start-title">Start prerequisites</h2>
-            <p class="order-hint">Starting the batch checks current ingredient balances and records the deduction automatically.</p>
-            <ul id="start-checks" class="start-checks"></ul>
-          </section>
+          <h2>Batch progress</h2><p id="order-stage" class="order-stage"></p><ol id="order-timeline" class="batch-timeline" aria-label="Batch progress"></ol>
+          <details id="start-requirements" class="order-section batch-start-checks"><summary id="start-title">Start checks</summary><p class="order-hint">Starting the batch checks ingredient balances and records the deduction automatically.</p><ul id="start-checks" class="start-checks"></ul></details>
           <section id="cancellation-record" class="order-section" aria-labelledby="cancellation-record-title" hidden>
             <h2 id="cancellation-record-title">Cancellation request</h2>
             <div id="cancellation-submission"></div><dl id="cancellation-summary" class="order-summary"></dl>
@@ -123,7 +119,7 @@
             <span class="orders-empty-icon" data-order-icon="bread" aria-hidden="true"></span>
             <h2>No material requirements recorded</h2><p>Ingredient requirements will appear here when a valid recipe is assigned.</p>
           </div>
-          <a id="review-plan-shortage" class="order-button secondary" hidden>Review shortage in plan</a>
+          <button id="report-order-shortage" type="button" class="order-button secondary" aria-haspopup="dialog" aria-controls="shortage-dialog" hidden>Report shortage</button>
         </section>
         <section id="panel-method" class="order-tab-panel" role="tabpanel" aria-labelledby="tab-method" tabindex="0" hidden>
           <div id="order-instructions" class="order-instructions"></div>
