@@ -1,0 +1,24 @@
+.sales-app .receipt-print-surface{width:min(100%,410px);margin:18px auto 0;padding:20px;border:1px solid var(--border);border-radius:8px;background:#fff;color:#1c1917;font:12px/1.45 var(--body-font)}
+.sales-app .receipt-brand{margin:0;text-align:center;font:600 17px/1.3 var(--heading-font)}
+.sales-app .receipt-demo-label{margin:5px 0 14px;text-align:center;font-size:9px;font-weight:700;letter-spacing:.6px}
+.sales-app .receipt-details,.sales-app .receipt-totals{margin:0;padding:10px 0;border-top:1px dashed #a8a29e}
+.sales-app .receipt-detail{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+.sales-app .receipt-detail dt{color:#57534e}.sales-app .receipt-detail dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.sales-app .receipt-items{width:100%;border-collapse:collapse;text-align:left}
+.sales-app .receipt-items td{padding:8px 0;border-top:1px dashed #a8a29e;vertical-align:top;font-size:11px}
+.sales-app .receipt-items td:first-child{width:70%}.sales-app .receipt-items td strong,.sales-app .receipt-item-detail{display:block}
+.sales-app .receipt-item-detail{margin-top:2px;color:#57534e;font-size:10px}
+.sales-app .receipt-line-total{text-align:right;white-space:nowrap}
+.sales-app .receipt-totals .receipt-detail:nth-child(3){padding-top:6px;border-top:1px solid #78716c;font-weight:700}
+.sales-app .receipt-thanks{margin:12px 0 0;padding-top:10px;border-top:1px dashed #a8a29e;text-align:center;font-weight:600}
+@media print{
+  @page{size:80mm auto;margin:4mm}
+  html,body.sales-app{width:80mm!important;min-width:0!important;margin:0!important;padding:0!important;background:#fff!important}
+  body.sales-app *{visibility:hidden!important;box-shadow:none!important}
+  body.sales-app .receipt-print-surface,body.sales-app .receipt-print-surface *{visibility:visible!important}
+  body.sales-app .receipt-print-surface{position:absolute!important;inset:0 auto auto 0!important;width:72mm!important;max-width:72mm!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#fff!important;color:#000!important;font:9pt/1.35 Arial,sans-serif!important;break-inside:avoid}
+  body.sales-app .receipt-brand{font-size:12pt!important}
+  body.sales-app .receipt-demo-label{font-size:7pt!important}
+  body.sales-app .receipt-items td{font-size:8pt!important}
+  body.sales-app .receipt-item-detail{font-size:7pt!important}
+}

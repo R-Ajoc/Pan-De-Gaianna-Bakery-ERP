@@ -1,9 +1,20 @@
-// Illustrative records only. These are never persisted or used for transactions.
-export const sampleBatches = Object.freeze([
-  { reference: 'PRD-001', product: 'Pandesal', detail: 'Classic breakfast rolls', quantity: 500, scheduled: '05:00 AM', status: 'Completed' },
-  { reference: 'PRD-002', product: 'Spanish Bread', detail: 'Sweet butter-filled rolls', quantity: 240, scheduled: '06:30 AM', status: 'In progress' },
-  { reference: 'PRD-003', product: 'Ensaymada', detail: 'Soft, cheese-topped brioche', quantity: 120, scheduled: '08:00 AM', status: 'Ready' },
-  { reference: 'PRD-004', product: 'Pandesal', detail: 'Afternoon production batch', quantity: 400, scheduled: '10:00 AM', status: 'Ready' },
-  { reference: 'PRD-005', product: 'Spanish Bread', detail: 'Afternoon production batch', quantity: 180, scheduled: '11:00 AM', status: 'On hold' },
-]);
-export const sampleShortage = Object.freeze({ ingredient: 'Bread flour', required: '25 kg', available: '15 kg', shortage: '10 kg', batch: 'PRD-005' });
+import { sampleProductionPlans } from './sample-production-plans.js';
+import { getProductionOrders } from './production-orders-store.js';
+import { sampleProductionDate } from './sample-scenario.js';
+
+// Dashboard and Orders project the same execution records. Draft material and
+// cancellation requests do not alter production status or Inventory quantities.
+export const sampleBatches = Object.freeze(getProductionOrders()
+  .filter(order => order.date === sampleProductionDate)
+  .map(order => Object.freeze({ ...order, orderReference:order.reference,
+    reference:order.batchReference, detail:`${order.planReference} · ${order.recipeName}`,
+  })));
+
+// Alerts reuse the exact material rows shown in Planning, without double-counting
+// a plan-level shortage once for every affected batch.
+export const sampleShortages = Object.freeze(sampleProductionPlans.flatMap(plan => {
+  const batches = sampleBatches.filter(batch => batch.planReference === plan.reference && batch.status === 'On hold');
+  if (!batches.length) return [];
+  return plan.materials.filter(material => material.available != null && material.shortage > 0)
+    .map(material => Object.freeze({ ...material, planReference: plan.reference, batches: batches.map(batch => batch.reference) }));
+}));

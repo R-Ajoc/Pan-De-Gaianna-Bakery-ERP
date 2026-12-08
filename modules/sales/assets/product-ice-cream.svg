@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" role="img" aria-label="Ice cream cone icon">
+  <rect width="96" height="72" rx="12" fill="#FAF6EF"/>
+  <path d="m31 35 17 29 17-29" fill="#DDB892" stroke="#A66A3F" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M31 36a17 17 0 1 1 34 0z" fill="#F2D5A5" stroke="#A66A3F" stroke-width="3" stroke-linejoin="round"/>
+  <path d="m40 51 9 2m-3 6 6 1" fill="none" stroke="#A66A3F" stroke-width="2" stroke-linecap="round"/>
+</svg>

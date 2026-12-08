@@ -8,12 +8,18 @@ const paths = {
   orders: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v4H9Zm0 9h6m-6 4h6"/>',
   results: '<path d="m3 7 9-4 9 4-9 4Zm0 0v11l9 4 9-4V7M12 11v11m-5-9 3 1"/>',
   arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
+  back: '<path d="M19 12H5m7-7-7 7 7 7"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15 15 6 6"/>',
   check: '<path d="m5 12 4 4L19 6"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   pause: '<path d="M9 7v10m6-10v10"/><circle cx="12" cy="12" r="9"/>',
+  'circle-alert': '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/>',
   alert: '<path d="m12 3 10 18H2Zm0 6v5m0 3v1"/>',
   chevron: '<path d="m9 5 7 7-7 7"/>',
 };
-export function icon(name, className = '') {
+export function icon(
+  name,
+  className = '',
+) {
   return `<svg class="icon ${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.orders}</svg>`;
 }

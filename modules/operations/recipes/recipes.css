@@ -1,2 +1,429 @@
-/* Recipe Management: reserve feature-specific styles for the next phase.
-   The Phase 1 placeholder uses ../styles/operations.css. */
+.operations-app .recipes-page h1 {
+  font-size: var(--font-size-page-title);
+  font-weight: 600;
+}
+
+.operations-app .recipe-panel {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 2px 3px #3d2b1f03;
+}
+
+.operations-app .recipe-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  padding: 20px;
+}
+
+.operations-app .recipe-search {
+  flex: 1 1 280px;
+  max-width: 420px;
+  min-width: 0;
+}
+
+.operations-app .recipe-category {
+  flex: 0 1 240px;
+  min-width: 0;
+}
+
+.operations-app :is(.recipe-search, .recipe-category) label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.operations-app :is(.recipe-search input, .recipe-category select) {
+  width: 100%;
+  height: 44px;
+  padding: 10px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--text);
+  font-size: var(--font-size-body);
+}
+
+.operations-app .recipe-search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.operations-app .recipes-page :is(input, select, button, a):focus-visible {
+  outline: 3px solid var(--cinnamon);
+  outline-offset: 3px;
+}
+
+.operations-app .recipe-count {
+  margin-left: auto;
+  padding-bottom: 12px;
+  color: var(--muted);
+  font-size: var(--font-size-meta);
+  white-space: nowrap;
+}
+
+.operations-app .recipe-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font: 500 var(--font-size-body)/1.4 var(--body-font);
+  cursor: pointer;
+}
+
+.operations-app .recipe-button.secondary-button {
+  background: var(--white);
+  border-color: var(--border);
+  color: var(--espresso);
+}
+
+.operations-app .recipe-button.secondary-button:hover {
+  background: var(--cream);
+  border-color: var(--wheat);
+}
+
+.operations-app .recipe-table-scroll {
+  overflow-x: auto;
+}
+
+.operations-app #recipe-list .recipe-table {
+  min-width: 660px;
+}
+
+.operations-app .recipe-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--font-size-body);
+}
+
+.operations-app .recipe-table th {
+  padding: 14px 20px;
+  background: #fbfaf8;
+  border-block: 1px solid var(--border);
+  font-size: var(--font-size-table-heading);
+  font-weight: 600;
+}
+
+.operations-app .recipe-table td {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.operations-app .recipe-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.operations-app .recipe-table .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.operations-app .recipe-navigation-row {
+  cursor: pointer;
+}
+
+.operations-app .recipe-navigation-row:hover,
+.operations-app .recipe-navigation-row:focus-within {
+  background: var(--cream);
+}
+
+.operations-app .recipe-link {
+  display: inline-block;
+  padding-block: 6px;
+  color: var(--cinnamon);
+  font-weight: 500;
+}
+
+.operations-app .recipe-link:hover {
+  text-decoration: underline;
+}
+
+.operations-app .recipe-secondary-text {
+  display: block;
+  color: var(--muted);
+  font-size: var(--font-size-meta);
+  line-height: 1.6;
+}
+
+.operations-app .recipe-navigation-cell {
+  width: 48px;
+}
+
+.operations-app .recipe-row-chevron {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+.operations-app .recipe-row-chevron .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.operations-app .recipe-record-header {
+  padding: 20px 24px 24px;
+}
+
+.operations-app .recipe-record-header h1 {
+  font-size: var(--font-size-record-title);
+}
+
+.operations-app .recipe-back {
+  margin: -4px 0 12px -10px;
+  padding-inline: 10px;
+  color: var(--cinnamon);
+}
+
+.operations-app .recipe-back:hover {
+  background: var(--cream);
+}
+
+.operations-app .recipe-back .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.operations-app .recipe-record-identity {
+  margin-top: 8px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.operations-app .recipe-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 64px;
+  margin: 24px 0 0;
+}
+
+.operations-app .recipe-summary dt {
+  color: var(--muted);
+  font-size: var(--font-size-meta);
+  margin-bottom: 8px;
+}
+
+.operations-app .recipe-summary dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.operations-app .recipe-tabs {
+  display: flex;
+  overflow-x: auto;
+  padding-inline: 24px;
+  border-block: 1px solid var(--border);
+}
+
+.operations-app .recipe-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 14px 16px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--font-size-body);
+  cursor: pointer;
+}
+
+.operations-app .recipe-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--cinnamon);
+  color: var(--espresso);
+}
+
+.operations-app .recipe-tabs button:hover {
+  background: var(--cream);
+}
+
+.operations-app .recipe-tabs button:focus-visible {
+  outline-offset: -4px;
+}
+
+.operations-app #ingredient-count {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--cream);
+  color: var(--espresso);
+  font-size: var(--font-size-meta);
+}
+
+.operations-app .recipe-tab-panel {
+  padding: 24px;
+}
+
+.operations-app .ingredient-note {
+  margin-bottom: 16px;
+  color: var(--muted);
+  font-size: var(--font-size-meta);
+}
+
+.operations-app .ingredient-table th:last-child {
+  width: 40%;
+}
+
+.operations-app .recipe-method-stage + .recipe-method-stage {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.operations-app .recipe-method-stage h2 {
+  margin-bottom: 10px;
+  font-size: var(--font-size-section-title);
+  font-weight: 500;
+}
+
+.operations-app .recipe-method-stage p {
+  max-width: 75ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+}
+
+.operations-app .recipe-baking-setting {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 40px 12px 0;
+}
+
+.operations-app .recipe-baking-setting span {
+  color: var(--muted);
+  font-size: var(--font-size-meta);
+}
+
+.operations-app .recipe-baking-setting strong {
+  font-weight: 500;
+}
+
+.operations-app .recipe-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.operations-app .recipe-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  margin-bottom: 18px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--cinnamon);
+}
+
+.operations-app .recipe-empty-icon .icon {
+  width: 32px;
+  height: 32px;
+}
+
+.operations-app .recipe-empty h2 {
+  font-size: var(--font-size-empty-title);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.operations-app .recipe-empty p {
+  max-width: 42ch;
+  margin-top: 10px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.operations-app .recipe-empty > .recipe-button {
+  margin-top: 20px;
+}
+
+.operations-app .recipe-feedback {
+  margin-bottom: 16px;
+  color: var(--warning);
+}
+
+.operations-app .recipes-page [hidden] {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .operations-app .recipe-toolbar,
+  .operations-app .recipe-record-header,
+  .operations-app .recipe-tab-panel {
+    padding: 16px;
+  }
+
+  .operations-app .recipe-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .operations-app .recipe-category {
+    flex: 1 1 220px;
+  }
+
+  .operations-app .recipe-table :is(th, td) {
+    padding-inline: 16px;
+  }
+
+  .operations-app .recipe-record-header h1 {
+    font-size: var(--font-size-record-title-mobile);
+  }
+
+  .operations-app .recipe-summary {
+    gap: 20px 32px;
+  }
+
+  .operations-app .recipe-tabs {
+    padding-inline: 4px;
+  }
+
+  .operations-app .recipe-empty {
+    min-height: 280px;
+    padding: 32px 16px;
+  }
+
+  .operations-app .recipe-empty-icon {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+/* Recipe revision form uses the existing table, button and modal language. */
+.operations-app .recipe-editor { width:min(1000px,calc(100% - 40px)); max-height:calc(100dvh - 48px); overflow:auto; padding:28px; border:1px solid var(--border); border-radius:var(--radius); background:var(--white); color:var(--text); }
+.operations-app .recipe-editor::backdrop { background:#29252480; }
+.operations-app:has(.recipe-editor[open]) { overflow:hidden; }
+.operations-app .recipe-editor-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--action-gap); margin-bottom:24px; }
+.operations-app .recipe-editor-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; margin:20px 0; }
+.operations-app .recipe-editor label { display:flex; flex-direction:column; gap:8px; }
+.operations-app .recipe-editor :is(input,select,textarea) { width:100%; min-width:100px; min-height:44px; padding:10px 12px; border:1px solid var(--border); border-radius:var(--radius); background:white; color:var(--text); font:inherit; }
+.operations-app .recipe-editor textarea { min-height:100px; resize:vertical; }
+.operations-app .recipe-editor .recipe-table { min-width:680px; }
+.operations-app .recipe-editor h3 { margin:24px 0 12px; }
+.operations-app .recipe-editor-actions, .operations-app #add-recipe-ingredient { margin-top:20px; }
+.operations-app .recipe-button.primary-button { color:white; background:var(--espresso); }
+.operations-app .recipe-button:disabled { opacity:.55; cursor:not-allowed; }
+.operations-app #recipe-source-note { margin:12px 0; line-height:1.6; }
+.operations-app #recipe-source-note a { color:var(--cinnamon); text-decoration:underline; }
+@media(max-width:700px){.operations-app .recipe-editor-fields{grid-template-columns:1fr;}.operations-app .recipe-editor{padding:20px;}}
+
+.operations-app .recipe-editor-heading { position:sticky; top:-28px; z-index:1; padding:12px 0; background:var(--white); }
+@media(max-width:700px){.operations-app .recipe-editor-heading{top:-20px;}}
+
+.operations-app .recipe-title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; }
+.operations-app .recipe-title h1 { overflow-wrap: anywhere; }
