@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" role="img" aria-label="Bakery bread illustration">
+  <rect width="96" height="72" rx="12" fill="#FAF6EF"/>
+  <path d="M17 45c0-15 12-26 31-26s31 11 31 26v8H17z" fill="#DDB892" stroke="#A66A3F" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M34 29c-4 4-6 8-6 13m22-17c-5 4-7 9-7 14m23-11c-4 4-6 8-6 13" fill="none" stroke="#FAF6EF" stroke-width="4" stroke-linecap="round"/>
+  <path d="M13 56h70" stroke="#3D2B1F" stroke-width="3" stroke-linecap="round"/>
+</svg>
