@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leave Requests | Pan De Gaianna Bakery ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../hr.css">
+</head>
+<body class="hr-app" data-page="leave">
+  <aside class="hr-sidebar" aria-label="HR workspace">
+    
+<div class="brand">
+  <span class="brand-mark">
+    <svg class="icon" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="1.7"
+         stroke-linecap="round" stroke-linejoin="round"
+         aria-hidden="true">
+      <path d="M5 10a4 4 0 0 1 0-8h14a4 4 0 0 1 0 8v10H5Z"/>
+      <path d="m9 6 1 3m4-3 1 3"/>
+    </svg>
+  </span>
+  <span>Pan De Gianna</span>
+</div>
+
+    <div class="workspace-name">Human Resources</div>
+    <nav aria-label="HR navigation">
+      <div class="nav-group">
+        <div class="nav-group-title">Overview</div>
+        <a class="nav-link" href="../index.html">HR Overview</a>
+        <a class="nav-link" href="../employees/employees.html">Employee Directory</a>
+        <a class="nav-link" href="../attendance/attendance.html">Attendance &amp; Shifts</a>
+        <a class="nav-link is-active" href="leave.html">Leave Requests</a>
+        <a class="nav-link" href="../payroll/payroll.html">Payroll Calculator</a>
+      </div>
+      
+    </nav>
+  </aside>
+
+  <div class="hr-workspace">
+    <header class="hr-header">
+      <div class="breadcrumb">
+        <span>Human Resources</span>
+        <span>&rsaquo;</span>
+        <span class="breadcrumb-current">Leave Requests</span>
+      </div>
+      <div class="profile">
+        <span class="avatar">HR</span>
+        <div>
+          <strong>HR Officer</strong>
+          <small>Bakery Operations</small>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <div class="page-heading">
+        <div>
+          <h1>Leave Requests</h1>
+          <p class="page-description">Review and update employee leave applications.</p>
+        </div>
+      </div>
+
+      <section class="surface" aria-labelledby="leave-title">
+        <div class="panel-heading">
+          <h2 id="leave-title">Submitted Requests</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Type</th>
+                <th>Dates</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="leave-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="leave-dialog" aria-labelledby="leave-dialog-title">
+      <div class="dialog-header">
+        <div>
+          <h2 id="leave-dialog-title">Leave Request Details</h2>
+          <p id="leave-review-status"></p>
+        </div>
+        <button type="button" class="dialog-close" id="close-leave-dialog" aria-label="Close leave details">&times;</button>
+      </div>
+
+      <form id="leave-review-form">
+        <div class="dialog-body">
+          <dl class="field-grid leave-details">
+            <div>
+              <dt>Employee</dt>
+              <dd id="leave-detail-employee"></dd>
+            </div>
+            <div>
+              <dt>Request Date</dt>
+              <dd id="leave-detail-requested"></dd>
+            </div>
+            <div>
+              <dt>Leave Type</dt>
+              <dd id="leave-detail-type"></dd>
+            </div>
+            <div>
+              <dt>Leave Balance</dt>
+              <dd id="leave-detail-balance"></dd>
+            </div>
+            <div>
+              <dt>Date From</dt>
+              <dd id="leave-detail-from"></dd>
+            </div>
+            <div>
+              <dt>Date To</dt>
+              <dd id="leave-detail-to"></dd>
+            </div>
+            <div>
+              <dt>Duration</dt>
+              <dd id="leave-detail-duration"></dd>
+            </div>
+            <div>
+              <dt>Approval Date</dt>
+              <dd id="leave-detail-approved"></dd>
+            </div>
+            <div class="field-span">
+              <dt>Leave Description</dt>
+              <dd id="leave-detail-description"></dd>
+            </div>
+          </dl>
+          <div class="field leave-review-field">
+            <label for="leave-remarks">HR Remarks</label>
+            <textarea id="leave-remarks" rows="3" maxlength="2000"></textarea>
+          </div>
+          <div class="field leave-review-field leave-attachments">
+            <label for="leave-files">Supporting Files</label>
+            <ul id="leave-file-list"></ul>
+            <p id="leave-files-empty">No documents attached.</p>
+            <input id="leave-files" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple aria-describedby="leave-file-help">
+            <small id="leave-file-help">Attach certificates received from the employee. PDF, PNG, or JPEG, up to 2 MB total per request.</small>
+          </div>
+          <p id="leave-review-error" class="profile-notice" role="alert" hidden></p>
+        </div>
+        <div class="dialog-actions leave-review-actions">
+          <button type="submit" class="button" value="save">Save Details</button>
+          <button type="submit" class="button" id="reject-leave" value="Rejected">Reject</button>
+          <button type="submit" class="button button-primary" id="approve-leave" value="Approved">Approve</button>
+        </div>
+      </form>
+    </dialog>
+
+
+    <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
+  </div>
+
+  <script src="../hr.js"></script>
+</body>
+</html>

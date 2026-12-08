@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employee Directory | Pan De Gaianna Bakery ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../hr.css">
+</head>
+<body class="hr-app" data-page="employees">
+  <aside class="hr-sidebar" aria-label="HR workspace">
+    
+<div class="brand">
+  <span class="brand-mark">
+    <svg class="icon" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="1.7"
+         stroke-linecap="round" stroke-linejoin="round"
+         aria-hidden="true">
+      <path d="M5 10a4 4 0 0 1 0-8h14a4 4 0 0 1 0 8v10H5Z"/>
+      <path d="m9 6 1 3m4-3 1 3"/>
+    </svg>
+  </span>
+  <span>Pan De Gianna</span>
+</div>
+ss="workspace-name">Human Resources</div>
+    <nav aria-label="HR navigation">
+      <div class="nav-group">
+        <div class="nav-group-title">Overview</div>
+        <a class="nav-link" href="../index.html">HR Overview</a>
+        <a class="nav-link is-active" href="employees.html">Employee Directory</a>
+        <a class="nav-link" href="../attendance/attendance.html">Attendance &amp; Shifts</a>
+        <a class="nav-link" href="../leave/leave.html">Leave Requests</a>
+        <a class="nav-link" href="../payroll/payroll.html">Payroll Calculator</a>
+      </div>
+      
+    </nav>
+  </aside>
+
+  <div class="hr-workspace">
+    <header class="hr-header">
+      <div class="breadcrumb">
+        <span>Human Resources</span>
+        <span>&rsaquo;</span>
+        <span class="breadcrumb-current">Employee Directory</span>
+      </div>
+      <div class="profile">
+        <span class="avatar">HR</span>
+        <div>
+          <strong>HR Officer</strong>
+          <small>Bakery Operations</small>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <div class="page-heading">
+        <div>
+          <h1>Employee Directory</h1>
+          <p class="page-description">View and register bakery staff, branches, daily rates, and employment statuses.</p>
+        </div>
+        <div class="header-actions">
+          <button id="open-employee-modal-btn" class="button button-primary" type="button">+ Add Employee</button>
+        </div>
+      </div>
+
+      <section class="surface" aria-labelledby="employees-title">
+        <div class="panel-heading">
+          <h2 id="employees-title">Staff List</h2>
+          <div class="actions staff-list-scroll-actions" role="group" aria-label="Scroll Staff List">
+            <button id="staff-list-up" class="button button-small" type="button" aria-label="Scroll staff list up" aria-controls="staff-list-scroll" disabled>&uarr;</button>
+            <button id="staff-list-down" class="button button-small" type="button" aria-label="Scroll staff list down" aria-controls="staff-list-scroll" disabled>&darr;</button>
+          </div>
+        </div>
+        <div id="staff-list-scroll" class="table-wrap staff-list-scroll" tabindex="0" role="region" aria-labelledby="employees-title">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Employee ID</th>
+                <th>Full Name</th>
+                <th>Position</th>
+                <th>Branch</th>
+                <th>Daily Rate</th>
+                <th>Hire Date</th>
+                <th>Status</th>
+                <th>Profile</th>
+              </tr>
+            </thead>
+            <tbody id="employee-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="employee-modal" aria-labelledby="modal-title">
+      <div class="dialog-header">
+        <div>
+          <h2 id="modal-title">Add New Employee</h2>
+          <p id="employee-modal-description">Register a bakery staff member.</p>
+        </div>
+        <button type="button" class="dialog-close" id="close-employee-modal-btn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="employee-form">
+        <div class="dialog-body">
+          <fieldset id="employee-basics" class="profile-section">
+            <legend>Employee Details</legend>
+            <div class="field-grid">
+              <div class="field">
+                <label for="emp_id">Employee ID</label>
+                <input type="text" id="emp_id" placeholder="EMP-004" required>
+              </div>
+              <div class="field">
+                <label for="first_name">First Name</label>
+                <input type="text" id="first_name" autocomplete="given-name" required>
+              </div>
+              <div class="field">
+                <label for="middle_name">Middle Name (optional)</label>
+                <input type="text" id="middle_name" autocomplete="additional-name">
+              </div>
+              <div class="field">
+                <label for="last_name">Last Name</label>
+                <input type="text" id="last_name" autocomplete="family-name" required>
+              </div>
+              <div class="field">
+                <label for="work_email">Work Email (optional)</label>
+                <input type="email" id="work_email" autocomplete="work email">
+              </div>
+              <div class="field">
+                <label for="phone">Contact Number (optional)</label>
+                <input type="tel" id="phone" autocomplete="tel">
+              </div>
+              <div class="field">
+                <label for="hire_date">Hire Date (optional)</label>
+                <input type="date" id="hire_date">
+              </div>
+              <div class="field">
+                <label for="status">Status</label>
+                <select id="status">
+                  <option value="Active">Active</option>
+                  <option value="On Leave">On Leave</option>
+                </select>
+              </div>
+            </div>
+          </fieldset>
+          <div id="employee-id-correction" class="field" hidden>
+            <label for="corrected-employee-id">New Employee ID</label>
+            <input id="corrected-employee-id" type="text" aria-describedby="employee-id-correction-help" disabled>
+            <small id="employee-id-correction-help">This ID is shared with another employee. Enter a unique ID for this profile.</small>
+          </div>
+          <fieldset class="profile-section">
+            <legend>Job, Branch, and Daily Rate</legend>
+            <div class="field-grid">
+             
+<div class="field">
+  <label for="role">Position</label>
+  <select id="role" required>
+    <option value="">Select position</option>
+    <option>System Admin</option>
+    <option>Manager</option>
+    <option>HR Staff</option>
+    <option>Finance Staff</option>
+    <option>Baker</option>
+    <option>Cashier</option>
+  </select>
+</div>
+
+              <div class="field">
+                <label for="employee-branch">Branch</label>
+                <select id="employee-branch" required>
+                  <option value="">Select branch</option>
+                  <option value="Pres. Magsaysay (Main Branch)">Pres. Magsaysay (Main Branch)</option>
+                  <option value="Zapatera Branch">Zapatera Branch</option>
+                  <option value="Sto. Niño Branch">Sto. Niño Branch</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="daily_rate">Daily Rate (PHP / day)</label>
+                <input id="daily_rate" type="number" min="1" max="99999" step="0.01" placeholder="550.00">
+              </div>
+              <div class="field">
+                <label for="employment_type">Employment Type (optional)</label>
+                <select id="employment_type">
+                  <option value="">Select employment type</option>
+                  <option>Full-time</option>
+                  <option>Part-time</option>
+                  <option>Seasonal</option>
+                </select>
+              </div>
+            </div>
+          </fieldset>
+          <p id="profile-notice" class="profile-notice" hidden></p>
+          <fieldset class="profile-section">
+            <legend>Emergency Contact <small>(optional)</small></legend>
+            <div class="field-grid">
+              <div class="field">
+                <label for="emergencyName">Contact Name</label>
+                <input id="emergencyName" name="emergencyName" type="text" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="emergencyRelationship">Relationship</label>
+                <input id="emergencyRelationship" name="emergencyRelationship" type="text" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="emergencyPhone">Contact Number</label>
+                <input id="emergencyPhone" name="emergencyPhone" type="tel" autocomplete="off">
+              </div>
+            </div>
+          </fieldset>
+          <fieldset class="profile-section">
+            <legend>Government and Benefits IDs <small>(optional)</small></legend>
+            <div class="field-grid">
+              <div class="field">
+                <label for="pagIbig">Pag-IBIG MID Number</label>
+                <input id="pagIbig" name="pagIbig" type="text" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="tin">Tax Identification Number (TIN)</label>
+                <input id="tin" name="tin" type="text" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="sss">SSS Number</label>
+                <input id="sss" name="sss" type="text" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="philHealth">PhilHealth Number</label>
+                <input id="philHealth" name="philHealth" type="text" autocomplete="off">
+              </div>
+            </div>
+          </fieldset>
+          <p id="employee-save-error" class="profile-notice" role="alert" hidden></p>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" class="button" id="cancel-employee-modal-btn">Cancel</button>
+          <button id="save-employee-btn" type="submit" class="button button-primary">Save Employee</button>
+        </div>
+      </form>
+    </dialog>
+
+    <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
+  </div>
+
+  <script src="../hr.js"></script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payroll | Pan De Gaianna Bakery ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../hr.css">
+</head>
+<body class="hr-app" data-page="payroll">
+  <aside class="hr-sidebar" aria-label="HR workspace">
+    
+<div class="brand">
+  <span class="brand-mark">
+    <svg class="icon" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="1.7"
+         stroke-linecap="round" stroke-linejoin="round"
+         aria-hidden="true">
+      <path d="M5 10a4 4 0 0 1 0-8h14a4 4 0 0 1 0 8v10H5Z"/>
+      <path d="m9 6 1 3m4-3 1 3"/>
+    </svg>
+  </span>
+  <span>Pan De Gianna</span>
+</div>
+
+    <div class="workspace-name">Human Resources</div>
+    <nav aria-label="HR navigation">
+      <div class="nav-group">
+        <div class="nav-group-title">Overview</div>
+        <a class="nav-link" href="../index.html">HR Overview</a>
+        <a class="nav-link" href="../employees/employees.html">Employee Directory</a>
+        <a class="nav-link" href="../attendance/attendance.html">Attendance &amp; Shifts</a>
+        <a class="nav-link" href="../leave/leave.html">Leave Requests</a>
+        <a class="nav-link is-active" href="payroll.html">Payroll</a>
+      </div>
+    
+    </nav>
+  </aside>
+
+  <div class="hr-workspace">
+    <header class="hr-header">
+      <div class="breadcrumb">
+        <span>Human Resources</span>
+        <span>&rsaquo;</span>
+        <span class="breadcrumb-current">Payroll</span>
+      </div>
+      <div class="profile">
+        <span class="avatar">HR</span>
+        <div>
+          <strong>HR Officer</strong>
+          <small>Bakery Operations</small>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <div class="page-heading">
+        <div>
+          <h1>Automated Payroll</h1>
+          <p class="page-description">Automatically compute monthly or period pay from daily rates and attendance, then distribute or print payslips.</p>
+        </div>
+      </div>
+
+      <section class="surface payroll-section" aria-labelledby="payroll-period-title">
+        <div class="panel-heading"><h2 id="payroll-period-title">Pay Period &amp; Automated Run</h2></div>
+        <form id="payroll-period" class="panel-body">
+          <div class="field-grid">
+            <label class="field">Pay Month (Auto-fills Period)
+              <input id="payroll-month" type="month">
+            </label>
+            <label class="field">Period Start <input id="payroll-start" type="date" required></label>
+            <label class="field">Period End <input id="payroll-end" type="date" required></label>
+            <label class="field">Branch Filter
+              <select id="payroll-branch">
+                <option value="">All Branches</option>
+              </select>
+            </label>
+          </div>
+          <div class="actions payroll-actions">
+            <button type="submit" class="button button-primary">Generate Automated Payroll</button>
+            <button id="distribute-payroll-btn" type="button" class="button" disabled>Distribute All Payrolls</button>
+            <button id="load-payroll-samples" type="button" class="button">Load Sample Attendance</button>
+          </div>
+          <p id="payroll-sample-status" class="payroll-message" role="status" hidden></p>
+          <p id="payroll-period-error" class="payroll-message" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <section id="payroll-batch-section" class="surface payroll-section" aria-labelledby="payroll-batch-title" hidden>
+        <div class="panel-heading">
+          <div>
+            <h2 id="payroll-batch-title">Generated Payroll Batch</h2>
+            <p id="payroll-batch-meta" class="overview-secondary"></p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Branch</th>
+                <th>Daily Rate</th>
+                <th>Paid Days</th>
+                <th>Base + Leave</th>
+                <th>Deductions</th>
+                <th>Net Pay</th>
+                <th>Status</th>
+                <th>Payslip</th>
+              </tr>
+            </thead>
+            <tbody id="payroll-batch-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="surface payroll-section" aria-labelledby="payroll-history-title">
+        <div class="panel-heading"><h2 id="payroll-history-title">Payroll Distribution History</h2></div>
+        <p id="payroll-history-empty" class="overview-note">No distributed payroll records yet.</p>
+        <div class="table-wrap" id="payroll-history-table" hidden>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Pay Period</th>
+                <th>Status</th>
+                <th>Net Pay</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="payroll-history-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <dialog
+  id="payroll-slip"
+  class="payroll-dialog"
+  aria-labelledby="payroll-slip-title"
+>
+  <div class="dialog-header">
+    <div>
+      <h2 id="payroll-slip-title">Payslip</h2>
+      <p id="payroll-slip-meta" class="overview-secondary"></p>
+    </div>
+
+    <button
+      id="payroll-slip-close"
+      class="dialog-close"
+      type="button"
+      aria-label="Close payslip"
+    >
+      &times;
+    </button>
+  </div>
+
+  <div class="dialog-body">
+    <dl id="payroll-slip-lines" class="payroll-slip-lines"></dl>
+  </div>
+
+  <div class="dialog-actions">
+    <button id="payroll-print" class="button button-primary" type="button">
+      Print Payslip
+    </button>
+
+    <button id="payroll-slip-cancel" class="button" type="button">
+      Close
+    </button>
+  </div>
+</dialog>
+    </main>
+
+    <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
+  </div>
+
+  <script src="../hr.js"></script>
+  <script src="payroll.js"></script>
+</body>
+</html>
