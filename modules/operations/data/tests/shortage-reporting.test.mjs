@@ -25,7 +25,7 @@ test('shortages go directly to Purchasing, deduplicate, support rejection, and c
     assert.throws(()=>receiver.receiveHandoff(first.reference,'replenish'),/Purchasing/);
     receiver.receiveHandoff(first.reference,'reject');
     assert.equal(shortages.shortageRequestStatus(first),'Rejected by Purchasing');
-    assert.equal(orders.getProductionOrders().find(order=>order.reference==='PO-004').status,'On hold');
+    assert.equal(orders.getProductionOrders().find(order=>order.reference==='PRO-004').status,'On hold');
     assert.throws(()=>receiver.receiveHandoff(first.reference,'replenish'),/Purchasing/);
     const second=shortages.reportShortage('PLN-002');
     assert.notEqual(second.reference,first.reference);
@@ -38,7 +38,7 @@ test('shortages go directly to Purchasing, deduplicate, support rejection, and c
     assert.equal(after.materials.find(line=>line.name==='Bread flour').quantity,23);
     assert.equal(after.materials.find(line=>line.name==='Butter').quantity,1.5);
     assert.equal(shortages.shortageRequestStatus(second),'Replenishment received');
-    assert.equal(orders.getProductionOrders().find(order=>order.reference==='PO-004').status,'Ready');
+    assert.equal(orders.getProductionOrders().find(order=>order.reference==='PRO-004').status,'Ready');
     receiver.receiveHandoff(second.reference,'replenish');
     assert.deepEqual(planning.getBranchInventory().materials,after.materials);
     assert.throws(()=>shortages.reportShortage('PLN-002'),/sufficient/,'Recheck should suppress requests if delivered stock has already resolved the shortage');

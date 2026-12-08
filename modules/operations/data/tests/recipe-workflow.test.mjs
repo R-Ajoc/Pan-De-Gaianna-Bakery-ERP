@@ -20,7 +20,7 @@ test('Baker drafts stay out of production until Manager approval; rejection, ret
   const saved=new Map();globalThis.localStorage={getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value)};
   try{
     const {getProductionOrders}=await import('../production-orders-store.js');
-    const original=getProductionOrders().find(item=>item.reference==='PO-003');
+    const original=getProductionOrders().find(item=>item.reference==='PRO-003');
     const draft=structuredClone(recipeTemplates.find(item=>item.reference==='RCP-001'));
     draft.yieldQuantity=250;draft.ingredients[0].quantity=7.5;
     saveRecipeDraft(draft.reference,draft);
@@ -35,10 +35,10 @@ test('Baker drafts stay out of production until Manager approval; rejection, ret
     assert.notEqual(second.reference,request.reference);
     reviewRecipeSubmission(second.reference,'Approved');reviewRecipeSubmission(second.reference,'Approved');
     assert.equal(getApprovedRecipes().find(item=>item.reference===draft.reference).yieldQuantity,250);
-    assert.equal(getProductionOrders().find(item=>item.reference==='PO-003').quantity,original.quantity);
+    assert.equal(getProductionOrders().find(item=>item.reference==='PRO-003').quantity,original.quantity);
     const {getPlanningSnapshot}=await import('../planning-store.js');
     assert.equal(getPlanningSnapshot().plans.find(item=>item.reference==='PLN-001').targets[0].batches,2);
-    assert.equal(getProductionOrders().find(item=>item.reference==='PO-003').materials[0].required,original.materials[0].required);
+    assert.equal(getProductionOrders().find(item=>item.reference==='PRO-003').materials[0].required,original.materials[0].required);
     const pudding=structuredClone(recipeTemplates.find(item=>item.productName==='Pudding bread'));
     const puddingRequest=submitRecipeForReview(pudding.reference);
     assert.equal(getApprovedRecipes().some(item=>item.reference===pudding.reference),false);
@@ -51,5 +51,54 @@ test('Baker drafts stay out of production until Manager approval; rejection, ret
     assert.equal(getRecipeWorkspace().find(item=>item.reference===candidate.reference).status,'Awaiting Manager approval');
     assert.throws(()=>saveRecipeDraft(candidate.reference,candidate),/locked/);
     assert.equal(readHandoffs().some(item=>item.destination==='Finance'),false);
+  }finally{delete globalThis.localStorage;}
+});
+
+test('creating a recipe creates its product only when the Manager approves it',async()=>{
+  const saved=new Map();globalThis.localStorage={getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value)};
+  try{
+    const {getRecipeProducts}=await import('../recipe-workflow.js');
+    const base=structuredClone(recipeTemplates.find(item=>item.reference==='RCP-001'));
+    const input={name:'  Ube pandesal ',yieldQuantity:24,yieldUnit:'pcs',ingredients:base.ingredients,instructions:base.instructions};
+    // Names are unique across recipes and existing products, ignoring case and spaces.
+    assert.throws(()=>saveRecipeDraft(undefined,{...input,name:'star BREAD'}),/already exists/);
+    assert.throws(()=>saveRecipeDraft(undefined,{...input,name:'Softdrinks'}),/already exists/);
+    const reference=saveRecipeDraft(undefined,input);
+    let recipe=getRecipeWorkspace().find(item=>item.reference===reference);
+    assert.equal(recipe.name,'Ube pandesal');assert.equal(recipe.productName,'Ube pandesal');
+    assert.equal(recipe.productId,undefined,'No product exists while the recipe is a draft');
+    assert.equal(recipe.categoryId,'additional');
+    assert.throws(()=>saveRecipeDraft(undefined,{...input,name:'UBE PANDESAL'}),/already exists/);
+    // Editing keeps the name: it is the product name.
+    saveRecipeDraft(reference,{...recipe,name:'Renamed',yieldQuantity:30});
+    recipe=getRecipeWorkspace().find(item=>item.reference===reference);
+    assert.equal(recipe.name,'Ube pandesal');assert.equal(recipe.yieldQuantity,30);
+    // Rejection creates nothing.
+    const first=submitRecipeForReview(reference);
+    reviewRecipeSubmission(first.reference,'Rejected','Confirm the ube quantity.');
+    assert.equal(getRecipeProducts().some(item=>item.name==='Ube pandesal'),false);
+    assert.equal(readHandoffs().some(item=>item.kind==='new-product'),false);
+    // Approval creates the product, links it and notifies Inventory once.
+    saveRecipeDraft(reference,recipe);
+    const second=submitRecipeForReview(reference);
+    assert.equal(getApprovedRecipes().some(item=>item.reference===reference),false);
+    reviewRecipeSubmission(second.reference,'Approved');reviewRecipeSubmission(second.reference,'Approved');
+    const approved=getApprovedRecipes().find(item=>item.reference===reference);
+    assert.equal(approved.productId,'PRDCT-022');assert.equal(approved.productName,'Ube pandesal');
+    const product=getRecipeProducts().find(item=>item.id==='PRDCT-022');
+    assert.equal(product.name,'Ube pandesal');assert.equal(product.manufactured,true);
+    const requests=readHandoffs().filter(item=>item.kind==='new-product');
+    assert.equal(requests.length,1);assert.equal(requests[0].destination,'Inventory');
+    assert.equal(requests[0].payload.product.id,'PRDCT-022');assert.equal(requests[0].payload.recipeReference,reference);
+    assert.equal(approved.productRequest,requests[0].reference);
+    // The approved new recipe stays listed in Recipe Management, once.
+    assert.equal(getRecipeWorkspace().filter(item=>item.reference===reference).length,1);
+    assert.equal(getRecipeWorkspace().find(item=>item.reference===reference).status,'Approved');
+    // Approving an existing recipe's revision links to its existing product and creates none.
+    const existing=structuredClone(recipeTemplates.find(item=>item.reference==='RCP-002'));
+    saveRecipeDraft(existing.reference,{...existing,yieldQuantity:existing.yieldQuantity+1});
+    reviewRecipeSubmission(submitRecipeForReview(existing.reference).reference,'Approved');
+    assert.equal(getApprovedRecipes().find(item=>item.reference==='RCP-002').productId,existing.productId);
+    assert.equal(readHandoffs().filter(item=>item.kind==='new-product').length,1);
   }finally{delete globalThis.localStorage;}
 });

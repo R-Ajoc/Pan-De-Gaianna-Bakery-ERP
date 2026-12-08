@@ -1,9 +1,7 @@
-import { assignedBranch } from '../data/operations-context.js';
+import { assignedBranch, sampleBaker } from '../data/operations-context.js';
 import { icon } from './icons.js';
 
-// Presentation context only. Replace this at the layout boundary with the future
-// Administration user context; this object grants no permissions.
-export const sampleBaker = Object.freeze({ firstName: 'Alex', fullName: 'Alex Reyes', initials: 'AR', role: 'Baker' });
+export { sampleBaker };
 
 export function renderHeader(pageTitle) {
   document.querySelector('#operations-header').innerHTML = `

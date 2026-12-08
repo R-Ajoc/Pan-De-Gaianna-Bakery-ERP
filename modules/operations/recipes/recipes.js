@@ -2,7 +2,6 @@ import { initializeLayout } from '../components/operations-layout.js';
 import { icon } from '../components/icons.js';
 import { getApprovedRecipes, sampleRecipeCategories } from '../data/sample-recipes.js';
 import { getRecipeWorkspace, saveRecipeDraft, submitRecipeForReview } from '../data/recipe-workflow.js';
-import { productCatalog } from '../data/product-catalog.js';
 import { recipeWorkflowKey } from '../data/recipe-seeds.js';
 import { filterRecipes, formatQuantity, getInstructionEntries } from './recipe-list.js';
 
@@ -196,7 +195,7 @@ export function mountRecipeList(
     find('#recipe-list-heading').hidden = true;
     detail.hidden = false;
     selectTab(new URL(location.href).searchParams.get('tab'));
-    document.title = `${recipe.name} | Recipe Management | Pan De Gaianna ERP`;
+    document.title = `${recipe.name} | Recipe Management | Pan De Gianna ERP`;
     window.scrollTo(0, 0);
     find('#recipe-detail-title').focus({ preventScroll: true });
   }
@@ -206,7 +205,7 @@ export function mountRecipeList(
     detail.hidden = true;
     list.hidden = false;
     find('#recipe-list-heading').hidden = false;
-    document.title = 'Recipe Management | Pan De Gaianna ERP';
+    document.title = 'Recipe Management | Pan De Gianna ERP';
     if (wasDetail) {
       const link = [...rows.querySelectorAll('[data-recipe-reference]')].find(item => (
         item.dataset.recipeReference === returnReference
@@ -345,12 +344,12 @@ export function mountRecipeList(
   function editRecipe(recipe){
     editingReference=recipe?.reference;editorOpener=document.activeElement;find('#recipe-editor-feedback').hidden=true;
     find('#recipe-editor-title').textContent=recipe?'Edit recipe draft':'Create recipe';
-    const product=find('#draft-recipe-product');product.replaceChildren(...productCatalog.filter(item=>item.manufactured).map(item=>{const option=element('option',item.name);option.value=item.id;return option;}));
-    if(recipe)product.value=recipe.productId;product.disabled=Boolean(recipe);
-    find('#draft-recipe-name').value=recipe?.name||'';find('#draft-recipe-yield').value=recipe?.yieldQuantity||'';find('#draft-recipe-unit').value=recipe?.yieldUnit||'pcs';
+    // A recipe creates its product, so the name is set once and locked on existing recipes.
+    const name=find('#draft-recipe-name');name.value=recipe?.name||'';name.readOnly=Boolean(recipe);
+    find('#draft-recipe-name-hint').textContent=recipe?'The recipe name is the product name and cannot be changed here.':'Becomes the product name when the Manager approves this recipe.';find('#draft-recipe-yield').value=recipe?.yieldQuantity||'';find('#draft-recipe-unit').value=recipe?.yieldUnit||'pcs';
     for(const [id,key]of [['mixing','mixing'],['proofing','proofing'],['temperature','bakingTemperature'],['duration','bakingDuration'],['finishing','finishing']])find('#draft-recipe-'+id).value=recipe?.instructions?.[key]||'';
     find('#draft-ingredient-rows').replaceChildren();for(const line of recipe?.ingredients||[{}])ingredientRow(line);
-    editor.showModal();find('#draft-recipe-name').focus();
+    editor.showModal();(recipe?find('#draft-recipe-yield'):name).focus();
   }
   find('#create-recipe').onclick=()=>editRecipe();
   find('#close-recipe-editor').onclick=find('#cancel-recipe-edit').onclick=()=>editor.close();
@@ -359,7 +358,7 @@ export function mountRecipeList(
   find('#recipe-draft-form').onsubmit=event=>{
     event.preventDefault();try{
       const original=recipes.find(item=>item.reference===editingReference);
-      const input={...original,productId:find('#draft-recipe-product').value,name:find('#draft-recipe-name').value,yieldQuantity:Number(find('#draft-recipe-yield').value),yieldUnit:find('#draft-recipe-unit').value,
+      const input={...original,name:find('#draft-recipe-name').value,yieldQuantity:Number(find('#draft-recipe-yield').value),yieldUnit:find('#draft-recipe-unit').value,
         ingredients:[...find('#draft-ingredient-rows').rows].map(row=>({name:row.cells[0].firstChild.value,quantity:Number(row.cells[1].firstChild.value),unit:row.cells[2].firstChild.value})),
         instructions:Object.fromEntries([['mixing','mixing'],['proofing','proofing'],['temperature','bakingTemperature'],['duration','bakingDuration'],['finishing','finishing']].map(([id,key])=>[key,find('#draft-recipe-'+id).value]))};
       const reference=saveRecipeDraft(editingReference,input);editor.close();refreshRecipes();openRecipe(recipes.find(item=>item.reference===reference),true);

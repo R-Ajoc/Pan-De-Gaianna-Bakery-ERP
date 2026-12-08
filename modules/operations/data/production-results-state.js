@@ -1,3 +1,4 @@
+import './order-reference-migration.js';
 import { readHandoffs } from './handoff-store.js';
 import { readReceiverState } from './mock-receiver-state.js';
 import { createResultSeed } from './production-result-seed.js';
@@ -22,14 +23,15 @@ export function readResultRecords() {
     delete record.materialReturn;
     const submissions = handoffs.filter(item => item.source === record.reference && item.payload.revision === (record.revision || 0));
     const report = submissions.find(item => item.kind === 'production-report');
-    if (report) record.inventoryReport = {reference:report.reference, submissionReference:report.reference, submittedAt:report.submittedAt, requiresReturn:report.payload.materials.some(line=>line.unused>0), ...receiver.responses[report.reference]};
+    if (report) record.inventoryReport = {reference:report.reference, submissionReference:report.reference, submittedAt:report.submittedAt, submittedBy:report.submittedBy, requiresReturn:report.payload.materials.some(line=>line.unused>0), ...receiver.responses[report.reference]};
     const returned = submissions.find(item => item.kind === 'unused-return');
-    if (returned) record.materialReturn = {reference:returned.reference, submissionReference:returned.reference, submittedAt:returned.submittedAt, ...receiver.responses[returned.reference]};
+    if (returned) record.materialReturn = {reference:returned.reference, submissionReference:returned.reference, submittedAt:returned.submittedAt, submittedBy:returned.submittedBy, ...receiver.responses[returned.reference]};
     if (record.transfer && !record.transfer.receipt) {
       const sent = handoffs.find(item => item.kind === 'finished-goods' && item.source === record.transfer.reference && item.payload.revision === (record.revision || 0));
       record.transfer.status = sent ? 'Awaiting Inventory' : 'Prepared';
       if (sent) {
         record.transfer.submittedAt = sent.submittedAt;
+        record.transfer.submittedBy = sent.submittedBy;
         record.transfer.submissionReference = sent.reference;
         const response = receiver.responses[sent.reference];
         if (response?.decision === 'Received') {

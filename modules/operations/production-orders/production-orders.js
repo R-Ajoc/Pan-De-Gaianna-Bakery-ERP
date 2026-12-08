@@ -14,7 +14,7 @@ import {
 } from '../data/production-orders-store.js';
 import { formatPlanDate, formatPlanTime } from '../production-plans/plan-list.js';
 import { getInstructionEntries, formatQuantity } from '../recipes/recipe-list.js';
-import { allMaterialsIssued, materialReceiptStatus, orderNextAction, filterOrderWorklist } from './order-list.js';
+import { allMaterialsIssued, materialReceiptStatus, orderNextAction, filterOrderWorklist, orderStatusTones } from './order-list.js';
 
 initializeLayout('production-orders', 'Production Orders');
 const find = selector => document.querySelector(selector);
@@ -71,14 +71,7 @@ function summary(
 }
 
 function statusBadge(status) {
-  const tone = {
-    Ready: 'info',
-    'In progress': 'warning',
-    'On hold': 'danger',
-    Completed: 'success',
-    Cancelled: 'muted',
-  }[status];
-  return textElement('span', status, `order-badge ${tone || 'muted'}`);
+  return textElement('span', status, `order-badge ${orderStatusTones[status] || 'muted'}`);
 }
 
 function todayDate() {
@@ -222,6 +215,10 @@ function selectTab(
   updateUrl = false,
 ) {
   const active = ['materials', 'method'].includes(name) ? name : 'overview';
+  // One visible primary action: beside the current step on Overview, in the header elsewhere.
+  for (const selector of ['#order-next-action', '#order-next-reason']) {
+    find(selector).classList.toggle('is-shown-in-stepper', active === 'overview');
+  }
   for (const tab of tabs) {
     const selected = tab.dataset.orderTab === active;
     tab.setAttribute('aria-selected', String(selected));
@@ -289,11 +286,14 @@ function renderDetails() {
   find('#order-schedule').textContent = `${formatPlanDate(order.date)} · ${formatPlanTime(order.startTime)}`;
   find('#order-plan-link').textContent = order.planReference;
   find('#order-plan-link').href = `../production-plans/production-plans.html?plan=${encodeURIComponent(order.planReference)}`;
-  find('#order-stage').textContent = order.stage;
-  renderProductionTimeline(find('#order-timeline'),order.progress);
+  // The stepper's callout states the current step; a separate stage line would only repeat it.
+  find('#order-stage').hidden = true;
   find('#order-next-action').hidden = next.type === 'none';
   find('#order-next-action').textContent = next.label;
   find('#order-next-reason').textContent = next.reason;
+  renderProductionTimeline(find('#order-timeline'), order.progress, { actionButton: find('#order-next-action') });
+  // Before a batch starts, its checks are the next thing to review, so show them open.
+  find('#start-requirements').open = ['Ready', 'On hold'].includes(order.status) && !order.cancellationRequest;
   find('#order-actions-menu').hidden = closed || Boolean(order.cancellationRequest);
   find('#order-priority').hidden = (
     closed
@@ -357,7 +357,7 @@ function renderDetails() {
   find('#return-guidance').textContent = order.materials.some(material => material.issued > 0)
     ? 'Unused deducted ingredients require an Inventory return review. Requesting cancellation does not restore stock.'
     : 'No ingredients have been deducted for this order.';
-  document.title = `${order.reference} | Production Orders | Pan De Gaianna ERP`;
+  document.title = `${order.reference} | Production Orders | Pan De Gianna ERP`;
 }
 
 function openOrder(
@@ -389,7 +389,7 @@ function showList() {
   detail.hidden = true;
   find('#orders-list').hidden = false;
   find('#orders-heading').hidden = false;
-  document.title = 'Production Orders | Pan De Gaianna ERP';
+  document.title = 'Production Orders | Pan De Gianna ERP';
   if (wasDetail) {
     const link = [...find('#order-rows').querySelectorAll('[data-order]')].find(item => (
       item.dataset.order === returnReference

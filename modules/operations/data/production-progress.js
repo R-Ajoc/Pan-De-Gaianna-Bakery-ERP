@@ -1,6 +1,14 @@
 import { startBlocker } from './production-orders-model.js';
 import { finalizeBlocker, unusedMaterials } from './production-results-model.js';
 
+const stepTitles={
+  ready:{done:'Checks passed',current:'Check ingredients',blocked:'Checks blocked',pending:'Ingredient checks'},
+  started:{done:'Started',current:'Start batch',blocked:'Start on hold',pending:'Production'},
+  saved:{done:'Results saved',current:'Record results',blocked:'Results on hold',pending:'Results'},
+  submitted:{done:'Submitted',current:'Submit to Inventory',blocked:'Submission on hold',pending:'Submission'},
+  confirmed:{done:'Inventory confirmed',current:'Awaiting Inventory',blocked:'Confirmation on hold',pending:'Inventory confirmation'},
+  completed:{done:'Completed',current:'Finalize batch',blocked:'Completion on hold',pending:'Completion'},
+};
 const latest=dates=>dates.filter(value=>value && Number.isFinite(Date.parse(value))).sort((a,b)=>Date.parse(b)-Date.parse(a))[0];
 
 export function batchProgress(order, record) {
@@ -16,12 +24,14 @@ export function batchProgress(order, record) {
   const blocker=started?'':startBlocker(order);
   const steps=[
     {id:'ready',label:'Ready',done:started || !blocker,at:order.startedAt,detail:started?'Ingredients verified before production.':blocker || 'Ingredients available; start when work begins.'},
-    {id:'started',label:'Started',done:started,at:order.startedAt},
-    {id:'saved',label:'Results saved',done:Boolean(record),at:record?.savedAt},
-    {id:'submitted',label:'Submitted',done:submitted,at:submitted?latest([record.inventoryReport.submittedAt,record.transfer?.submittedAt,record.materialReturn?.submittedAt]):undefined},
+    {id:'started',label:'Started',done:started,at:order.startedAt,by:order.startedBy},
+    {id:'saved',label:'Results saved',done:Boolean(record),at:record?.savedAt,by:record?.savedBy},
+    {id:'submitted',label:'Submitted',done:submitted,at:submitted?latest([record.inventoryReport.submittedAt,record.transfer?.submittedAt,record.materialReturn?.submittedAt]):undefined,by:submitted?(record.inventoryReport?.submittedBy||record.transfer?.submittedBy||record.materialReturn?.submittedBy):undefined},
     {id:'confirmed',label:'Inventory confirmed',done:confirmed,at:confirmed?latest([record.inventoryReport?.receivedAt,record.transfer?.receipt?.receivedAt,record.materialReturn?.receivedAt]):undefined},
-    {id:'completed',label:'Completed',done:completed,at:record?.finalizedAt},
+    {id:'completed',label:'Completed',done:completed,at:record?.finalizedAt,by:record?.finalizedBy},
   ];
+  // Inventory confirmations come from the Inventory department, not a named Operations user.
+  if(confirmed && steps[4].at) steps[4].by='Inventory';
   let current=false;
   for(const step of steps) {
     if(step.done) step.state='done';
@@ -29,6 +39,11 @@ export function batchProgress(order, record) {
     else if(cancelled) {step.state='not-required';step.detail='Batch cancelled.';}
     else if(!current) {step.state=(!started && blocker) || order.cancellationRequest?'blocked':'current';current=true;}
     else step.state='pending';
+  }
+  // Done steps read as past events, the current step as the next action, pending steps as neutral nouns.
+  for(const step of steps) {
+    const titles=stepTitles[step.id];
+    step.title=['done','historical'].includes(step.state)?titles.done:step.state==='current'?titles.current:step.state==='blocked'?titles.blocked:titles.pending;
   }
   let stage,action;
   if(cancelled || completed) {

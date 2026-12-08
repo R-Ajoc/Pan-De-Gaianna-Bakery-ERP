@@ -20,13 +20,13 @@ test('batch start deducts once, rolls back failed writes, and rechecks competing
     assert.equal(planning.getBranchInventory().materials.find(line=>line.name==='Bread flour').quantity,15);
     const before=planning.getBranchInventory();
     globalThis.localStorage.setItem=()=>{throw new Error('Disk full');};
-    assert.throws(()=>orders.startOrder('PO-003'),/not saved/);
+    assert.throws(()=>orders.startOrder('PRO-003'),/not saved/);
     assert.deepEqual(planning.getBranchInventory(),before);
-    assert.equal(orders.getProductionOrders().find(order=>order.reference==='PO-003').status,'Ready');
+    assert.equal(orders.getProductionOrders().find(order=>order.reference==='PRO-003').status,'Ready');
     assert.equal(saved.has(batchProcessingKey),false);
     globalThis.localStorage.setItem=persist;
-    orders.startOrder('PO-003'); orders.startOrder('PO-003');
-    const started=orders.getProductionOrders().find(order=>order.reference==='PO-003');
+    orders.startOrder('PRO-003'); orders.startOrder('PRO-003');
+    const started=orders.getProductionOrders().find(order=>order.reference==='PRO-003');
     assert.equal(started.status,'In progress');
     assert.ok(started.deductionReference);
     assert.equal(started.materialRequest,undefined);
@@ -36,10 +36,10 @@ test('batch start deducts once, rolls back failed writes, and rechecks competing
     assert.throws(()=>orders.startOrder(stale.reference),/Insufficient/);
     assert.throws(()=>processBatch({...stale,branchId:'OTHER'},planning.getBranchInventory),/another branch/);
     const reloaded=await import('../production-orders-store.js?automatic-start-reload');
-    reloaded.startOrder('PO-003');
+    reloaded.startOrder('PRO-003');
     assert.equal(planning.getBranchInventory().materials.find(line=>line.name==='Bread flour').quantity,0);
     const stockAfterStart=planning.getBranchInventory();
-    results.saveProductionResult('PO-003',{actual:500,accepted:500,defective:0,defectReason:'',materials:started.materials.map(line=>({ingredientKey:`${line.name}|${line.unit}`,consumed:line.issued,waste:0,wasteReason:''}))});
+    results.saveProductionResult('PRO-003',{actual:500,accepted:500,defective:0,defectReason:'',materials:started.materials.map(line=>({ingredientKey:`${line.name}|${line.unit}`,consumed:line.issued,waste:0,wasteReason:''}))});
     assert.deepEqual(planning.getBranchInventory(),stockAfterStart,'Results must not deduct a second time');
   } finally {delete globalThis.localStorage;}
 });
@@ -49,10 +49,10 @@ test('starting a historically allocated batch preserves its prior deduction', as
   globalThis.localStorage={getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value)};
   try {
     const {branchInventorySnapshot,processBatch}=await import('../batch-inventory-adapter.js');
-    const seed=createPlanningSeed(), receiver={releases:[],issues:{'PO-003':{reference:'ISS-003'}},decisions:{},responses:{}};
+    const seed=createPlanningSeed(), receiver={releases:[],issues:{'PRO-003':{reference:'ISS-003'}},decisions:{},responses:{}};
     const snapshot=()=>branchInventorySnapshot(seed.rawMaterials,receiver);
     const before=snapshot();
-    const order={reference:'PO-003',batchReference:'PRD-003',recipeReference:'RCP-001',branchId:'BR-001',materials:before.allocations['PO-003']};
+    const order={reference:'PRO-003',batchReference:'PRD-003',recipeReference:'RCP-001',branchId:'BR-001',materials:before.allocations['PRO-003']};
     const processed=processBatch(order,snapshot);
     assert(processed.materials.every(line=>line.deductedNow===0));
     assert.deepEqual(snapshot().materials,before.materials);

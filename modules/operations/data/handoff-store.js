@@ -1,3 +1,6 @@
+import './order-reference-migration.js';
+import { currentActor } from './operations-context.js';
+
 export const handoffStorageKey = 'pan-de-gaianna.operations.handoffs.v2';
 
 export function readHandoffs() {
@@ -21,13 +24,13 @@ export function submitHandoff(kind, source, destination, payload) {
 // submitted batch if browser storage fails between report/transfer/return writes.
 export function submitHandoffs(entries) {
   if(!Array.isArray(entries)||!entries.length)throw new Error('Prepared records are required.');
-  const records=readHandoffs(),next=structuredClone(records),submittedAt=new Date().toISOString();
+  const records=readHandoffs(),next=structuredClone(records),submittedAt=new Date().toISOString(),submittedBy=currentActor();
   const submitted=entries.map(({kind,source,destination,payload})=>{
     if(!kind||!source||!destination||!payload)throw new Error('A prepared record is required.');
     const existing=next.find(item=>item.kind===kind&&item.source===source&&JSON.stringify(item.payload)===JSON.stringify(payload));
     if(existing)return existing;
     const number=Math.max(0,...next.map(item=>Number(item.reference.split('-')[1])||0))+1;
-    const record={reference:`SUB-${String(number).padStart(3,'0')}`,kind,source,destination,payload:structuredClone(payload),submittedAt,status:'Submitted (mock)'};
+    const record={reference:`SUB-${String(number).padStart(3,'0')}`,kind,source,destination,payload:structuredClone(payload),submittedAt,submittedBy,status:'Submitted (mock)'};
     next.push(record);return record;
   });
   if(next.length!==records.length) {

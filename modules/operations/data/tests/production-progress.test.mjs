@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { batchProgress } from '../production-progress.js';
 
-const order={reference:'PO-X',status:'Ready',planningStatus:'Confirmed',authorized:true,automaticMaterials:true,receiptAcknowledged:false,materials:[{name:'Flour',unit:'kg',required:10,available:10,issued:0}]};
+const order={reference:'PRO-X',status:'Ready',planningStatus:'Confirmed',authorized:true,automaticMaterials:true,receiptAcknowledged:false,materials:[{name:'Flour',unit:'kg',required:10,available:10,issued:0}]};
 const active={...order,status:'In progress',startedAt:'2026-12-08T01:00:00Z',receiptAcknowledged:true,materials:[{...order.materials[0],issued:10}]};
 const draft={reference:'RES-X',revision:1,actual:100,accepted:90,defective:10,defectReason:'Misshapen',savedAt:'2026-12-08T02:00:00Z',materials:[{ingredientKey:'Flour|kg',consumed:5,waste:1,wasteReason:'Spillage'}]};
 
@@ -50,4 +50,16 @@ test('zero accepted output does not require a fabricated finished-goods transfer
   const progress=batchProgress(active,record);
   assert.equal(progress.goodsNeeded,false);assert.equal(progress.returnsNeeded,false);
   assert.equal(progress.action.type,'finalize');
+});
+
+test('step titles follow state, so the current step reads as the next action and never as done',()=>{
+  const ready=batchProgress(order);
+  assert.equal(ready.stage,'Ready to start');
+  assert.deepEqual(ready.steps.map(step=>step.title),['Checks passed','Start batch','Results','Submission','Inventory confirmation','Completion']);
+  const held=batchProgress({...order,status:'On hold',materials:[{...order.materials[0],available:9}]});
+  assert.equal(held.steps[0].title,'Checks blocked');
+  const saved=batchProgress({...active,startedBy:'Alex Reyes'},{...draft,savedBy:'Alex Reyes'});
+  assert.equal(saved.steps[1].title,'Started');assert.equal(saved.steps[1].by,'Alex Reyes');
+  assert.equal(saved.steps[2].by,'Alex Reyes');assert.equal(saved.steps[3].title,'Submit to Inventory');
+  assert.equal(saved.steps[3].by,undefined,'Pending steps never claim an actor');
 });

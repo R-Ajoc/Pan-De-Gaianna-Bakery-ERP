@@ -1,3 +1,4 @@
+import './order-reference-migration.js';
 import { batchProgress } from './production-progress.js';
 import { processBatch, readProcessedBatches } from './batch-inventory-adapter.js';
 import { assignedBranch } from './operations-context.js';
@@ -28,6 +29,7 @@ export function getProductionOrders(){
     order={...order,branchId:assignedBranch.id,automaticMaterials:true,
       deductionReference:processed?.reference||order.issuanceReference,
       startedAt:processed?.processedAt,
+      startedBy:processed?.processedBy,
       receiptAcknowledged:processed?true:order.receiptAcknowledged,
       materials:order.materials.map(line=>{
         const owned=allocated.find(item=>item.name===line.name&&item.unit===line.unit)?.required||0;
