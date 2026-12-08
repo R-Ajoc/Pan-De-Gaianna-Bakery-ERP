@@ -5,7 +5,6 @@ export const navigation = [
   { id: 'requisitions', label: 'Requisitions', path: 'requisitions', icon: 'orders' },
   { id: 'purchase-orders', label: 'Purchase Orders', path: 'purchase-orders', icon: 'orders' },
   { id: 'reports', label: 'Reports', path: 'reports', icon: 'reports' },
-  { id: 'settings', label: 'Data & Settings', path: 'settings', icon: 'settings' },
 ];
 
 export function renderSidebar(activePage) {

@@ -23,7 +23,6 @@ modules/purchasing/
   purchase-orders/
   requisitions/
   reports/
-  settings/
   components/
   data/
   styles/
@@ -41,7 +40,6 @@ Routes:
 - `http://127.0.0.1:8765/modules/purchasing/requisitions/requisitions.html`
 - `http://127.0.0.1:8765/modules/purchasing/purchase-orders/purchase-orders.html`
 - `http://127.0.0.1:8765/modules/purchasing/reports/reports.html`
-- `http://127.0.0.1:8765/modules/purchasing/settings/settings.html`
 
 ## Table pagination
 
@@ -298,5 +296,5 @@ The purchase invoice should be stored in a document service in production. The p
 4. Create a PO from an open requisition; verify the fixed procurement type, manual vendor field, and Local Store subtypes.
 5. Verify the PO is `Pending Finance`, record a demo Finance approval, and check that only then can it be marked `Ordered`.
 6. Confirm receipt cannot be completed without an accepted invoice file, then verify the PO becomes `Received`.
-7. Check dashboard, reports, exports, backup restore, and branch-scoped storage.
+7. Check dashboard, reports, report CSV downloads, and branch-scoped storage.
 8. Verify table pagination, page-size changes, filtered results, and full report exports.

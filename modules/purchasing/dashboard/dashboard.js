@@ -1,6 +1,6 @@
 import { initializeLayout } from '../components/purchasing-layout.js';
 import {
-  demoManager, loadOrders, loadRequisitions, orderTotal, money, escapeHtml, downloadBlob,
+  demoManager, loadOrders, loadRequisitions, orderTotal, money, escapeHtml,
 } from '../data/procurement-store.js';
 import { createTablePagination } from '../components/table-pagination.js';
 
@@ -131,14 +131,5 @@ function renderExpenseChart() {
 
 document.querySelector('#yearFilter').addEventListener('change', renderDashboard);
 window.addEventListener('resize', renderExpenseChart);
-document.querySelector('#export-orders').addEventListener('click', () => {
-  const headers = ['po', 'branch_id', 'requisition_id', 'procurement_type', 'vendor_type', 'vendor_name', 'order_date', 'expected_delivery', 'received_date', 'status', 'total'];
-  const rows = orders.map(order => [
-    order.id, order.branchId, order.requisitionId || '', 'Spot Purchasing', order.vendorType,
-    order.vendorName, order.date, order.expected || '', order.received || '', order.status, orderTotal(order),
-  ]);
-  const csv = [headers, ...rows].map(row => row.map(value => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-  downloadBlob(csv, 'gis-purchase-orders.csv', 'text/csv');
-});
 
 renderDashboard();

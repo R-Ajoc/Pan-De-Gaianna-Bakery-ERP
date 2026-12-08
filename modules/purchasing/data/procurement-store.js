@@ -81,13 +81,6 @@ export function saveProcurement(orders, requisitions, branchId = demoManager.bra
   localStorage.setItem(storageKey(branchId), JSON.stringify({ orders, requisitions }));
 }
 
-export function resetProcurement(branchId = demoManager.branchId) {
-  const orders = clone(seedOrders).filter(order => order.branchId === branchId);
-  const requisitions = [];
-  saveProcurement(orders, requisitions, branchId);
-  return { orders, requisitions };
-}
-
 export function orderTotal(order) {
   return order.items.reduce((sum, item) => sum + item.qty * item.price, 0);
 }
