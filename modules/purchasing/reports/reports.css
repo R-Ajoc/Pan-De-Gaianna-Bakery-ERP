@@ -1,0 +1,52 @@
+.purchasing-app .report-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.purchasing-app .report-tile {
+    padding: 17px;
+    cursor: pointer;
+    transition: .15s;
+}
+
+.purchasing-app .report-tile:hover {
+    transform: translateY(-2px);
+    border-color: var(--wheat);
+}
+
+.purchasing-app .tile-icon {
+    width: 35px;
+    height: 35px;
+    background: var(--cream);
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    color: var(--cinnamon);
+    font-size: 17px;
+    margin-bottom: 12px;
+}
+
+.purchasing-app .report-tile p {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 5px;
+}
+
+.purchasing-app .report-output {
+    margin-top: 18px;
+}
+
+.purchasing-app .report-output .panel {
+    padding: 17px 18px;
+}
+
+@media (max-width: 760px) {
+    .purchasing-app .report-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 470px) {
+    .purchasing-app .report-grid {
+        grid-template-columns: 1fr;
+    }
+}

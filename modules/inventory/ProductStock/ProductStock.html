@@ -1,0 +1,554 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Stock — Pan De Gaianna Inventory</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'espresso': '#3D2B1F',
+        'cinnamon': '#A66A3F',
+        'wheat': '#DDB892',
+        'cream': '#FAF6EF',
+        'white': '#FFFFFF',
+        'primary': '#3D2B1F',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#DDB892',
+        'on-primary-container': '#28180D',
+        'secondary': '#885128',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFEDE4',
+        'on-secondary-container': '#6B3A13',
+        'surface': '#FAF6EF',
+        'on-surface': '#262220',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#FEFCF9',
+        'surface-container': '#F4F0E9',
+        'surface-container-high': '#E6E2DB',
+        'on-surface-variant': '#756D68',
+        'outline': '#E6E2DB',
+        'outline-variant': '#F4F0E9',
+        'sidebar-muted': '#C1A695',
+        'sidebar-hover': '#574335',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#E8F5E9',
+        'on-success-container': '#005312',
+        'warning': '#9D643C',
+        'warning-container': '#FFEDE4',
+        'on-warning-container': '#6B3A13',
+        'danger': '#B91C1C',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FFEDEA',
+        'on-danger-container': '#93000B',
+        'info': '#005AC2',
+        'on-info': '#FFFFFF',
+        'info-container': '#EDF0FF',
+        'on-info-container': '#004395',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+      },
+        fontFamily: {
+        'title': ['"Poppins"', 'sans-serif'],
+        'section': ['"Poppins"', 'sans-serif'],
+        'card': ['"Poppins"', 'sans-serif'],
+        'stat': ['"Poppins"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'nav': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'table': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'page-title': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'section-heading': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'card-heading': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'stat-value': ['32px', { lineHeight: '38px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'nav-item': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'button-label': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'table-header': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'table-cell': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'caption': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'badge-label': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <link rel="stylesheet" href="../../../shared/styles/manager-sidebar.css">
+  <script type="module">
+    import { renderManagerSidebar } from '../../../shared/components/manager-sidebar.js';
+    renderManagerSidebar('product-stock');
+  </script>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="ms-shell min-h-[1024px] flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Manager Sidebar (Inventory + Purchasing) -->
+    <aside id="manager-sidebar" class="manager-sidebar" aria-label="Manager workspace"></aside>
+
+    <!-- Main Workspace -->
+    <div class="ms-workspace flex-1 flex flex-col min-w-0">
+      <!-- Top Header Bar -->
+      <header class="h-16 bg-surface-container-lowest border-b border-outline px-2xl flex items-center justify-between shrink-0">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-sm text-caption font-caption">
+          <span data-design-text-token="caption" class="text-on-surface-variant">Inventory</span>
+          <span class="text-on-surface-variant" aria-hidden="true">&gt;</span>
+          <span data-design-text-token="caption" class="text-on-surface font-medium">Product Stock</span>
+        </nav>
+        <div class="flex items-center gap-md">
+          <span class="w-9 h-9 rounded-full bg-surface-container text-secondary font-nav text-nav-item inline-flex items-center justify-center">BM</span>
+          <div class="leading-tight">
+            <p data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface">Bakery Manager</p>
+            <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">Pan De Gianna Bakery</p>
+          </div>
+        </div>
+      </header>
+
+      <!-- Page Content -->
+      <main class="flex-1 px-2xl py-xl flex flex-col gap-xl">
+        <div class="flex items-end justify-between gap-lg">
+          <div>
+            <h1 data-design-text-token="page-title" class="font-title text-page-title text-on-surface">Product Stock Dashboard</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Finished bread on hand synced to Sales, plus day-old bread conversion to pudding bread.</p>
+          </div>
+          <span data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant shrink-0">Monday, December 7, 2026</span>
+        </div>
+
+        <!-- Overview KPIs -->
+        <section aria-labelledby="product-overview" class="flex flex-col gap-md">
+          <h2 id="product-overview" data-design-text-token="card-heading" class="font-card text-card-heading text-on-surface">Finished goods overview</h2>
+          <div class="grid grid-cols-4 gap-lg items-stretch">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
+              <header class="flex items-center justify-between gap-sm">
+                <h3 data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">Fresh bread on hand</h3>
+                <span class="w-8 h-8 rounded bg-success-container text-on-success-container inline-flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[18px]">bakery_dining</span>
+                </span>
+              </header>
+              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">1,240</p>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
+              <header class="flex items-center justify-between gap-sm">
+                <h3 data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">Day-old eligible</h3>
+                <span class="w-8 h-8 rounded bg-warning-container text-on-warning-container inline-flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[18px]">schedule</span>
+                </span>
+              </header>
+              <p id="kpi-day-old" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">185</p>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
+              <header class="flex items-center justify-between gap-sm">
+                <h3 data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">Pudding bread trays</h3>
+                <span class="w-8 h-8 rounded bg-secondary-container text-on-secondary-container inline-flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[18px]">cake</span>
+                </span>
+              </header>
+              <p id="kpi-pudding-trays" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">24</p>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
+              <header class="flex items-center justify-between gap-sm">
+                <h3 data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">Sales catalog sync</h3>
+                <span class="w-8 h-8 rounded bg-info-container text-on-info-container inline-flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[18px]">storefront</span>
+                </span>
+              </header>
+              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">100%</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="bg-surface-container-lowest border border-outline rounded-md shadow-sm overflow-hidden shrink-0">
+          <div class="px-xl py-lg border-b border-outline flex items-center justify-between gap-md">
+            <div>
+              <div class="flex items-center gap-md">
+                <h2 class="font-card text-card-heading text-on-surface">Stock requests from Sales</h2>
+                <span id="req-count" class="inline-flex px-sm py-xs rounded bg-warning-container text-on-warning-container font-label text-badge-label"></span>
+              </div>
+              <p class="font-caption text-caption text-on-surface-variant">Sent by the cashier when bread runs low. Review, then approve to send to Operations.</p>
+            </div>
+            <button id="reset-demo" type="button" class="font-caption text-caption text-secondary underline shrink-0">Reset demo requests</button>
+          </div>
+          <div class="overflow-x-auto"><table class="w-full text-left border-collapse">
+            <thead><tr class="border-b border-outline bg-surface-container-low"><th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant">Request</th><th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant">Product</th><th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant">Requested</th><th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant">Status</th><th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant text-right">Action</th></tr></thead>
+            <tbody id="req-rows" class="divide-y divide-outline-variant"></tbody>
+          </table></div>
+        </section>
+
+        <!-- Main Grid: Product Table (8 cols) + Day-Old Conversion Panel (4 cols) -->
+        <div class="grid grid-cols-12 gap-xl items-start">
+          <section class="col-span-8 bg-surface-container-lowest border border-outline rounded-md shadow-sm overflow-hidden">
+            <div class="px-xl py-lg border-b border-outline flex items-center justify-between gap-md">
+              <div class="flex items-center gap-md">
+                <h2 data-design-text-token="card-heading" class="font-card text-card-heading text-on-surface">Finished bread inventory</h2>
+                <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center px-sm py-xs rounded bg-surface-container text-on-surface-variant border border-outline font-label text-badge-label tabular-nums">
+                  <span data-design-text-token="badge-label">6 products</span>
+                </span>
+              </div>
+              <span data-design-text-token="caption" class="font-caption text-caption text-secondary font-medium">Live in Sales POS</span>
+            </div>
+
+            <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-outline bg-surface-container-low">
+                    <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant"><span data-design-text-token="table-header">SKU</span></th>
+                    <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant"><span data-design-text-token="table-header">Product</span></th>
+                    <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant"><span data-design-text-token="table-header">Fresh on hand</span></th>
+                    <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant"><span data-design-text-token="table-header">Day-old</span></th>
+                    <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant"><span data-design-text-token="table-header">Sales status</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant">
+                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+                    <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">FG-001</span></td>
+                    <td class="px-xl py-lg">
+                      <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">Classic Pandesal</p>
+                      <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">From BAT-0041, BAT-0042</p>
+                    </td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">620 pcs</span></td>
+                    <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">95 pcs</span></td>
+                    <td class="px-xl py-lg">
+                      <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-success-container text-on-success-container font-label text-badge-label whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                        <span data-design-text-token="badge-label">In Sales</span>
+                      </span>
+                    </td>
+                  </tr>
+
+                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+                    <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">FG-002</span></td>
+                    <td class="px-xl py-lg">
+                      <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">Spanish Bread</p>
+                      <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">Butter-filled · Morning bake</p>
+                    </td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">180 pcs</span></td>
+                    <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">50 pcs</span></td>
+                    <td class="px-xl py-lg">
+                      <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-success-container text-on-success-container font-label text-badge-label whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                        <span data-design-text-token="badge-label">In Sales</span>
+                      </span>
+                    </td>
+                  </tr>
+
+                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+                    <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">FG-003</span></td>
+                    <td class="px-xl py-lg">
+                      <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">Ensaymada</p>
+                      <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">From BAT-0040 · Cheese topped</p>
+                    </td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">165 pcs</span></td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface-variant tabular-nums"><span data-design-text-token="table-cell">0 pcs</span></td>
+                    <td class="px-xl py-lg">
+                      <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-success-container text-on-success-container font-label text-badge-label whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                        <span data-design-text-token="badge-label">In Sales</span>
+                      </span>
+                    </td>
+                  </tr>
+
+                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+                    <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">FG-004</span></td>
+                    <td class="px-xl py-lg">
+                      <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">Monay</p>
+                      <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">From BAT-0039</p>
+                    </td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">155 pcs</span></td>
+                    <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">40 pcs</span></td>
+                    <td class="px-xl py-lg">
+                      <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-success-container text-on-success-container font-label text-badge-label whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                        <span data-design-text-token="badge-label">In Sales</span>
+                      </span>
+                    </td>
+                  </tr>
+
+                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+                    <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">FG-005</span></td>
+                    <td class="px-xl py-lg">
+                      <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">Pan de Coco</p>
+                      <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">Sweet coconut filling</p>
+                    </td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">48 pcs</span></td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface-variant tabular-nums"><span data-design-text-token="table-cell">0 pcs</span></td>
+                    <td class="px-xl py-lg">
+                      <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-warning-container text-on-warning-container font-label text-badge-label whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true"></span>
+                        <span data-design-text-token="badge-label">Low stock</span>
+                      </span>
+                    </td>
+                  </tr>
+
+                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+                    <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">FG-006</span></td>
+                    <td class="px-xl py-lg">
+                      <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">Pudding Bread</p>
+                      <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">Converted from day-old loaves</p>
+                    </td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">24 trays</span></td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface-variant tabular-nums"><span data-design-text-token="table-cell">—</span></td>
+                    <td class="px-xl py-lg">
+                      <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-success-container text-on-success-container font-label text-badge-label whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                        <span data-design-text-token="badge-label">In Sales</span>
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Right Day-Old Conversion Panel -->
+          <aside class="col-span-4 bg-surface-container-lowest border border-outline rounded-md p-xl shadow-sm flex flex-col gap-lg">
+            <div>
+              <div class="flex items-center gap-sm text-secondary mb-xs">
+                <span class="material-symbols-outlined text-[16px]">autorenew</span>
+                <span data-design-text-token="caption" class="font-caption text-caption font-medium">Day-old conversion</span>
+              </div>
+              <h2 data-design-text-token="card-heading" class="font-card text-card-heading text-on-surface mb-xs">Convert to pudding bread</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">10 day-old pieces yield 1 tray of Pudding Bread for Sales.</p>
+            </div>
+
+            <div class="bg-surface-container-low border border-outline rounded-md p-lg flex flex-col gap-sm">
+              <div class="flex items-center justify-between text-caption font-caption">
+                <span data-design-text-token="caption" class="text-on-surface-variant">Classic Pandesal (day-old)</span>
+                <span data-design-text-token="caption" class="font-medium text-on-surface tabular-nums">95 pcs</span>
+              </div>
+              <div class="flex items-center justify-between text-caption font-caption">
+                <span data-design-text-token="caption" class="text-on-surface-variant">Spanish Bread (day-old)</span>
+                <span data-design-text-token="caption" class="font-medium text-on-surface tabular-nums">50 pcs</span>
+              </div>
+              <div class="flex items-center justify-between text-caption font-caption">
+                <span data-design-text-token="caption" class="text-on-surface-variant">Monay (day-old)</span>
+                <span data-design-text-token="caption" class="font-medium text-on-surface tabular-nums">40 pcs</span>
+              </div>
+              <div class="border-t border-outline pt-sm mt-xs flex items-center justify-between">
+                <span data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface">Estimated yield</span>
+                <span data-design-text-token="card-heading" class="font-card text-card-heading text-secondary tabular-nums">+18 trays</span>
+              </div>
+            </div>
+
+            <button id="convert-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-sm px-lg py-sm rounded bg-primary text-on-primary font-label text-button-label transition-colors duration-state-change hover:bg-sidebar-hover">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">autorenew</span>
+              <span data-design-text-token="button-label">Convert day-old to pudding</span>
+            </button>
+
+            <div id="conversion-status" class="hidden p-md rounded bg-success-container text-on-success-container text-caption font-caption">
+              Converted 185 day-old pieces into 18 trays of Pudding Bread and synced to Sales.
+            </div>
+
+            <div class="border-t border-outline pt-md">
+              <h3 data-design-text-token="caption" class="font-caption text-caption font-medium text-on-surface-variant mb-sm">Recent conversion</h3>
+              <div class="flex items-center justify-between text-caption font-caption">
+                <span data-design-text-token="caption" class="text-on-surface">Today, 06:15 AM · 60 pcs</span>
+                <span data-design-text-token="caption" class="font-medium text-on-success-container bg-success-container px-sm py-xs rounded tabular-nums">+6 trays</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const convertBtn = document.getElementById('convert-btn');
+    const statusBox = document.getElementById('conversion-status');
+    const dayOldKpi = document.getElementById('kpi-day-old');
+    const traysKpi = document.getElementById('kpi-pudding-trays');
+    convertBtn?.addEventListener('click', () => {
+      if (dayOldKpi) dayOldKpi.textContent = '00';
+      if (traysKpi) traysKpi.textContent = '42';
+      statusBox?.classList.remove('hidden');
+      convertBtn.setAttribute('disabled', 'true');
+      convertBtn.classList.add('opacity-50', 'pointer-events-none');
+    });
+  </script>
+
+
+  <!-- Stock Request Review Modal -->
+  <div id="review-modal" class="hidden fixed inset-0 z-50 bg-espresso/50 flex items-center justify-center p-xl" role="dialog" aria-modal="true" aria-labelledby="review-title">
+    <div class="w-full max-w-lg max-h-full overflow-y-auto bg-surface-container-lowest border border-outline rounded-md shadow-lg p-xl flex flex-col gap-lg">
+      <div class="flex items-start justify-between gap-md">
+        <div>
+          <h2 id="review-title" class="font-section text-section-heading text-on-surface"></h2>
+          <p id="review-meta" class="font-caption text-caption text-on-surface-variant"></p>
+        </div>
+        <button id="review-close" type="button" class="px-lg py-sm rounded border border-outline bg-surface-container-lowest text-on-surface font-label text-button-label hover:bg-surface-container">Close</button>
+      </div>
+      <div id="review-check" class="p-lg rounded-md font-body text-body-md"></div>
+      <dl class="grid grid-cols-3 gap-md font-body">
+        <div><dt class="text-caption text-on-surface-variant">Fresh on hand</dt><dd id="review-stock" class="text-section-heading tabular-nums"></dd></div>
+        <div><dt class="text-caption text-on-surface-variant">Reorder level</dt><dd id="review-level" class="text-section-heading tabular-nums"></dd></div>
+        <div><dt class="text-caption text-on-surface-variant">Day-old</dt><dd id="review-dayold" class="text-section-heading tabular-nums"></dd></div>
+      </dl>
+      <p id="review-note" class="font-body text-body-md text-on-surface-variant"></p>
+      <div>
+        <label for="review-qty" class="block font-caption text-caption font-medium mb-xs">Quantity to produce (pcs)</label>
+        <input id="review-qty" type="number" min="1" step="1" class="w-full rounded border-outline bg-surface-container-low text-body-md font-body text-on-surface focus:border-cinnamon focus:ring-cinnamon">
+      </div>
+      <div>
+        <label for="review-remarks" class="block font-caption text-caption font-medium mb-xs">Manager remarks <span class="text-on-surface-variant font-normal">(required when declining)</span></label>
+        <textarea id="review-remarks" rows="2" class="w-full rounded border-outline bg-surface-container-low text-body-md font-body text-on-surface focus:border-cinnamon focus:ring-cinnamon"></textarea>
+      </div>
+      <p id="review-error" class="hidden font-caption text-caption text-danger" role="alert"></p>
+      <div id="review-actions" class="flex items-center justify-end gap-md">
+        <button id="review-decline" type="button" class="px-lg py-sm rounded border border-outline bg-surface-container-lowest text-on-surface font-label text-button-label hover:bg-surface-container">Decline</button>
+        <button id="review-approve" type="button" class="px-lg py-sm rounded bg-primary text-on-primary font-label text-button-label hover:bg-sidebar-hover">Approve &amp; send to Operations</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    // Mock data. Stock figures match the inventory table; reorder levels are sample values.
+    const STOCK = {
+      'FG-001': { name: 'Classic Pandesal', onHand: 620, level: 300, dayOld: 95 },
+      'FG-002': { name: 'Spanish Bread',    onHand: 180, level: 200, dayOld: 50 },
+      'FG-003': { name: 'Ensaymada',        onHand: 165, level: 180, dayOld: 0 },
+      'FG-004': { name: 'Monay',            onHand: 155, level: 100, dayOld: 40 },
+      'FG-005': { name: 'Pan de Coco',      onHand: 48,  level: 100, dayOld: 0 },
+    };
+    const SEED = [
+      { id: 'REQ-004', sku: 'FG-005', qty: 150, by: 'Mia Santos', at: 'Today, 10:20 AM', note: 'Selling fast, may run out before lunch.', status: 'Pending' },
+      { id: 'REQ-003', sku: 'FG-002', qty: 120, by: 'Mia Santos', at: 'Today, 09:45 AM', note: 'Need more for the afternoon rush.', status: 'Pending' },
+      { id: 'REQ-002', sku: 'FG-003', qty: 80,  by: 'Mia Santos', at: 'Today, 09:05 AM', note: '', status: 'Pending' },
+      { id: 'REQ-001', sku: 'FG-004', qty: 60,  by: 'Mia Santos', at: 'Today, 08:30 AM', note: 'Customer asked about a bulk order.', status: 'Pending' },
+    ];
+    const KEY = 'pdg.inventory.stockRequests.v1';
+    const OPS_KEY = 'pdg.operations.productionRequests.v1'; // Operations pages can read approved requests from here.
+    const load = (k, fallback) => { try { const v = JSON.parse(localStorage.getItem(k)); if (Array.isArray(v)) return v; } catch (_) {} return fallback; };
+    const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+    let requests = load(KEY, structuredClone(SEED));
+    let currentId = null;
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const badge = (text, tone) => `<span class="inline-flex px-md py-xs rounded-full whitespace-nowrap font-label text-badge-label ${tone}">${text}</span>`;
+    const TONE = { Pending: 'bg-warning-container text-on-warning-container', 'Sent to Operations': 'bg-success-container text-on-success-container', Declined: 'bg-danger-container text-on-danger-container' };
+    const isLow = (p) => p.onHand <= p.level;
+
+    function renderStockBadges() {
+      document.querySelectorAll('tbody tr').forEach((tr) => {
+        const sku = tr.cells[0]?.textContent.trim();
+        const p = STOCK[sku];
+        if (!p) return;
+        const sent = requests.some((r) => r.sku === sku && r.status === 'Sent to Operations');
+        tr.cells[4].innerHTML = (isLow(p) ? badge('Low stock', TONE.Pending) : badge('In Sales', TONE['Sent to Operations']))
+          + (sent ? '<p class="font-caption text-caption text-on-surface-variant mt-xs">Restock sent to Operations</p>' : '');
+      });
+    }
+
+    function render() {
+      const pending = requests.filter((r) => r.status === 'Pending').length;
+      $('req-count').textContent = `${pending} pending`;
+      $('req-rows').innerHTML = requests.map((r) => {
+        const p = STOCK[r.sku];
+        return `<tr class="hover:bg-surface-container-low">
+          <td class="px-xl py-md font-table text-table-cell"><p class="font-medium text-secondary">${r.id}</p><p class="text-caption text-on-surface-variant">${esc(r.by)} · ${esc(r.at)}</p></td>
+          <td class="px-xl py-md font-table text-table-cell"><p class="font-medium">${p.name}</p><p class="text-caption text-on-surface-variant">${p.onHand} pcs on hand</p></td>
+          <td class="px-xl py-md font-table text-table-cell tabular-nums">${r.qty} pcs</td>
+          <td class="px-xl py-md">${badge(r.status, TONE[r.status])}</td>
+          <td class="px-xl py-md text-right"><button type="button" data-id="${r.id}" class="px-md py-xs rounded border border-outline font-label text-button-label hover:bg-surface-container">${r.status === 'Pending' ? 'Review' : 'View'}</button></td>
+        </tr>`;
+      }).join('');
+      renderStockBadges();
+    }
+
+    function open(id) {
+      const r = requests.find((x) => x.id === id);
+      const p = STOCK[r.sku];
+      const pending = r.status === 'Pending';
+      currentId = id;
+      $('review-title').textContent = `${r.id} · ${p.name}`;
+      $('review-meta').textContent = `Requested by ${r.by} (Cashier) · ${r.at} · ${r.status}`;
+      $('review-check').className = 'p-lg rounded-md font-body text-body-md ' + (isLow(p) ? TONE.Pending : 'bg-info-container text-on-info-container');
+      $('review-check').textContent = isLow(p)
+        ? `Low stock confirmed: ${p.onHand} pcs on hand, at or below the reorder level of ${p.level}.`
+        : `Not low: ${p.onHand} pcs on hand, above the reorder level of ${p.level}. Check with the cashier before approving.`;
+      $('review-stock').textContent = `${p.onHand} pcs`;
+      $('review-level').textContent = `${p.level} pcs`;
+      $('review-dayold').textContent = `${p.dayOld} pcs`;
+      $('review-note').textContent = r.note ? `Cashier note: ${r.note}` : 'No cashier note.';
+      $('review-qty').value = r.qty;
+      $('review-remarks').value = r.remarks || '';
+      $('review-qty').disabled = $('review-remarks').disabled = !pending;
+      $('review-actions').classList.toggle('hidden', !pending);
+      $('review-error').classList.add('hidden');
+      $('review-modal').classList.remove('hidden');
+    }
+    const close = () => $('review-modal').classList.add('hidden');
+
+    function decide(status) {
+      const r = requests.find((x) => x.id === currentId);
+      const qty = Number($('review-qty').value);
+      const remarks = $('review-remarks').value.trim();
+      const fail = (m) => { $('review-error').textContent = m; $('review-error').classList.remove('hidden'); };
+      if (status === 'Declined' && !remarks) return fail('Add a remark so the cashier knows why.');
+      if (status !== 'Declined' && !(Number.isInteger(qty) && qty > 0)) return fail('Enter a whole quantity above 0.');
+      r.status = status;
+      r.remarks = remarks;
+      if (status === 'Sent to Operations') {
+        r.qty = qty;
+        const ops = load(OPS_KEY, []).filter((o) => o.id !== r.id);
+        ops.push({ id: r.id, sku: r.sku, name: STOCK[r.sku].name, qty, remarks, approvedAt: new Date().toISOString() });
+        store(OPS_KEY, ops);
+      }
+      store(KEY, requests);
+      close();
+      render();
+    }
+
+    $('req-rows').addEventListener('click', (e) => { const b = e.target.closest('button[data-id]'); if (b) open(b.dataset.id); });
+    $('review-approve').addEventListener('click', () => decide('Sent to Operations'));
+    $('review-decline').addEventListener('click', () => decide('Declined'));
+    $('review-close').addEventListener('click', close);
+    $('review-modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    $('reset-demo').addEventListener('click', () => {
+      requests = structuredClone(SEED);
+      try { localStorage.removeItem(KEY); localStorage.removeItem(OPS_KEY); } catch (_) {}
+      render();
+    });
+    render();
+  })();
+  </script>
+</body></html>

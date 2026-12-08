@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Purchase Orders | Pan De Gianna ERP</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../shared/styles/manager-sidebar.css">
+  <link rel="stylesheet" href="../styles/purchasing.css">
+  <link rel="stylesheet" href="./purchase-orders.css">
+  <script type="module" src="./purchase-orders.js"></script>
+</head>
+<body class="purchasing-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <aside id="purchasing-sidebar" class="manager-sidebar" aria-label="Manager workspace"></aside>
+  <div class="purchasing-workspace">
+    <header id="purchasing-header" class="purchasing-header"></header>
+    <main id="main-content" tabindex="-1">
+      <div class="page-heading"><div><h1>Purchase Orders</h1><p class="page-description">Track Finance decisions, placed Spot Purchasing orders, invoices, and branch receipt confirmations.</p></div><a class="btn primary" href="../requisitions/requisitions.html">＋ Create Requisition</a></div>
+      <div class="card table-card">
+        <div class="table-head"><h2>Purchase Order Register</h2><div class="table-tools"><input class="search" id="orderSearch" placeholder="Search PO, vendor, item..." aria-label="Search purchase orders"><select class="select" id="orderStatus" aria-label="Filter by status"><option value="">All statuses</option><option>Pending Finance</option><option>Approved</option><option>Rejected</option><option>Ordered</option><option>Received</option><option>Cancelled</option></select></div></div>
+        <div class="table-scroll"><table><thead><tr><th>PO Number</th><th>Vendor / Type</th><th>Items</th><th>PO Date</th><th>Expected</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody id="ordersBody"></tbody></table></div>
+        <div id="ordersPagination"></div>
+      </div>
+    </main>
+  </div>
+  <div class="modal-backdrop" id="modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle">Create Purchase Order</h2><button class="close" id="close-modal" aria-label="Close">×</button></div><div class="modal-body" id="modalBody"></div><div class="modal-foot"><button class="btn" id="cancel-modal">Cancel</button><button class="btn primary" id="modalSave">Save</button></div></div></div>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>

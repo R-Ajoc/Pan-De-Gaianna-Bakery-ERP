@@ -1,0 +1,374 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reorder Alert — Pan De Gaianna Inventory</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'espresso': '#3D2B1F',
+        'cinnamon': '#A66A3F',
+        'wheat': '#DDB892',
+        'cream': '#FAF6EF',
+        'white': '#FFFFFF',
+        'primary': '#3D2B1F',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#DDB892',
+        'on-primary-container': '#28180D',
+        'secondary': '#885128',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFEDE4',
+        'on-secondary-container': '#6B3A13',
+        'surface': '#FAF6EF',
+        'on-surface': '#262220',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#FEFCF9',
+        'surface-container': '#F4F0E9',
+        'surface-container-high': '#E6E2DB',
+        'on-surface-variant': '#756D68',
+        'outline': '#E6E2DB',
+        'outline-variant': '#F4F0E9',
+        'sidebar-muted': '#C1A695',
+        'sidebar-hover': '#574335',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#E8F5E9',
+        'on-success-container': '#005312',
+        'warning': '#9D643C',
+        'warning-container': '#FFEDE4',
+        'on-warning-container': '#6B3A13',
+        'danger': '#B91C1C',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FFEDEA',
+        'on-danger-container': '#93000B',
+        'info': '#005AC2',
+        'on-info': '#FFFFFF',
+        'info-container': '#EDF0FF',
+        'on-info-container': '#004395',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+      },
+      fontFamily: {
+        'title': ['"Poppins"', 'sans-serif'],
+        'section': ['"Poppins"', 'sans-serif'],
+        'card': ['"Poppins"', 'sans-serif'],
+        'stat': ['"Poppins"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'nav': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'table': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'page-title': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'section-heading': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'card-heading': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'stat-value': ['32px', { lineHeight: '38px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'nav-item': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'button-label': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'table-header': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'table-cell': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'caption': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'badge-label': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <link rel="stylesheet" href="../../../shared/styles/manager-sidebar.css">
+  <script type="module">
+    import { renderManagerSidebar } from '../../../shared/components/manager-sidebar.js';
+    renderManagerSidebar('reorder');
+  </script>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="ms-shell min-h-[1024px] flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Manager Sidebar (Inventory + Purchasing) -->
+    <aside id="manager-sidebar" class="manager-sidebar" aria-label="Manager workspace"></aside>
+
+    <!-- Main Workspace -->
+    <div class="ms-workspace flex-1 flex flex-col min-w-0">
+      <!-- Top Header Bar -->
+      <header class="h-16 bg-surface-container-lowest border-b border-outline px-2xl flex items-center justify-between shrink-0">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-sm text-caption font-caption">
+          <span data-design-text-token="caption" class="text-on-surface-variant">Inventory</span>
+          <span class="text-on-surface-variant" aria-hidden="true">&gt;</span>
+          <span data-design-text-token="caption" class="text-on-surface font-medium">Reorder Alert</span>
+        </nav>
+        <div class="flex items-center gap-md">
+          <span class="w-9 h-9 rounded-full bg-surface-container text-secondary font-nav text-nav-item inline-flex items-center justify-center">BM</span>
+          <div class="leading-tight">
+            <p data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface">Bakery Manager</p>
+            <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">Pan De Gianna Bakery</p>
+          </div>
+        </div>
+      </header>
+
+      <!-- Page Content -->
+      <main class="flex-1 px-2xl py-xl flex flex-col gap-xl">
+        <div class="flex items-end justify-between gap-lg">
+          <div>
+            <h1 data-design-text-token="page-title" class="font-title text-page-title text-on-surface">Reorder Alert Dashboard</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Ingredients below minimum are generated as reorder suggestions and sent to Purchasing.</p>
+          </div>
+          <span data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant shrink-0">Monday, December 7, 2026</span>
+        </div>
+
+        <!-- Overview KPIs -->
+        <section aria-labelledby="reorder-overview" class="flex flex-col gap-md">
+          <h2 id="reorder-overview" data-design-text-token="card-heading" class="font-card text-card-heading text-on-surface">Reorder overview</h2>
+          <div class="grid grid-cols-4 gap-lg items-stretch">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
+              <header class="flex items-center justify-between gap-sm">
+                <h3 data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">Below minimum</h3>
+                <span class="w-8 h-8 rounded bg-warning-container text-on-warning-container inline-flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[18px]">warning</span>
+                </span>
+              </header>
+              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">04</p>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
+              <header class="flex items-center justify-between gap-sm">
+                <h3 data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">Ready to send</h3>
+                <span class="w-8 h-8 rounded bg-danger-container text-on-danger-container inline-flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[18px]">notifications_active</span>
+                </span>
+              </header>
+              <p id="kpi-ready" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">03</p>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
+              <header class="flex items-center justify-between gap-sm">
+                <h3 data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">Sent to Purchasing</h3>
+                <span class="w-8 h-8 rounded bg-info-container text-on-info-container inline-flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[18px]">send</span>
+                </span>
+              </header>
+              <p id="kpi-sent" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">01</p>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
+              <header class="flex items-center justify-between gap-sm">
+                <h3 data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">Restocked today</h3>
+                <span class="w-8 h-8 rounded bg-success-container text-on-success-container inline-flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[18px]">check_circle</span>
+                </span>
+              </header>
+              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">01</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- Main Grid: Reorder Suggestions Table (8 cols) + Purchasing Handoff (4 cols) -->
+        <div class="grid grid-cols-12 gap-xl items-start">
+          <section class="col-span-8 bg-surface-container-lowest border border-outline rounded-md shadow-sm overflow-hidden">
+            <div class="px-xl py-lg border-b border-outline flex items-center justify-between gap-md">
+              <div class="flex items-center gap-md">
+                <h2 data-design-text-token="card-heading" class="font-card text-card-heading text-on-surface">Reorder suggestions</h2>
+                <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center px-sm py-xs rounded bg-surface-container text-on-surface-variant border border-outline font-label text-badge-label tabular-nums">
+                  <span data-design-text-token="badge-label">5 items</span>
+                </span>
+              </div>
+              <span data-design-text-token="caption" class="font-caption text-caption text-secondary font-medium">Sends to Purchasing</span>
+            </div>
+
+            <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-outline bg-surface-container-low">
+                    <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant"><span data-design-text-token="table-header">Ingredient</span></th>
+                    <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant"><span data-design-text-token="table-header">On hand / Min</span></th>
+                    <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant"><span data-design-text-token="table-header">Suggested order</span></th>
+                    <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant"><span data-design-text-token="table-header">Supplier</span></th>
+                    <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant"><span data-design-text-token="table-header">Status</span></th>
+                  </tr>
+                </thead>
+                <tbody id="reorder-rows" class="divide-y divide-outline-variant">
+                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+                    <td class="px-xl py-lg">
+                      <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">Bread flour</p>
+                      <p data-design-text-token="caption" class="font-caption text-caption text-secondary tabular-nums">ING-001 · 8.0 kg short</p>
+                    </td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">15.0 / 23.0 kg</span></td>
+                    <td class="px-xl py-lg font-table text-table-cell font-medium text-on-surface tabular-nums"><span data-design-text-token="table-cell">+35.0 kg</span></td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface-variant"><span data-design-text-token="table-cell">Manila Mills Co.</span></td>
+                    <td class="px-xl py-lg">
+                      <span class="reorder-status inline-flex items-center gap-xs px-md py-xs rounded-full bg-warning-container text-on-warning-container font-label text-badge-label whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true"></span>
+                        <span data-design-text-token="badge-label">Ready to send</span>
+                      </span>
+                    </td>
+                  </tr>
+
+                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+                    <td class="px-xl py-lg">
+                      <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">Unsalted butter</p>
+                      <p data-design-text-token="caption" class="font-caption text-caption text-secondary tabular-nums">ING-004 · 2.5 kg short</p>
+                    </td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">1.0 / 3.5 kg</span></td>
+                    <td class="px-xl py-lg font-table text-table-cell font-medium text-on-surface tabular-nums"><span data-design-text-token="table-cell">+10.0 kg</span></td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface-variant"><span data-design-text-token="table-cell">Golden Dairy Supply</span></td>
+                    <td class="px-xl py-lg">
+                      <span class="reorder-status inline-flex items-center gap-xs px-md py-xs rounded-full bg-danger-container text-on-danger-container font-label text-badge-label whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-danger" aria-hidden="true"></span>
+                        <span data-design-text-token="badge-label">Ready to send</span>
+                      </span>
+                    </td>
+                  </tr>
+
+                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+                    <td class="px-xl py-lg">
+                      <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">Desiccated coconut</p>
+                      <p data-design-text-token="caption" class="font-caption text-caption text-secondary tabular-nums">ING-011 · 2.5 kg short</p>
+                    </td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">1.5 / 4.0 kg</span></td>
+                    <td class="px-xl py-lg font-table text-table-cell font-medium text-on-surface tabular-nums"><span data-design-text-token="table-cell">+8.0 kg</span></td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface-variant"><span data-design-text-token="table-cell">Luzon Pantry Trade</span></td>
+                    <td class="px-xl py-lg">
+                      <span class="reorder-status inline-flex items-center gap-xs px-md py-xs rounded-full bg-danger-container text-on-danger-container font-label text-badge-label whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-danger" aria-hidden="true"></span>
+                        <span data-design-text-token="badge-label">Ready to send</span>
+                      </span>
+                    </td>
+                  </tr>
+
+                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+                    <td class="px-xl py-lg">
+                      <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">Instant dry yeast</p>
+                      <p data-design-text-token="caption" class="font-caption text-caption text-secondary tabular-nums">ING-007 · 0.4 kg short</p>
+                    </td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">0.8 / 1.2 kg</span></td>
+                    <td class="px-xl py-lg font-table text-table-cell font-medium text-on-surface tabular-nums"><span data-design-text-token="table-cell">+3.0 kg</span></td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface-variant"><span data-design-text-token="table-cell">Baker&#39;s Choice PH</span></td>
+                    <td class="px-xl py-lg">
+                      <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-info-container text-on-info-container font-label text-badge-label whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-info" aria-hidden="true"></span>
+                        <span data-design-text-token="badge-label">Sent to Purchasing</span>
+                      </span>
+                    </td>
+                  </tr>
+
+                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+                    <td class="px-xl py-lg">
+                      <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">Refined white sugar</p>
+                      <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant tabular-nums">ING-002 · PO-1042</p>
+                    </td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">34.5 / 12.0 kg</span></td>
+                    <td class="px-xl py-lg font-table text-table-cell font-medium text-on-surface tabular-nums"><span data-design-text-token="table-cell">+25.0 kg</span></td>
+                    <td class="px-xl py-lg font-table text-table-cell text-on-surface-variant"><span data-design-text-token="table-cell">Luzon Pantry Trade</span></td>
+                    <td class="px-xl py-lg">
+                      <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-success-container text-on-success-container font-label text-badge-label whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                        <span data-design-text-token="badge-label">Purchase saved</span>
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Right Purchasing Handoff Rail -->
+          <aside class="col-span-4 bg-surface-container-lowest border border-outline rounded-md p-xl shadow-sm flex flex-col gap-lg">
+            <div>
+              <div class="flex items-center gap-sm text-secondary mb-xs">
+                <span class="material-symbols-outlined text-[16px]">send</span>
+                <span data-design-text-token="caption" class="font-caption text-caption font-medium">Purchasing handoff</span>
+              </div>
+              <h2 data-design-text-token="card-heading" class="font-card text-card-heading text-on-surface mb-xs">Send reorder suggestions</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">3 ingredients are below minimum and ready to appear in Purchasing reorder suggestions.</p>
+            </div>
+
+            <div class="bg-surface-container-low border border-outline rounded-md p-lg flex flex-col gap-sm">
+              <div class="flex items-center justify-between text-caption font-caption">
+                <span data-design-text-token="caption" class="text-on-surface-variant">Bread flour</span>
+                <span data-design-text-token="caption" class="font-medium text-on-surface tabular-nums">+35.0 kg</span>
+              </div>
+              <div class="flex items-center justify-between text-caption font-caption">
+                <span data-design-text-token="caption" class="text-on-surface-variant">Unsalted butter</span>
+                <span data-design-text-token="caption" class="font-medium text-on-surface tabular-nums">+10.0 kg</span>
+              </div>
+              <div class="flex items-center justify-between text-caption font-caption">
+                <span data-design-text-token="caption" class="text-on-surface-variant">Desiccated coconut</span>
+                <span data-design-text-token="caption" class="font-medium text-on-surface tabular-nums">+8.0 kg</span>
+              </div>
+            </div>
+
+            <button id="send-reorder-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-sm px-lg py-sm rounded bg-primary text-on-primary font-label text-button-label transition-colors duration-state-change hover:bg-sidebar-hover">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
+              <span data-design-text-token="button-label">Send all to Purchasing</span>
+            </button>
+
+            <div id="reorder-sent-msg" class="hidden p-md rounded bg-info-container text-on-info-container text-caption font-caption">
+              3 reorder suggestions sent to Purchasing. Stock will update automatically once each purchase is saved.
+            </div>
+
+            <div class="border-t border-outline pt-md">
+              <h3 data-design-text-token="caption" class="font-caption text-caption font-medium text-on-surface-variant mb-sm">Last purchase saved</h3>
+              <div class="flex items-center justify-between text-caption font-caption">
+                <span data-design-text-token="caption" class="text-on-surface">Refined white sugar (PO-1042)</span>
+                <span data-design-text-token="caption" class="font-medium text-on-success-container bg-success-container px-sm py-xs rounded tabular-nums">+25 kg</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const sendBtn = document.getElementById('send-reorder-btn');
+    const sentMsg = document.getElementById('reorder-sent-msg');
+    const readyKpi = document.getElementById('kpi-ready');
+    const sentKpi = document.getElementById('kpi-sent');
+    sendBtn?.addEventListener('click', () => {
+      document.querySelectorAll('.reorder-status').forEach((badge) => {
+        badge.className = 'reorder-status inline-flex items-center gap-xs px-md py-xs rounded-full bg-info-container text-on-info-container font-label text-badge-label whitespace-nowrap';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-info" aria-hidden="true"></span><span data-design-text-token="badge-label">Sent to Purchasing</span>';
+      });
+      if (readyKpi) readyKpi.textContent = '00';
+      if (sentKpi) sentKpi.textContent = '04';
+      sentMsg?.classList.remove('hidden');
+      sendBtn.setAttribute('disabled', 'true');
+      sendBtn.classList.add('opacity-50', 'pointer-events-none');
+    });
+  </script>
+
+
+</body></html>
