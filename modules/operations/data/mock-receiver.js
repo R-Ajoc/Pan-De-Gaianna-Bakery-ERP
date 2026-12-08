@@ -31,7 +31,7 @@ export function releasePlan(reference) {
     if (!Number.isSafeInteger(batches) || batches < 1 || batches > 1000) throw new Error('Use whole recipe batches (up to 1,000 per target).');
     for (let index = 0; index < batches; index++, number++) {
       const suffix = String(number).padStart(3, '0');
-      state.releases.push({reference:`PO-${suffix}`, batchReference:`PRD-${suffix}`, planReference:reference,
+      state.releases.push({reference:`PRO-${suffix}`, batchReference:`PRD-${suffix}`, planReference:reference,
         recipeReference:recipe.reference, recipeSnapshot:structuredClone(recipe), status:'On hold', authorized:true, materialsIssued:false, receiptAcknowledged:false, stage:'Awaiting materials'});
     }
   }

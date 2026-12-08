@@ -20,7 +20,7 @@ test('Baker drafts stay out of production until Manager approval; rejection, ret
   const saved=new Map();globalThis.localStorage={getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value)};
   try{
     const {getProductionOrders}=await import('../production-orders-store.js');
-    const original=getProductionOrders().find(item=>item.reference==='PO-003');
+    const original=getProductionOrders().find(item=>item.reference==='PRO-003');
     const draft=structuredClone(recipeTemplates.find(item=>item.reference==='RCP-001'));
     draft.yieldQuantity=250;draft.ingredients[0].quantity=7.5;
     saveRecipeDraft(draft.reference,draft);
@@ -35,10 +35,10 @@ test('Baker drafts stay out of production until Manager approval; rejection, ret
     assert.notEqual(second.reference,request.reference);
     reviewRecipeSubmission(second.reference,'Approved');reviewRecipeSubmission(second.reference,'Approved');
     assert.equal(getApprovedRecipes().find(item=>item.reference===draft.reference).yieldQuantity,250);
-    assert.equal(getProductionOrders().find(item=>item.reference==='PO-003').quantity,original.quantity);
+    assert.equal(getProductionOrders().find(item=>item.reference==='PRO-003').quantity,original.quantity);
     const {getPlanningSnapshot}=await import('../planning-store.js');
     assert.equal(getPlanningSnapshot().plans.find(item=>item.reference==='PLN-001').targets[0].batches,2);
-    assert.equal(getProductionOrders().find(item=>item.reference==='PO-003').materials[0].required,original.materials[0].required);
+    assert.equal(getProductionOrders().find(item=>item.reference==='PRO-003').materials[0].required,original.materials[0].required);
     const pudding=structuredClone(recipeTemplates.find(item=>item.productName==='Pudding bread'));
     const puddingRequest=submitRecipeForReview(pudding.reference);
     assert.equal(getApprovedRecipes().some(item=>item.reference===pudding.reference),false);

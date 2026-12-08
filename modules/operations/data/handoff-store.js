@@ -1,3 +1,4 @@
+import './order-reference-migration.js';
 import { currentActor } from './operations-context.js';
 
 export const handoffStorageKey = 'pan-de-gaianna.operations.handoffs.v2';

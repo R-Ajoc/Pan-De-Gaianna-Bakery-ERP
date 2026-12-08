@@ -9,7 +9,7 @@ test('one batch submission saves report, goods and returns atomically, retries s
     const store=await import('../production-results-store.js');
     const {readHandoffs,handoffStorageKey}=await import('../handoff-store.js');
     const {receiveHandoff}=await import('../mock-receiver.js');
-    const order=store.getProductionResultSnapshot().orders.find(item=>item.reference==='PO-002');
+    const order=store.getProductionResultSnapshot().orders.find(item=>item.reference==='PRO-002');
     const draft={actual:500,accepted:490,defective:10,defectReason:'Misshapen',materials:order.materials.map((line,index)=>({ingredientKey:`${line.name}|${line.unit}`,consumed:line.issued-(index===0?0.3:0),waste:index===0?0.1:0,wasteReason:index===0?'Spillage':''}))};
     store.saveProductionResult(order.reference,draft);
     assert.ok(store.getProductionResultSnapshot().records[order.reference].savedAt);

@@ -1,3 +1,4 @@
+import './order-reference-migration.js';
 export const receiverStorageKey = 'pan-de-gaianna.operations.receiver.v2';
 
 export function readReceiverState() {

@@ -5,8 +5,8 @@ import { recipeTemplates } from './recipe-seeds.js';
 const recipe=recipeTemplates.find(item=>item.reference==='RCP-001');
 export function createResultSeed() {
   return {
-    'PO-001':{
-      reference:'RES-001',orderReference:'PO-001',actual:490,accepted:480,defective:10,
+    'PRO-001':{
+      reference:'RES-001',orderReference:'PRO-001',actual:490,accepted:480,defective:10,
       defectReason:'Overbaked crust on ten pieces.',
       materials:recipe.ingredients.map(ingredient=>({
         ingredientKey:`${ingredient.name}|${ingredient.unit}`,

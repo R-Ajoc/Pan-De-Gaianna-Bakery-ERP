@@ -1,3 +1,4 @@
+import './order-reference-migration.js';
 import { productionOrderSeeds } from './production-order-seed.js';
 import { sampleRecipes } from './sample-recipes.js';
 import { readHandoffs } from './handoff-store.js';

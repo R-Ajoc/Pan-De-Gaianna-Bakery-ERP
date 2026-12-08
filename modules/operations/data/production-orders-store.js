@@ -1,3 +1,4 @@
+import './order-reference-migration.js';
 import { batchProgress } from './production-progress.js';
 import { processBatch, readProcessedBatches } from './batch-inventory-adapter.js';
 import { assignedBranch } from './operations-context.js';

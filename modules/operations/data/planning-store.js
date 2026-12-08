@@ -1,3 +1,4 @@
+import './order-reference-migration.js';
 import { assignedBranch } from './operations-context.js';
 import { branchInventorySnapshot } from './batch-inventory-adapter.js';
 import { productionOrderSeeds } from './production-order-seed.js';

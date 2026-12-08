@@ -1,3 +1,4 @@
+import './order-reference-migration.js';
 import { readHandoffs } from './handoff-store.js';
 import { readReceiverState } from './mock-receiver-state.js';
 import { createResultSeed } from './production-result-seed.js';

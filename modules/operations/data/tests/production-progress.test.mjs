@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { batchProgress } from '../production-progress.js';
 
-const order={reference:'PO-X',status:'Ready',planningStatus:'Confirmed',authorized:true,automaticMaterials:true,receiptAcknowledged:false,materials:[{name:'Flour',unit:'kg',required:10,available:10,issued:0}]};
+const order={reference:'PRO-X',status:'Ready',planningStatus:'Confirmed',authorized:true,automaticMaterials:true,receiptAcknowledged:false,materials:[{name:'Flour',unit:'kg',required:10,available:10,issued:0}]};
 const active={...order,status:'In progress',startedAt:'2026-12-08T01:00:00Z',receiptAcknowledged:true,materials:[{...order.materials[0],issued:10}]};
 const draft={reference:'RES-X',revision:1,actual:100,accepted:90,defective:10,defectReason:'Misshapen',savedAt:'2026-12-08T02:00:00Z',materials:[{ingredientKey:'Flour|kg',consumed:5,waste:1,wasteReason:'Spillage'}]};
 
