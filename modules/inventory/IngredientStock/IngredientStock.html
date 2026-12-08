@@ -215,6 +215,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 </select>
               </div>
             </div>
+            <p id="stock-receipt-notice" class="hidden px-xl py-md text-caption text-on-surface-variant" role="status" aria-live="polite"></p>
 
             <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard">
               <table class="w-full text-left border-collapse">
@@ -412,14 +413,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
 
             <div class="flex flex-col gap-md">
-              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-low border border-outline rounded-md p-lg flex flex-col gap-sm">
+              <article data-inventory-item-id="ING-001" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-low border border-outline rounded-md p-lg flex flex-col gap-sm">
                 <header class="flex items-center justify-between gap-sm">
                   <h3 data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface whitespace-nowrap">Bread flour</h3>
-                  <span data-design-text-token="badge-label" class="px-sm py-xs rounded bg-warning-container text-on-warning-container font-label text-badge-label tabular-nums whitespace-nowrap shrink-0">8.0 kg short</span>
+                  <span data-stock-shortfall data-design-text-token="badge-label" class="px-sm py-xs rounded bg-warning-container text-on-warning-container font-label text-badge-label tabular-nums whitespace-nowrap shrink-0">8.0 kg short</span>
                 </header>
                 <div class="flex items-center justify-between text-caption font-caption">
                   <span data-design-text-token="caption" class="text-on-surface-variant">Available</span>
-                  <span data-design-text-token="caption" class="font-medium text-on-surface tabular-nums">15.0 kg</span>
+                  <span data-stock-available data-design-text-token="caption" class="font-medium text-on-surface tabular-nums">15.0 kg</span>
                 </div>
                 <div class="flex items-center justify-between text-caption font-caption">
                   <span data-design-text-token="caption" class="text-on-surface-variant">Minimum required</span>
@@ -427,14 +428,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 </div>
               </article>
 
-              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-low border border-outline rounded-md p-lg flex flex-col gap-sm">
+              <article data-inventory-item-id="ING-004" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-low border border-outline rounded-md p-lg flex flex-col gap-sm">
                 <header class="flex items-center justify-between gap-sm">
                   <h3 data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface whitespace-nowrap">Unsalted butter</h3>
-                  <span data-design-text-token="badge-label" class="px-sm py-xs rounded bg-danger-container text-on-danger-container font-label text-badge-label tabular-nums whitespace-nowrap shrink-0">2.5 kg short</span>
+                  <span data-stock-shortfall data-design-text-token="badge-label" class="px-sm py-xs rounded bg-danger-container text-on-danger-container font-label text-badge-label tabular-nums whitespace-nowrap shrink-0">2.5 kg short</span>
                 </header>
                 <div class="flex items-center justify-between text-caption font-caption">
                   <span data-design-text-token="caption" class="text-on-surface-variant">Available</span>
-                  <span data-design-text-token="caption" class="font-medium text-on-surface tabular-nums">1.0 kg</span>
+                  <span data-stock-available data-design-text-token="caption" class="font-medium text-on-surface tabular-nums">1.0 kg</span>
                 </div>
                 <div class="flex items-center justify-between text-caption font-caption">
                   <span data-design-text-token="caption" class="text-on-surface-variant">Minimum required</span>
@@ -442,14 +443,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 </div>
               </article>
 
-              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-low border border-outline rounded-md p-lg flex flex-col gap-sm">
+              <article data-inventory-item-id="ING-011" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-low border border-outline rounded-md p-lg flex flex-col gap-sm">
                 <header class="flex items-center justify-between gap-sm">
                   <h3 data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface whitespace-nowrap">Desiccated coconut</h3>
-                  <span data-design-text-token="badge-label" class="px-sm py-xs rounded bg-danger-container text-on-danger-container font-label text-badge-label tabular-nums whitespace-nowrap shrink-0">2.5 kg short</span>
+                  <span data-stock-shortfall data-design-text-token="badge-label" class="px-sm py-xs rounded bg-danger-container text-on-danger-container font-label text-badge-label tabular-nums whitespace-nowrap shrink-0">2.5 kg short</span>
                 </header>
                 <div class="flex items-center justify-between text-caption font-caption">
                   <span data-design-text-token="caption" class="text-on-surface-variant">Available</span>
-                  <span data-design-text-token="caption" class="font-medium text-on-surface tabular-nums">1.5 kg</span>
+                  <span data-stock-available data-design-text-token="caption" class="font-medium text-on-surface tabular-nums">1.5 kg</span>
                 </div>
                 <div class="flex items-center justify-between text-caption font-caption">
                   <span data-design-text-token="caption" class="text-on-surface-variant">Minimum required</span>
@@ -468,16 +469,115 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { demoManager, loadOrders } from '../../../shared/components/purchasing/procurement-store.js';
+
     const filterEl = document.getElementById('status-filter');
-    const rows = document.querySelectorAll('#ingredient-rows tr');
-    filterEl?.addEventListener('change', (e) => {
-      const val = e.target.value;
-      rows.forEach((row) => {
-        const st = row.getAttribute('data-status');
-        row.classList.toggle('hidden', val !== 'all' && st !== val);
-      });
+    const rows = [...document.querySelectorAll('#ingredient-rows tr')];
+    const notice = document.getElementById('stock-receipt-notice');
+    const procurementStorageKey = `gis_purchasing_${demoManager.branchId}`;
+    const numberAndUnit = value => {
+      const match = value.trim().match(/^([\d.]+)\s*(\S+)/);
+      if (!match) throw new TypeError(`Invalid inventory quantity "${value}".`);
+      return { quantity: Number(match[1]), unit: match[2] };
+    };
+    const inventoryItems = rows.map(row => {
+      const stockLabel = row.cells[2].querySelector('div.flex span');
+      const capacityLabel = row.cells[2].querySelector('div.flex span:nth-child(2)');
+      const minimumLabel = row.cells[3];
+      const initialStock = numberAndUnit(stockLabel.textContent);
+      const minimum = numberAndUnit(minimumLabel.textContent);
+      const capacity = Number(capacityLabel.textContent.match(/[\d.]+/)[0]);
+      const baseStock = Number(row.dataset.baseStock || initialStock.quantity);
+      row.dataset.baseStock = String(baseStock);
+      return {
+        id: row.cells[0].textContent.trim(),
+        name: row.cells[1].querySelector('p').textContent.trim(),
+        row,
+        unit: initialStock.unit,
+        baseStock,
+        minimum: minimum.quantity,
+        capacity,
+        stockLabel,
+        fill: row.cells[2].querySelector('.overflow-hidden > div'),
+        badge: row.cells[4].querySelector('[role="status"]'),
+      };
     });
+
+    function applyStockFilter() {
+      const value = filterEl.value;
+      rows.forEach(row => {
+        row.classList.toggle('hidden', value !== 'all' && row.dataset.status !== value);
+      });
+    }
+
+    function renderInventoryStock() {
+      const receivedOrders = loadOrders(demoManager.branchId)
+        .filter(order => order.status === 'Received' && order.invoice?.attachedAt);
+      const byId = new Map(inventoryItems.map(item => [item.id, item]));
+      const byName = new Map(inventoryItems.map(item => [item.name.toLowerCase(), item]));
+      const receivedQuantities = new Map();
+      const unmatchedItems = new Set();
+
+      receivedOrders.forEach(order => {
+        if (!Array.isArray(order.items)) {
+          throw new TypeError(`Received purchase order "${order.id}" must contain an items array.`);
+        }
+        order.items.forEach(purchasedItem => {
+          if (!purchasedItem || typeof purchasedItem !== 'object') {
+            unmatchedItems.add('Unnamed item');
+            return;
+          }
+          const itemName = typeof purchasedItem.name === 'string' ? purchasedItem.name.trim() : '';
+          const unit = typeof purchasedItem.unit === 'string' ? purchasedItem.unit.trim().toLowerCase() : '';
+          const item = byId.get(purchasedItem.itemId) || byName.get(itemName.toLowerCase());
+          const quantity = Number(purchasedItem.qty);
+          if (!item || unit !== item.unit.toLowerCase() || !Number.isFinite(quantity) || quantity <= 0) {
+            unmatchedItems.add(itemName || 'Unnamed item');
+            return;
+          }
+          receivedQuantities.set(item.id, (receivedQuantities.get(item.id) || 0) + quantity);
+        });
+      });
+
+      inventoryItems.forEach(item => {
+        const stock = item.baseStock + (receivedQuantities.get(item.id) || 0);
+        const healthy = stock >= item.minimum;
+        const critical = !healthy && stock <= item.minimum * 0.5;
+        const color = healthy ? 'success' : critical ? 'danger' : 'warning';
+        item.row.dataset.status = healthy ? 'healthy' : 'low';
+        item.stockLabel.textContent = `${stock.toFixed(1)} ${item.unit}`;
+        item.fill.className = `h-full rounded-full bg-${color}`;
+        item.fill.style.width = `${Math.min(100, stock / item.capacity * 100)}%`;
+        item.badge.className = `inline-flex items-center gap-xs px-md py-xs rounded-full bg-${color}-container text-on-${color}-container font-label text-badge-label whitespace-nowrap`;
+        item.badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-${color}" aria-hidden="true"></span><span data-design-text-token="badge-label">${healthy ? 'Healthy' : critical ? 'Critical' : 'Low stock'}</span>`;
+
+        const card = document.querySelector(`[data-inventory-item-id="${item.id}"]`);
+        if (card) {
+          const available = card.querySelector('[data-stock-available]');
+          const shortfall = card.querySelector('[data-stock-shortfall]');
+          available.textContent = `${stock.toFixed(1)} ${item.unit}`;
+          shortfall.textContent = `${Math.max(0, item.minimum - stock).toFixed(1)} ${item.unit} short`;
+          card.classList.toggle('hidden', healthy);
+        }
+      });
+
+      if (unmatchedItems.size) {
+        notice.textContent = `Received order items not reflected in this stock list because their ingredient or unit does not match: ${[...unmatchedItems].join(', ')}.`;
+        notice.classList.remove('hidden');
+      } else {
+        notice.textContent = '';
+        notice.classList.add('hidden');
+      }
+      applyStockFilter();
+    }
+
+    filterEl?.addEventListener('change', applyStockFilter);
+
+    window.addEventListener('storage', event => {
+      if (event.key === procurementStorageKey) renderInventoryStock();
+    });
+    renderInventoryStock();
   </script>
 
 

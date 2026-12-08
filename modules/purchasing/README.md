@@ -2,7 +2,7 @@
 
 Assigned team: **4Bytes**
 
-Purchasing supports branch-scoped, on-demand **Spot Purchasing** only. The bakery manager turns an inventory low-stock alert, baker feedback, or manual request into a requisition; creates a PO from that requisition; sends the PO to Finance; places the order only after Finance approves; then attaches the purchase invoice or Maxim Acknowledgement Receipt and confirms receipt.
+Purchasing supports branch-scoped, on-demand **Spot Purchasing** and utility-bill Service Purchase Orders. The bakery manager turns an inventory low-stock alert, baker feedback, or manual request into a requisition; creates a PO from that requisition; sends the PO to Finance; places the order only after Finance approves; then attaches the purchase invoice or Maxim Acknowledgement Receipt and confirms receipt.
 
 ## Workflow
 
@@ -12,8 +12,13 @@ Purchasing supports branch-scoped, on-demand **Spot Purchasing** only. The baker
 4. The PO is submitted to Finance with `Pending Finance` status. The order must not be placed before Finance approves it.
 5. After Finance approval, the order may be placed and marked `Ordered`.
 6. When goods arrive, the manager searches for the PO, attaches the invoice / Maxim Acknowledgement Receipt, and confirms receipt. Only then does the PO become `Received` and become eligible for Inventory and Finance receipt handoffs.
+7. For an electricity or water bill, the manager creates a Service Purchase Order with the provider, account, billing period, due date, amount, and bill attachment. It is submitted immediately with `Pending Finance`; it does not use goods placement or receipt steps.
 
-The `Finance approve` / `Finance reject` actions in this frontend are demo controls for exercising the state flow. They do not authenticate a Finance user or replace an integration with the Finance module.
+The initial Purchase Order Register sample data includes records in Pending Finance, Approved, Rejected, Ordered, Received, and Cancelled states to demonstrate the status display. Finance decisions are not made from the Purchasing register.
+
+## Electricity and water Service Purchase Orders
+
+Use **Create Service PO** in the Purchase Orders page to submit a utility bill. The bill PDF or image is attached to the record and made available from its detail view. The service order is saved in the branch Purchasing state with `procurementType: "Service Purchase Order"`, `status: "Pending Finance"`, and `financeStatus: "Pending"` for Finance review. It remains out of the goods order-placement and Inventory receipt workflow. This repository does not contain a separate Finance module.
 
 ## Manual requisition ingredient catalog
 
@@ -165,7 +170,7 @@ interface Requisition {
   poId?: string;
 }
 
-type VendorType = "Maxim Order" | "Local Store";
+type VendorType = "Maxim Order" | "Local Store" | "Utility Provider";
 type LocalStoreCategory = "Nearby Store" | "Public Market" | "Other Local Store";
 type PurchaseOrderStatus =
   | "Pending Finance"
@@ -199,10 +204,14 @@ interface PurchaseOrder {
   requestedBy?: string;      // Absent on migrated historical records.
   sourceType?: RequisitionSource;
   sourceReference?: string;  // Alert / feedback ID, when present.
-  procurementType: "Spot Purchasing";
+  procurementType: "Spot Purchasing" | "Service Purchase Order";
   vendorType: VendorType;
   vendorCategory: LocalStoreCategory | ""; // Empty for Maxim Order.
   vendorName: string;
+  serviceType?: "Electricity" | "Water";
+  accountNumber?: string;
+  billingPeriod?: string;   // YYYY-MM
+  dueDate?: ISODate;
   date: ISODate;
   expected?: ISODate | "";
   status: PurchaseOrderStatus;
@@ -252,6 +261,29 @@ PurchaseOrderFinanceRequest
   status: "Pending Finance"
 ```
 
+### To Finance: utility Service Purchase Order
+
+Submit an electricity or water bill immediately for Finance review:
+
+```text
+ServicePurchaseOrderFinanceRequest
+  purchaseOrderId: string
+  branchId: string
+  branchName: string
+  requestedBy: string
+  procurementType: "Service Purchase Order"
+  serviceType: "Electricity" | "Water"
+  provider: string
+  accountNumber: string
+  billingPeriod: YYYY-MM
+  dueDate: YYYY-MM-DD
+  totalAmount: number
+  currency: "PHP"
+  bill: { fileName: string, mimeType: string, dataUrl: string }
+  notes: string
+  status: "Pending Finance"
+```
+
 ### To Inventory: confirmed receipt
 
 Only emit after the manager confirms receipt with the required invoice attached:
@@ -293,7 +325,7 @@ The purchase invoice should be stored in a document service in production. The p
 
 - Purchase orders and requisitions are saved together in one branch-namespaced `localStorage` state key. Records include a `branchId`; the current static `demoManager` has one fixed demo branch.
 - Inventory alert input uses `gis_inventory_alerts` as described above.
-- Finance decisions are simulated in the PO register. There is no live Finance, Inventory, baker-feedback, or authentication integration.
+- Finance decisions are not integrated into the Purchasing register. There is no live Finance, Inventory, baker-feedback, or authentication integration.
 - Supplier master/list management is removed. Vendor names are entered on each PO and are not maintained as a Purchasing supplier registry.
 - PO procurement type is always `Spot Purchasing`; scheduled bulk ordering is not supported in this workflow.
 - New receipt confirmation requires a PDF, JPEG, PNG, or WebP invoice / acknowledgement receipt.
@@ -307,7 +339,8 @@ The purchase invoice should be stored in a document service in production. The p
 2. Create a requisition from a low-stock or baker-feedback alert; confirm the alert is linked and not offered a second time.
 3. Create a manual requisition with multiple catalog ingredients; verify the unit is set for each ingredient and custom alert items can still be entered.
 4. Create a PO from an open requisition; verify the fixed procurement type, manual vendor field, and Local Store subtypes.
-5. Verify the PO is `Pending Finance`, record a demo Finance approval, and check that only then can it be marked `Ordered`.
+5. Verify the sample register displays the available statuses and that Finance decisions cannot be recorded from the Purchasing page.
 6. Confirm receipt cannot be completed without an accepted invoice file, then verify the PO becomes `Received`.
 7. Check dashboard, reports, report CSV downloads, and branch-scoped storage.
 8. Verify table pagination, page-size changes, filtered results, and full report exports.
+9. Create electricity and water Service Purchase Orders; verify the bill is attached, each order enters `Pending Finance`, and goods-only placement / receipt actions are not offered.

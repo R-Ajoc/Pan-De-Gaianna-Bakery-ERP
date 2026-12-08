@@ -14,7 +14,6 @@ const paths = {
   database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6"/>',
   loaf: '<path d="M3 13h18M5 13v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4M8 13V9a4 4 0 0 1 8 0v4"/>',
-  tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>',
   bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',
 };
 
@@ -28,7 +27,6 @@ export const navigationGroups = [
     items: [
       { id: 'ingredient-stock', label: 'Ingredient Stock', href: 'inventory/IngredientStock/IngredientStock.html', icon: 'box' },
       { id: 'ingredients-db', label: 'Ingredients Database', href: 'inventory/IngredientsDB/IngredientsDB.html', icon: 'database' },
-      { id: 'products-db', label: 'Products Database', href: 'inventory/ProductsDB/ProductsDB.html', icon: 'tag' },
       { id: 'batch-deduction', label: 'Batch Deduction', href: 'inventory/batch_deduction_dashboard/BatchDeduction.html', icon: 'receipt' },
       { id: 'product-stock', label: 'Product Stock', href: 'inventory/ProductStock/ProductStock.html', icon: 'loaf' },
       { id: 'reorder', label: 'Reorder Alert', href: 'inventory/Reorder/Reorder.html', icon: 'bell' },

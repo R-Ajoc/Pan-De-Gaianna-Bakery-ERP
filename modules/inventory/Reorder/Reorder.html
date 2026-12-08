@@ -220,7 +220,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   </tr>
                 </thead>
                 <tbody id="reorder-rows" class="divide-y divide-outline-variant">
-                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change" data-reorder-item data-item-id="ING-001" data-item-name="Bread flour" data-current-stock="15" data-reorder-level="23" data-suggested-qty="35" data-unit="kg">
                     <td class="px-xl py-lg">
                       <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">Bread flour</p>
                       <p data-design-text-token="caption" class="font-caption text-caption text-secondary tabular-nums">ING-001 · 8.0 kg short</p>
@@ -236,7 +236,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     </td>
                   </tr>
 
-                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change" data-reorder-item data-item-id="ING-004" data-item-name="Unsalted butter" data-current-stock="1" data-reorder-level="3.5" data-suggested-qty="10" data-unit="kg">
                     <td class="px-xl py-lg">
                       <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">Unsalted butter</p>
                       <p data-design-text-token="caption" class="font-caption text-caption text-secondary tabular-nums">ING-004 · 2.5 kg short</p>
@@ -252,7 +252,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     </td>
                   </tr>
 
-                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+                  <tr class="hover:bg-surface-container-low transition-colors duration-state-change" data-reorder-item data-item-id="ING-011" data-item-name="Desiccated coconut" data-current-stock="1.5" data-reorder-level="4" data-suggested-qty="8" data-unit="kg">
                     <td class="px-xl py-lg">
                       <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">Desiccated coconut</p>
                       <p data-design-text-token="caption" class="font-caption text-caption text-secondary tabular-nums">ING-011 · 2.5 kg short</p>
@@ -335,8 +335,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <span data-design-text-token="button-label">Send all to Purchasing</span>
             </button>
 
-            <div id="reorder-sent-msg" class="hidden p-md rounded bg-info-container text-on-info-container text-caption font-caption">
-              3 reorder suggestions sent to Purchasing. Stock will update automatically once each purchase is saved.
+            <div id="reorder-sent-msg" class="hidden p-md rounded bg-info-container text-on-info-container text-caption font-caption" role="status" aria-live="polite">
             </div>
 
             <div class="border-t border-outline pt-md">
@@ -357,17 +356,104 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     const sentMsg = document.getElementById('reorder-sent-msg');
     const readyKpi = document.getElementById('kpi-ready');
     const sentKpi = document.getElementById('kpi-sent');
-    sendBtn?.addEventListener('click', () => {
-      document.querySelectorAll('.reorder-status').forEach((badge) => {
+
+    const inventoryAlertsKey = 'gis_inventory_alerts';
+    const inventoryBranch = {
+      id: 'branch-pan-de-gaianna-main',
+      name: 'Pan De Gianna Bakery',
+    };
+    const reorderRows = [...document.querySelectorAll('#reorder-rows tr[data-reorder-item]')];
+
+    function updateRowStatus(row, sent) {
+      const badge = row.querySelector('.reorder-status');
+      if (!badge) return;
+      if (sent) {
         badge.className = 'reorder-status inline-flex items-center gap-xs px-md py-xs rounded-full bg-info-container text-on-info-container font-label text-badge-label whitespace-nowrap';
         badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-info" aria-hidden="true"></span><span data-design-text-token="badge-label">Sent to Purchasing</span>';
+      } else {
+        badge.className = 'reorder-status inline-flex items-center gap-xs px-md py-xs rounded-full bg-warning-container text-on-warning-container font-label text-badge-label whitespace-nowrap';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true"></span><span data-design-text-token="badge-label">Ready to send</span>';
+      }
+    }
+
+    function updateHandoffState(sentCount) {
+      const readyCount = reorderRows.filter(row => row.querySelector('.reorder-status')?.textContent.trim() === 'Ready to send').length;
+      if (readyKpi) readyKpi.textContent = String(readyCount).padStart(2, '0');
+      if (sentKpi) sentKpi.textContent = String(1 + sentCount).padStart(2, '0');
+      if (sentCount > 0) {
+        sentMsg.textContent = `${sentCount} reorder suggestion${sentCount === 1 ? '' : 's'} sent to Purchasing and added as requisition${sentCount === 1 ? '' : 's'} from Inventory Alerts.`;
+        sentMsg.classList.remove('hidden');
+      }
+      if (sendBtn) {
+        sendBtn.disabled = readyCount === 0;
+        sendBtn.classList.toggle('opacity-50', readyCount === 0);
+        sendBtn.classList.toggle('pointer-events-none', readyCount === 0);
+      }
+    }
+
+    function loadSentSuggestions() {
+      const raw = localStorage.getItem(inventoryAlertsKey);
+      if (!raw) return;
+      const alerts = JSON.parse(raw);
+      if (!Array.isArray(alerts)) {
+        throw new TypeError(`Expected an array in local storage key "${inventoryAlertsKey}".`);
+      }
+      const sentIds = new Set(alerts.map(alert => alert.id));
+      let sentCount = 0;
+      reorderRows.forEach(row => {
+        const sent = sentIds.has(`INV-REORDER-${row.dataset.itemId}`);
+        updateRowStatus(row, sent);
+        if (sent) sentCount += 1;
       });
-      if (readyKpi) readyKpi.textContent = '00';
-      if (sentKpi) sentKpi.textContent = '04';
-      sentMsg?.classList.remove('hidden');
-      sendBtn.setAttribute('disabled', 'true');
-      sendBtn.classList.add('opacity-50', 'pointer-events-none');
+      updateHandoffState(sentCount);
+    }
+
+    sendBtn?.addEventListener('click', () => {
+      let alerts;
+      try {
+        const raw = localStorage.getItem(inventoryAlertsKey);
+        alerts = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(alerts)) {
+          throw new TypeError(`Expected an array in local storage key "${inventoryAlertsKey}".`);
+        }
+        const existingIds = new Set(alerts.map(alert => alert.id));
+        const newAlerts = reorderRows
+          .filter(row => row.querySelector('.reorder-status')?.textContent.trim() === 'Ready to send')
+          .map(row => ({
+            id: `INV-REORDER-${row.dataset.itemId}`,
+            branchId: inventoryBranch.id,
+            branchName: inventoryBranch.name,
+            sourceType: 'low_stock',
+            origin: 'inventory_reorder',
+            autoRequisition: true,
+            itemId: row.dataset.itemId,
+            itemName: row.dataset.itemName,
+            currentStock: Number(row.dataset.currentStock),
+            reorderLevel: Number(row.dataset.reorderLevel),
+            suggestedQty: Number(row.dataset.suggestedQty),
+            unit: row.dataset.unit,
+            message: 'Reorder suggestion sent from Inventory.',
+            createdAt: new Date().toISOString(),
+          }))
+          .filter(alert => !existingIds.has(alert.id));
+        localStorage.setItem(inventoryAlertsKey, JSON.stringify([...alerts, ...newAlerts]));
+      } catch (error) {
+        sentMsg.textContent = `Could not send reorder suggestions: ${error.message}`;
+        sentMsg.classList.remove('hidden');
+        return;
+      }
+
+      let sentCount = 0;
+      reorderRows.forEach(row => {
+        const sent = alerts.some(alert => alert.id === `INV-REORDER-${row.dataset.itemId}`)
+          || row.querySelector('.reorder-status')?.textContent.trim() === 'Ready to send';
+        updateRowStatus(row, sent);
+        if (sent) sentCount += 1;
+      });
+      updateHandoffState(sentCount);
     });
+
+    loadSentSuggestions();
   </script>
 
 
