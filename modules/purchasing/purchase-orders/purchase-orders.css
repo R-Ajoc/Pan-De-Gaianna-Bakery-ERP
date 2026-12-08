@@ -1,0 +1,24 @@
+.purchasing-app .table-actions {
+    display: flex;
+    gap: 5px;
+}
+
+.purchasing-app .line-items {
+    margin-top: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.purchasing-app .line-items table th,
+.purchasing-app .line-items table td {
+    padding: 9px;
+}
+
+.purchasing-app .line-items input,
+.purchasing-app .line-items select {
+    width: 95px;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+}

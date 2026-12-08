@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Requisitions | Pan De Gianna ERP</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles/purchasing.css"><link rel="stylesheet" href="./requisitions.css">
+  <script type="module" src="./requisitions.js"></script>
+</head>
+<body class="purchasing-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <aside id="purchasing-sidebar" class="purchasing-sidebar" aria-label="Purchasing workspace"></aside>
+  <div class="purchasing-workspace"><header id="purchasing-header" class="purchasing-header"></header>
+    <main id="main-content" tabindex="-1">
+      <div class="page-heading"><div><h1>Requisitions</h1><p class="page-description">Review branch stock alerts and create manual spot-purchase requisitions.</p></div><button class="btn primary" id="new-requisition">＋ New Requisition</button></div>
+      <section class="card table-card" aria-labelledby="alerts-heading">
+        <div class="table-head"><div><h2 id="alerts-heading">Inventory & Baker Alerts</h2><p class="panel-sub">Alerts assigned to this bakery branch.</p></div></div>
+        <div class="table-scroll"><table><thead><tr><th>Alert</th><th>Item</th><th>Stock / Reorder</th><th>Suggested Qty</th><th>Details</th><th>Reported</th><th></th></tr></thead><tbody id="alertsBody"></tbody></table></div>
+        <div id="alertsPagination"></div>
+      </section>
+      <section class="card table-card requisition-register" aria-labelledby="requisitions-heading">
+        <div class="table-head"><div><h2 id="requisitions-heading">Requisition Register</h2><p class="panel-sub">Create a Purchase Order from an open requisition.</p></div><input class="search" id="requisitionSearch" placeholder="Search requisitions..." aria-label="Search requisitions"></div>
+        <div class="table-scroll"><table><thead><tr><th>Requisition</th><th>Source</th><th>Items</th><th>Created</th><th>Status</th><th>Purchase Order</th><th></th></tr></thead><tbody id="requisitionsBody"></tbody></table></div>
+        <div id="requisitionsPagination"></div>
+      </section>
+    </main>
+  </div>
+  <div class="modal-backdrop" id="modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle">Requisition</h2><button class="close" id="close-modal" aria-label="Close">×</button></div><div class="modal-body" id="modalBody"></div><div class="modal-foot"><button class="btn" id="cancel-modal">Cancel</button><button class="btn primary" id="modalSave">Save</button></div></div></div>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>

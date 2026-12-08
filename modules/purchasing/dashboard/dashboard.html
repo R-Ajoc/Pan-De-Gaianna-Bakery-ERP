@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Purchasing business intelligence for Pan De Gianna ERP.">
+  <title>Purchasing Overview | Pan De Gianna ERP</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles/purchasing.css">
+  <link rel="stylesheet" href="./dashboard.css">
+  <script type="module" src="./dashboard.js"></script>
+</head>
+<body class="purchasing-app">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <aside id="purchasing-sidebar" class="purchasing-sidebar" aria-label="Purchasing workspace"></aside>
+  <div class="purchasing-workspace">
+    <header id="purchasing-header" class="purchasing-header"></header>
+    <main id="main-content" tabindex="-1">
+      <div class="page-heading">
+        <div><h1>Purchasing Overview</h1><p class="page-description">Branch-scoped requisitions, Finance decisions, and on-demand purchasing activity.</p></div>
+        <div class="actions"><a class="btn" href="../requisitions/requisitions.html">View Requisitions</a><a class="btn primary" href="../purchase-orders/purchase-orders.html">View Purchase Orders</a></div>
+      </div>
+      <div class="grid kpis" id="kpis"></div>
+      <div class="grid status-grid" id="statusCards"></div>
+      <div class="grid charts">
+        <div class="card panel"><div class="panel-head"><div><h2>Monthly Purchasing Expenses</h2><div class="panel-sub">Value of received purchases · PHP</div></div><select class="select" id="yearFilter"><option>2026</option><option>2025</option></select></div><div class="chart-wrap"><canvas id="expenseChart"></canvas></div></div>
+        <div class="card panel"><div class="panel-head"><div><h2>Top Vendors</h2><div class="panel-sub">By received purchase value</div></div></div><div class="bar-list" id="vendorBars"></div></div>
+        <div class="card panel"><div class="panel-head"><div><h2>Top Ingredients</h2><div class="panel-sub">By quantity purchased</div></div></div><div class="bar-list" id="ingredientBars"></div></div>
+      </div>
+      <div class="card panel" style="margin-bottom:17px"><div class="panel-head"><div><h2>Reports Category</h2><div class="panel-sub">Quick access to procurement reports</div></div><a class="link-btn" href="../reports/reports.html">View all reports →</a></div><div class="grid report-grid" id="quickReports"></div></div>
+      <div class="card table-card"><div class="table-head"><h2>Recent Purchase Orders</h2><a class="link-btn" href="../purchase-orders/purchase-orders.html">View all →</a></div><div class="table-scroll"><table><thead><tr><th>PO Number</th><th>Vendor</th><th>PO Date</th><th>Expected Delivery</th><th>Amount</th><th>Status</th></tr></thead><tbody id="recentOrders"></tbody></table></div><div id="recentOrdersPagination"></div></div>
+    </main>
+  </div>
+  <noscript><p class="noscript-notice">Enable JavaScript to load the Purchasing navigation and dashboard.</p></noscript>
+</body>
+</html>
