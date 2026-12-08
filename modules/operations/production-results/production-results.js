@@ -1,15 +1,18 @@
 import { renderProductionTimeline } from '../components/production-timeline.js';
 import { initializeLayout } from '../components/operations-layout.js';
+import { icon } from '../components/icons.js';
 import { getProductionResultSnapshot, saveProductionResult, finalizeProductionResult, submitBatchResults } from '../data/production-results-store.js';
 import { resultStorageKey, resultStorageNotice } from '../data/production-results-state.js';
-import { listProductionResults, resultTotals, resultStatus, resultEditBlocker, finalizeBlocker, resultMaterialKey, resultCsv, unusedMaterials } from '../data/production-results-model.js';
+import { listProductionResults, resultStatus, resultEditBlocker, finalizeBlocker, resultMaterialKey, resultCsv, unusedMaterials } from '../data/production-results-model.js';
 import { formatQuantity } from '../recipes/recipe-list.js';
 import { formatPlanDate } from '../production-plans/plan-list.js';
 
 initializeLayout('production-results','Production Results');
 const find=selector=>document.querySelector(selector);
-const dialog=find('#result-dialog'),close=find('#close-result'),form=find('#result-form');
-let snapshot=getProductionResultSnapshot(),currentReference,opener,dirty=false;
+const detail=find('#result-detail'),form=find('#result-form');
+const resultTabs=[...detail.querySelectorAll('[data-result-tab]')];
+const tabNames=resultTabs.map(tab=>tab.dataset.resultTab);
+let snapshot=getProductionResultSnapshot(),currentReference,returnReference,listScroll=0,dirty=false;
 const pieces=(value,unit=currentOrder()?.unit||'pcs')=>`${formatQuantity(value)} ${unit}`;
 const varianceText=(value,unit=currentOrder()?.unit||'pcs')=>`${value>0?'+':''}${formatQuantity(value)} ${unit}`;
 function element(tag,text,className=''){const node=document.createElement(tag);node.textContent=text;if(className)node.className=className;return node;}
@@ -19,31 +22,62 @@ function summary(container,entries){container.replaceChildren(...entries.map(([l
 function badge(status){return element('span',status,`result-badge ${status==='Completed'?'success':status==='Not recorded'?'muted':'warning'}`);}
 function currentOrder(){return snapshot.orders.find(order=>order.reference===currentReference);}
 function currentRecord(){return snapshot.records[currentReference];}
+function plainClick(event){return event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey;}
+function resultUrl(reference,tab){const url=new URL(location.href);url.searchParams.set('order',reference);if(tab&&tab!=='output')url.searchParams.set('tab',tab);else url.searchParams.delete('tab');return url;}
+function listUrl(){const url=new URL(location.href);url.searchParams.delete('order');url.searchParams.delete('tab');return url;}
+
 function renderList(){
   const filters={query:find('#result-search').value,date:find('#result-date').value,status:find('#result-status').value};
   const all=listProductionResults(snapshot.orders,snapshot.records),matches=listProductionResults(snapshot.orders,snapshot.records,filters),filtered=!!(filters.query||filters.date||filters.status);
   find('#result-count').textContent=filtered?`${matches.length} of ${all.length} batches`:`${all.length} batches`;
   find('#clear-result-filters').hidden=!filtered;find('#empty-clear-result-filters').hidden=!filtered;
-  const totals=resultTotals(matches);
   const grouped=field=>{const units=new Map();for(const {order,record} of matches)if(record)units.set(order.unit,(units.get(order.unit)||0)+record[field]);return [...units].map(([unit,value])=>pieces(value,unit)).join(' / ')||'0';};
   summary(find('#result-totals'),[['Actual output',grouped('actual')],['Accepted',grouped('accepted')],['Defective',grouped('defective')]]);
   find('#result-rows').replaceChildren(...matches.map(({order,record,status})=>{
     const identity=element('div','');identity.append(element('strong',order.reference),element('small',order.batchReference));
     const quality=record?element('div',''):null;if(quality)quality.append(element('span',`${record.accepted} accepted`),element('small',`${record.defective} defective`));
-    const action=element('button',record?'View result':'Record results','result-button view-result');action.type='button';action.dataset.order=order.reference;action.setAttribute('aria-label',`${record?'View result':'Record results'} ${order.reference}`);action.setAttribute('aria-haspopup','dialog');action.addEventListener('click',()=>openResult(order.reference,action));
+    const label=record?'View result':'Record results';
+    const action=element('a',label,'result-button view-result');action.href=resultUrl(order.reference).href;action.dataset.order=order.reference;action.setAttribute('aria-label',`${label} ${order.reference}`);
+    action.addEventListener('click',event=>{if(plainClick(event)){event.preventDefault();openResult(order.reference,{navigate:true});}});
     return row([identity,order.product,pieces(order.quantity,order.unit),record?pieces(record.actual,order.unit):'Not recorded',quality||'Not recorded',record?varianceText(record.actual-order.quantity,order.unit):'Not recorded',badge(status),action]);
   }));
   find('#result-table-region').hidden=!matches.length;find('#results-empty').hidden=!!matches.length;
   find('#results-empty-title').textContent=all.length?'No results found':'No batches available for recording';
   find('#results-empty-message').textContent=all.length?'Try another search, date or record status.':'Started and completed production batches will appear here.';
 }
+
 function numericInput(id,label,value,disabled){const input=document.createElement('input');input.id=id;input.type='number';input.min='0';input.step='any';input.required=true;input.value=value??'';input.disabled=disabled;input.setAttribute('aria-label',label);return input;}
+
+// One primary action per record, shown in the header with its reason (matches Production Orders).
+function nextAction(order,record){
+  if(record?.finalized)return {type:'none',reason:'This production record is complete.'};
+  if(!record)return {type:'none',reason:resultEditBlocker(order,record)||'Record output, quality, consumption and waste, then save the results.'};
+  const progress=order.progress;
+  if(progress.action.type==='finalize')return {type:'finalize',label:'Finalize production',reason:progress.action.reason};
+  const canSubmit=!order.cancellationRequest&&order.status==='In progress'&&!progress.submitted;
+  if(canSubmit)return {type:'submit',label:record.inventoryReport?'Submit remaining records':'Submit results to Inventory',reason:'Sends the production report, accepted goods and any unused-material return to Inventory together.'};
+  return {type:'none',reason:progress.action.reason||finalizeBlocker(order,record)};
+}
+function renderNextAction(){
+  const order=currentOrder(),record=currentRecord(),next=nextAction(order,record),button=find('#result-next-action');
+  button.hidden=next.type==='none';button.textContent=next.label||'';button.dataset.action=next.type;
+  button.disabled=dirty;
+  find('#result-next-reason').textContent=dirty&&next.type!=='none'?'Save your changes before continuing.':next.reason;
+}
+
 function renderDetails(){
-  const order=currentOrder(),record=currentRecord(),blocker=resultEditBlocker(order,record),locked=!!blocker;dirty=false;
+  const order=currentOrder(),record=currentRecord(),blocker=resultEditBlocker(order,record),locked=!!blocker,status=resultStatus(record);dirty=false;
   for(const [id,label]of [['actual-output','Actual output'],['accepted-output','Accepted'],['defective-output','Defective']])find(`label[for="${id}"]`).textContent=`${label} (${order.unit})`;
-  find('#result-detail-title').textContent=`Production result · ${order.batchReference}`;
-  summary(find('#result-summary'),[['Order',order.reference],['Batch',order.batchReference],['Plan',order.planReference],['Product',order.product],['Planned quantity',pieces(order.quantity)],['Production date',formatPlanDate(order.date)],['Order status',order.status],['Record status',resultStatus(record)]]);
-  find('#result-lock-reason').textContent=blocker;find('#result-lock-reason').hidden=!blocker;
+  find('#result-detail-title').textContent=`Production result ${order.batchReference}`;
+  find('#result-status-badge').replaceChildren(badge(status));
+  find('#result-product-batch').textContent=`${order.product} · ${order.batchReference}`;
+  find('#result-planned').textContent=pieces(order.quantity);
+  find('#result-date-value').textContent=formatPlanDate(order.date);
+  const orderLink=find('#result-order-link');orderLink.textContent=order.reference;orderLink.href=`../production-orders/production-orders.html?order=${encodeURIComponent(order.reference)}`;
+  const planLink=find('#result-plan-link');planLink.textContent=order.planReference;planLink.href=`../production-plans/production-plans.html?plan=${encodeURIComponent(order.planReference)}`;
+  // Lock messages that just restate a finished record are already conveyed by the badge.
+  const showLock=!!blocker&&!record?.finalized;
+  find('#result-lock-reason').textContent=blocker;find('#result-lock-strip').hidden=!showLock;
   for(const [id,key]of [['#actual-output','actual'],['#accepted-output','accepted'],['#defective-output','defective']]){find(id).value=record?.[key]??'';find(id).disabled=locked;}
   find('#defect-reason').value=record?.defectReason||'';find('#defect-reason').disabled=locked;
   find('#consumption-rows').replaceChildren(...order.materials.map((material,index)=>{
@@ -54,28 +88,26 @@ function renderDetails(){
     const reason=document.createElement('input');reason.id=`waste-reason-${index}`;reason.type='text';reason.maxLength=200;reason.value=saved?.wasteReason||'';reason.disabled=locked;reason.setAttribute('aria-label',`Waste reason for ${material.name}`);
     return row([material.name,formatQuantity(material.issued),consumed,waste,unused,material.unit,reason]);
   }));
-  find('#save-result').hidden=locked;
+  const save=find('#save-result');
+  save.textContent=record?'Save changes':'Save results';
+  save.className=`result-button ${record?'secondary':'primary'}`;
+  find('#result-form-actions').dataset.locked=String(locked);
   renderProductionTimeline(find('#result-timeline'),order.progress);
   const transfer=record?.transfer;
   summary(find('#transfer-summary'),[['Accepted for transfer',record?pieces(record.accepted):'Save output and quality first'],['Transfer status',transfer?.status||(record?.accepted===0?'Not required — no accepted products':'Prepared automatically on submission')],...(transfer?[['Transfer reference',transfer.reference],['Transfer quantity',pieces(transfer.quantity)],['Inventory receipt',transfer.receipt?.reference||'Awaiting Inventory confirmation'],['Received quantity',transfer.receipt?pieces(transfer.receipt.quantity):'Not confirmed']]:[])]);
-  const finalBlocker=finalizeBlocker(order,record);
-  find('#completion-reason').textContent=finalBlocker||'The result and required Inventory receipt are complete.';
-  find('#finalize-result').hidden=!!record?.finalized;find('#finalize-result').disabled=!!finalBlocker;
-
-  find('#report-receipt').textContent=record?.inventoryReport?.receivedAt ? `Report acknowledged - ${record.inventoryReport.reference}` : record?.inventoryReport ? 'Submitted - awaiting Inventory acknowledgement' : record?.finalized ? 'Completed historical record' : 'Not submitted';
-  const submissionButton=find('#submit-batch-results');
-  submissionButton.hidden=Boolean(record?.finalized);
-  submissionButton.disabled=!record||Boolean(order.cancellationRequest)||order.status!=='In progress'||order.progress.submitted;
-  submissionButton.textContent=order.progress.submitted?'Submitted to Inventory':record?.inventoryReport?'Submit remaining records':'Submit results to Inventory';
+  find('#completion-reason').textContent=record?.finalized?'Production is finalized.':finalizeBlocker(order,record)||'The result and required Inventory receipt are complete.';
+  find('#report-receipt').textContent=record?.inventoryReport?.receivedAt?`Report acknowledged · ${record.inventoryReport.reference}`:record?.inventoryReport?'Submitted · awaiting Inventory acknowledgement':record?.finalized?'Completed historical record':'Not submitted';
   summary(find('#inventory-submissions-summary'),[
     ['Production report',record?.inventoryReport?.submissionReference||record?.inventoryReport?.reference||(record?.finalized?'Historical submission not recorded':'Not submitted')],
     ['Finished goods',record?.accepted===0?'Not required':transfer?.submissionReference||transfer?.receipt?.reference||'Prepared automatically on submission'],
     ['Unused-material return',!record?'Save results first':unusedMaterials(order,record).length?(record.materialReturn?.submissionReference||'Included on submission'):'Not required'],
   ]);
-  const unused = record ? unusedMaterials(order,record) : [];
-  find('#unused-return-summary').textContent = record ? (unused.length ? unused.map(item=>`${item.name}: ${formatQuantity(item.quantity)} ${item.unit}`).join(' · ') : 'No unused materials to return.') : 'Save material consumption first.';
+  const unused=record?unusedMaterials(order,record):[];
+  find('#unused-return-summary').textContent=record?(unused.length?unused.map(item=>`${item.name}: ${formatQuantity(item.quantity)} ${item.unit}`).join(' · '):'No unused materials to return.'):'Save material consumption first.';
   find('#export-result').hidden=!record;
+  document.title=`${order.batchReference} | Production Results | Pan De Gaianna ERP`;
   updateLiveValues();
+  renderNextAction();
 }
 function updateLiveValues(){
   const order=currentOrder(),actual=find('#actual-output').value;
@@ -88,36 +120,76 @@ function updateLiveValues(){
     find(`#waste-reason-${index}`).required=Number(waste)>0;
   });
 }
-function draftValues(){return {actual:find('#actual-output').value.trim()===''?NaN:Number(find('#actual-output').value),accepted:find('#accepted-output').value.trim()===''?NaN:Number(find('#accepted-output').value),defective:find('#defective-output').value.trim()===''?NaN:Number(find('#defective-output').value),defectReason:find('#defect-reason').value,materials:currentOrder().materials.map((material,index)=>({ingredientKey:resultMaterialKey(material),consumed:find(`#consumed-${index}`).value.trim()===''?NaN:Number(find(`#consumed-${index}`).value),waste:find(`#waste-${index}`).value.trim()===''?NaN:Number(find(`#waste-${index}`).value),wasteReason:find(`#waste-reason-${index}`).value}))};}
-function openResult(reference,trigger,section='output'){currentReference=reference;opener=trigger;message('#result-feedback','');renderDetails();selectResultTab(section);dialog.showModal();dialog.scrollTop=0;close.focus();}
-function perform(action,success){try{action();snapshot=getProductionResultSnapshot();renderList();renderDetails();message('#result-feedback',success);return true;}catch(error){snapshot=getProductionResultSnapshot();renderList();renderDetails();message('#result-feedback',error.message,true);return false;}}
-form.addEventListener('input',()=>{dirty=true;updateLiveValues();message('#result-feedback','Unsaved changes. Save results before submitting.');});
-form.addEventListener('submit',event=>{event.preventDefault();if(perform(()=>saveProductionResult(currentReference,draftValues()),'Results saved. Review before submitting to Inventory.'))selectResultTab('transfer',true);});
-find('#submit-batch-results').addEventListener('click',()=>perform(()=>{if(dirty)throw new Error('Save changes before submitting.');submitBatchResults(currentReference);},'Production report and required transfer requests submitted together. Awaiting Inventory confirmation.'));
-find('#finalize-result').addEventListener('click',()=>perform(()=>{if(dirty)throw new Error('Save changes before finalizing production.');finalizeProductionResult(currentReference);},'Production completed. Inventory confirmations are recorded.'));
+function draftValues(){const number=selector=>find(selector).value.trim()===''?NaN:Number(find(selector).value);return {actual:number('#actual-output'),accepted:number('#accepted-output'),defective:number('#defective-output'),defectReason:find('#defect-reason').value,materials:currentOrder().materials.map((material,index)=>({ingredientKey:resultMaterialKey(material),consumed:number(`#consumed-${index}`),waste:number(`#waste-${index}`),wasteReason:find(`#waste-reason-${index}`).value}))};}
+
+function selectResultTab(name,focus=false,updateUrl=false){
+  if(!tabNames.includes(name))name='output';
+  for(const tab of resultTabs){const selected=tab.dataset.resultTab===name;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;find('#'+tab.getAttribute('aria-controls')).hidden=!selected;if(selected&&focus)tab.focus();}
+  const actions=find('#result-form-actions');actions.hidden=name==='transfer'||actions.dataset.locked==='true';
+  if(updateUrl)history.replaceState(history.state,'',resultUrl(currentReference,name));
+}
+
+function discardNotice(){if(dirty)message('#results-notice','Unsaved changes were discarded.');dirty=false;}
+function openResult(reference,{navigate=false,tab}={}){
+  if(detail.hidden)listScroll=window.scrollY;else discardNotice();
+  if(navigate){returnReference=reference;history.pushState({resultFromList:true},'',resultUrl(reference,tab));}
+  currentReference=reference;
+  message('#result-feedback','');message('#results-notice','');
+  renderDetails();
+  selectResultTab(new URL(location.href).searchParams.get('tab'));
+  find('#back-to-results').href=listUrl().href;
+  find('#results-list').hidden=true;find('#results-heading').hidden=true;detail.hidden=false;
+  window.scrollTo(0,0);
+  find('#result-detail-title').focus({preventScroll:true});
+}
+function showList(){
+  const wasDetail=!detail.hidden;
+  if(wasDetail)discardNotice();
+  detail.hidden=true;find('#results-list').hidden=false;find('#results-heading').hidden=false;
+  document.title='Production Results | Pan De Gaianna ERP';
+  if(wasDetail){
+    renderList();
+    const link=find(`#result-rows a[data-order="${CSS.escape(returnReference||currentReference||'')}"]`);
+    (link||find('#results-title')).focus({preventScroll:true});
+    window.scrollTo(0,listScroll);
+  }
+  currentReference=undefined;
+}
+function route(){
+  const reference=new URL(location.href).searchParams.get('order');
+  if(reference&&listProductionResults(snapshot.orders,snapshot.records).some(({order})=>order.reference===reference))openResult(reference);
+  else{showList();if(reference)message('#results-notice','The requested production result could not be found. Choose a batch from the list.',true);}
+}
+
+function perform(action,success){try{action();snapshot=getProductionResultSnapshot();renderList();renderDetails();message('#result-feedback',success);return true;}catch(error){snapshot=getProductionResultSnapshot();renderList();if(dirty)renderNextAction();else renderDetails();message('#result-feedback',error.message,true);return false;}}
+form.addEventListener('input',()=>{dirty=true;updateLiveValues();renderNextAction();message('#result-feedback','');});
+form.addEventListener('submit',event=>{event.preventDefault();if(perform(()=>saveProductionResult(currentReference,draftValues()),'Results saved. Review them, then submit to Inventory.'))selectResultTab('transfer',true,true);});
+find('#result-next-action').addEventListener('click',event=>{
+  const type=event.currentTarget.dataset.action;
+  if(type==='submit')perform(()=>{if(dirty)throw new Error('Save changes before submitting.');submitBatchResults(currentReference);},'Production report and required transfer requests submitted together. Awaiting Inventory confirmation.');
+  else if(type==='finalize')perform(()=>{if(dirty)throw new Error('Save changes before finalizing production.');finalizeProductionResult(currentReference);},'Production completed. Inventory confirmations are recorded.');
+});
 find('#export-result').addEventListener('click',()=>{
   const record=currentRecord();if(!record)return;
   const blob=new Blob([resultCsv(currentOrder(),record)],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`production-${record.reference}.csv`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);message('#result-feedback','CSV exported. No departmental submission was created.');
 });
+find('#back-to-results').addEventListener('click',event=>{
+  if(!plainClick(event))return;
+  event.preventDefault();
+  if(history.state?.resultFromList)history.back();
+  else{history.pushState(null,'',listUrl());showList();}
+});
 function clearFilters(){for(const selector of ['#result-search','#result-date','#result-status'])find(selector).value='';renderList();find('#result-search').focus();}
 find('#result-search').addEventListener('input',renderList);for(const selector of ['#result-date','#result-status'])find(selector).addEventListener('change',renderList);
 find('#clear-result-filters').addEventListener('click',clearFilters);find('#empty-clear-result-filters').addEventListener('click',clearFilters);
-close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>{if(dirty)message('#results-notice','Unsaved changes were discarded.');dirty=false;const replacement=find(`#result-rows button[data-order="${currentReference}"]`);(opener?.isConnected?opener:replacement||find('#result-search')).focus();});
-window.addEventListener('storage',event=>{if([resultStorageKey,'pan-de-gaianna.operations.orders.v2','pan-de-gaianna.operations.planning.v2','pan-de-gaianna.operations.receiver.v2','pan-de-gaianna.operations.handoffs.v2'].includes(event.key))location.reload();});
-const resultTabs=[...document.querySelectorAll('[data-result-tab]')];
-function selectResultTab(name, focus=false) {
-  if(!['output','waste','transfer'].includes(name))name='output';
-  for (const tab of resultTabs) { const selected=tab.dataset.resultTab===name; tab.setAttribute('aria-selected',String(selected)); tab.tabIndex=selected?0:-1; find('#'+tab.getAttribute('aria-controls')).hidden=!selected; if(selected&&focus)tab.focus(); }
-  find('#save-result').parentElement.hidden=name==='transfer';
+for(const [index,tab] of resultTabs.entries()){
+  tab.addEventListener('click',()=>selectResultTab(tab.dataset.resultTab,false,true));
+  tab.addEventListener('keydown',event=>{const count=resultTabs.length,next=event.key==='ArrowRight'?(index+1)%count:event.key==='ArrowLeft'?(index-1+count)%count:event.key==='Home'?0:event.key==='End'?count-1:null;if(next!==null){event.preventDefault();selectResultTab(resultTabs[next].dataset.resultTab,true,true);}});
 }
-for (const [index,tab] of resultTabs.entries()) {
-  tab.addEventListener('click',()=>selectResultTab(tab.dataset.resultTab));
-  tab.addEventListener('keydown',event=>{const next=event.key==='ArrowRight'?(index+1)%3:event.key==='ArrowLeft'?(index+2)%3:event.key==='Home'?0:event.key==='End'?2:null;if(next!==null){event.preventDefault();selectResultTab(resultTabs[next].dataset.resultTab,true);}});
-}
+window.addEventListener('popstate',route);
+window.addEventListener('beforeunload',event=>{if(dirty)event.preventDefault();});
+window.addEventListener('storage',event=>{if([resultStorageKey,'pan-de-gaianna.operations.orders.v2','pan-de-gaianna.operations.planning.v2','pan-de-gaianna.operations.receiver.v2','pan-de-gaianna.operations.handoffs.v2','pan-de-gaianna.operations.batch-processing.v2'].includes(event.key))location.reload();});
+find('#back-to-results').innerHTML=icon('back');find('#back-to-results').append(element('span','Back to results'));
 renderList();
-const requestedOrder=new URL(location.href).searchParams.get('order');
-const requestedTrigger=[...find('#result-rows').querySelectorAll('button')].find(button=>button.dataset.order===requestedOrder);
-if(requestedTrigger)openResult(requestedOrder,requestedTrigger,new URL(location.href).searchParams.get('tab')||'output');
+route();
 if(resultStorageNotice)message('#results-notice',resultStorageNotice,true);
-
-window.addEventListener('storage',event=>{if(event.key==='pan-de-gaianna.operations.batch-processing.v2')location.reload();});
