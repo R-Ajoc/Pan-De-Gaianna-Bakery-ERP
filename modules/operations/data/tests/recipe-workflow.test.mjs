@@ -94,6 +94,10 @@ test('creating a recipe creates its product only when the Manager approves it',a
     assert.equal(requests.length,1);assert.equal(requests[0].destination,'Inventory');
     assert.equal(requests[0].payload.product.id,'PRDCT-022');assert.equal(requests[0].payload.recipeReference,reference);
     assert.equal(approved.productRequest,requests[0].reference);
+    // Sent by the approving Manager, with the approval time, not by the Baker who wrote the recipe.
+    assert.equal(requests[0].submittedBy,'Manager');
+    assert.equal(requests[0].payload.approvedBy,'Manager');
+    assert.equal(requests[0].payload.approvedAt,approved.reviewedAt);
     // The approved new recipe stays listed in Recipe Management, once.
     assert.equal(getRecipeWorkspace().filter(item=>item.reference===reference).length,1);
     assert.equal(getRecipeWorkspace().find(item=>item.reference===reference).status,'Approved');
@@ -103,5 +107,22 @@ test('creating a recipe creates its product only when the Manager approves it',a
     reviewRecipeSubmission(submitRecipeForReview(existing.reference).reference,'Approved');
     assert.equal(getApprovedRecipes().find(item=>item.reference==='RCP-002').productId,existing.productId);
     assert.equal(readHandoffs().filter(item=>item.kind==='new-product').length,1);
+  }finally{delete globalThis.localStorage;}
+});
+
+test('a failed save after approval does not send Inventory a second new-product request',async()=>{
+  const saved=new Map();globalThis.localStorage={getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value)};
+  try{
+    const base=structuredClone(recipeTemplates.find(item=>item.reference==='RCP-001'));
+    const reference=saveRecipeDraft(undefined,{name:'Pandan roll',yieldQuantity:12,yieldUnit:'pcs',ingredients:base.ingredients,instructions:base.instructions});
+    const request=submitRecipeForReview(reference);
+    const setItem=globalThis.localStorage.setItem;
+    globalThis.localStorage.setItem=(key,value)=>{if(key===recipeWorkflowKey)throw new Error('Full');setItem(key,value);};
+    assert.throws(()=>reviewRecipeSubmission(request.reference,'Approved'),/Full/);
+    globalThis.localStorage.setItem=setItem;
+    reviewRecipeSubmission(request.reference,'Approved');
+    const requests=readHandoffs().filter(item=>item.kind==='new-product');
+    assert.equal(requests.length,1);
+    assert.equal(getApprovedRecipes().find(item=>item.reference===reference).productRequest,requests[0].reference);
   }finally{delete globalThis.localStorage;}
 });
