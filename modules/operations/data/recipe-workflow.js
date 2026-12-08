@@ -85,7 +85,10 @@ export function reviewRecipeSubmission(reference,decision,reason=''){
     const products=data.products||{};
     const number=Math.max(0,...[...productCatalog,...Object.values(products)].map(item=>Number(item.id.split('-').pop())||0))+1;
     const product={id:`PRDCT-${String(number).padStart(3,'0')}`,name:reviewed.productName||reviewed.name,categoryId:reviewed.categoryId||newRecipeCategoryId,manufactured:true,sellingUnit:null,price:null,source:`Approved recipe ${request.source}`};
-    const inventoryRequest=submitHandoff('new-product',product.id,'Inventory',{branchId:assignedBranch.id,recipeReference:request.source,product});
+    // The request comes from the Manager's approval, not from the Baker who wrote the recipe.
+    // Reuse an earlier request for this product if a previous approval attempt failed to save.
+    const inventoryRequest=readHandoffs().find(item=>item.kind==='new-product'&&item.source===product.id&&item.payload.recipeReference===request.source)
+      ||submitHandoff('new-product',product.id,'Inventory',{branchId:assignedBranch.id,recipeReference:request.source,approvedBy:'Manager',approvedAt:reviewed.reviewedAt,product},{submittedBy:'Manager'});
     data.products={...products,[product.id]:product};
     Object.assign(reviewed,{productId:product.id,productName:product.name,productRequest:inventoryRequest.reference});
   }
