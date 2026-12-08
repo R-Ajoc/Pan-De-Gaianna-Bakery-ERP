@@ -1,7 +1,7 @@
-import { renderSidebar } from './purchasing-sidebar.js';
+import { renderManagerSidebar } from '../manager-sidebar.js';
 import { renderHeader } from './purchasing-header.js';
 
 export function initializeLayout(page, title) {
-  renderSidebar(page);
+  renderManagerSidebar(page, '#manager-sidebar');
   renderHeader(title);
 }

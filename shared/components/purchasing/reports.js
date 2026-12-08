@@ -1,6 +1,6 @@
-import { initializeLayout } from '../components/purchasing-layout.js';
-import { demoManager, loadOrders, orderTotal, money, escapeHtml, downloadBlob } from '../data/procurement-store.js';
-import { createTablePagination } from '../components/table-pagination.js';
+import { initializeLayout } from './purchasing-layout.js';
+import { demoManager, loadOrders, orderTotal, money, escapeHtml, downloadBlob } from './procurement-store.js';
+import { createTablePagination } from './table-pagination.js';
 
 initializeLayout('reports', 'Reports');
 

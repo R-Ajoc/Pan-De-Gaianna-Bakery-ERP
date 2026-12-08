@@ -1,8 +1,8 @@
-import { initializeLayout } from '../components/purchasing-layout.js';
+import { initializeLayout } from './purchasing-layout.js';
 import {
   demoManager, loadInventoryAlerts, loadOrders, loadRequisitions, saveProcurement, escapeHtml,
-} from '../data/procurement-store.js';
-import { createTablePagination } from '../components/table-pagination.js';
+} from './procurement-store.js';
+import { createTablePagination } from './table-pagination.js';
 
 initializeLayout('requisitions', 'Requisitions');
 
@@ -113,6 +113,54 @@ function statusClass(status) {
 function nextId(prefix, records) {
   const next = Math.max(0, ...records.map(record => Number(record.id.split('-').pop()) || 0)) + 1;
   return `${prefix}-${new Date().getFullYear()}-${String(next).padStart(3, '0')}`;
+}
+
+function createInventoryRequisitions() {
+  const pendingAlerts = alerts.filter(alert =>
+    alert.origin === 'inventory_reorder'
+    && alert.autoRequisition === true
+    && !requisitions.some(requisition => requisition.alertId === alert.id));
+  if (!pendingAlerts.length) return;
+
+  const createdAt = new Date().toISOString();
+  const newRequisitions = [];
+  pendingAlerts.forEach(alert => {
+    const qty = Number(alert.suggestedQty);
+    if (!alert.id || !alert.itemName || !alert.unit || !Number.isFinite(qty) || qty <= 0) {
+      toast(`Could not create a requisition from inventory alert ${alert.id || '(unknown)'}: item, unit, and suggested quantity are required.`);
+      return;
+    }
+    newRequisitions.push({
+      id: nextId('REQ', [...requisitions, ...newRequisitions]),
+      branchId: alert.branchId,
+      branchName: alert.branchName || demoManager.branchName,
+      requestedBy: demoManager.fullName,
+      sourceType: 'low_stock',
+      sourceLabel: 'Inventory Alerts',
+      alertId: alert.id,
+      reason: alert.message || 'Reorder suggestion sent from Inventory.',
+      items: [{
+        itemId: alert.itemId || undefined,
+        name: alert.itemName,
+        qty,
+        unit: alert.unit,
+      }],
+      status: 'Open',
+      createdAt,
+    });
+  });
+
+  if (!newRequisitions.length) return;
+  const updatedRequisitions = [...requisitions, ...newRequisitions];
+  try {
+    saveProcurement(orders, updatedRequisitions, demoManager.branchId);
+  } catch (error) {
+    toast(`Could not create requisitions from Inventory Alerts: ${error.message}`);
+    return;
+  }
+  requisitions = updatedRequisitions;
+  requisitionPagination.reset();
+  toast(`${newRequisitions.length} requisition${newRequisitions.length === 1 ? '' : 's'} created from Inventory Alerts.`);
 }
 
 function renderAlerts() {
@@ -381,9 +429,12 @@ document.querySelector('#requisitionsBody').addEventListener('click', event => {
 window.addEventListener('storage', event => {
   if (event.key === 'gis_inventory_alerts') {
     alerts = loadInventoryAlerts(demoManager.branchId);
+    createInventoryRequisitions();
     renderAlerts();
+    renderRequisitions();
   }
 });
 
+createInventoryRequisitions();
 renderAlerts();
 renderRequisitions();

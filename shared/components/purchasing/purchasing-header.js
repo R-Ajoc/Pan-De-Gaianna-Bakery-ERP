@@ -1,5 +1,5 @@
 import { icon } from './purchasing-icons.js';
-import { demoManager } from '../data/procurement-store.js';
+import { demoManager } from './procurement-store.js';
 
 export function renderHeader(pageTitle) {
   document.querySelector('#purchasing-header').innerHTML = `

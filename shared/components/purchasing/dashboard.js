@@ -1,8 +1,8 @@
-import { initializeLayout } from '../components/purchasing-layout.js';
+import { initializeLayout } from './purchasing-layout.js';
 import {
   demoManager, loadOrders, loadRequisitions, orderTotal, money, escapeHtml,
-} from '../data/procurement-store.js';
-import { createTablePagination } from '../components/table-pagination.js';
+} from './procurement-store.js';
+import { createTablePagination } from './table-pagination.js';
 
 initializeLayout('dashboard', 'Purchasing Overview');
 
@@ -20,7 +20,7 @@ function renderDashboard() {
   const openRequisitions = requisitions.filter(requisition => requisition.status === 'Open').length;
 
   const kpis = [
-    ['Total Purchase Orders', orders.length, 'All recorded Spot Purchasing orders', '▤'],
+    ['Total Purchase Orders', orders.length, 'All recorded supply and service orders', '▤'],
     ['Confirmed Purchase Spend', money(spent), 'Received purchases with confirmed receipt', '₱'],
     ['Awaiting Finance', financePending, 'POs awaiting Finance decision', '◷'],
     ['Open Requisitions', openRequisitions, 'Requests ready for a PO', '＋'],

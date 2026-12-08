@@ -10,6 +10,8 @@ export const demoManager = Object.freeze({
 
 const clone = value => JSON.parse(JSON.stringify(value));
 const storageKey = (branchId = demoManager.branchId) => `gis_purchasing_${branchId}`;
+const sampleStatusSeedKey = `gis_purchasing_status_samples_v1_${demoManager.branchId}`;
+const sampleStatusOrderIds = new Set(['PO-2026-003', 'PO-2026-004', 'PO-2026-005', 'PO-2026-006']);
 
 function readArray(key, fallback = []) {
   const raw = localStorage.getItem(key);
@@ -47,10 +49,22 @@ function loadState(branchId = demoManager.branchId) {
     if (!state || !Array.isArray(state.orders) || !Array.isArray(state.requisitions)) {
       throw new TypeError(`Expected orders and requisitions in local storage key "${key}".`);
     }
-    return {
+    const branchState = {
       orders: state.orders.filter(order => order.branchId === branchId),
       requisitions: state.requisitions.filter(requisition => requisition.branchId === branchId),
     };
+    if (branchId === demoManager.branchId && !localStorage.getItem(sampleStatusSeedKey)) {
+      const existingIds = new Set(branchState.orders.map(order => order.id));
+      const sampleOrders = seedOrders.filter(order => sampleStatusOrderIds.has(order.id)
+        && order.branchId === branchId
+        && !existingIds.has(order.id));
+      if (sampleOrders.length) {
+        branchState.orders.push(...clone(sampleOrders));
+        localStorage.setItem(key, JSON.stringify(branchState));
+      }
+      localStorage.setItem(sampleStatusSeedKey, 'true');
+    }
+    return branchState;
   }
 
   const migrated = branchId === demoManager.branchId ? migrateLegacyOrders() : null;

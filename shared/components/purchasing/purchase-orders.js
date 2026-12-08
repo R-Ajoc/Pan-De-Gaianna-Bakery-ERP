@@ -1,8 +1,8 @@
-import { initializeLayout } from '../components/purchasing-layout.js';
+import { initializeLayout } from './purchasing-layout.js';
 import {
   demoManager, loadOrders, loadRequisitions, saveProcurement, orderTotal, money, escapeHtml,
-} from '../data/procurement-store.js';
-import { createTablePagination } from '../components/table-pagination.js';
+} from './procurement-store.js';
+import { createTablePagination } from './table-pagination.js';
 
 initializeLayout('purchase-orders', 'Purchase Orders');
 
@@ -38,6 +38,7 @@ function closeModal() {
 
 document.querySelector('#close-modal').addEventListener('click', closeModal);
 document.querySelector('#cancel-modal').addEventListener('click', closeModal);
+document.querySelector('#create-service-po').addEventListener('click', openServiceOrderModal);
 
 function renderOrders() {
   const query = document.querySelector('#orderSearch').value.trim().toLowerCase();
@@ -49,16 +50,15 @@ function renderOrders() {
 
   const visibleRows = orderPagination.render(rows, order => `
     <tr>
-      <td><b>${escapeHtml(order.id)}</b><br><small class="muted">${escapeHtml(order.requisitionId || 'Legacy order')}</small></td>
+      <td><b>${escapeHtml(order.id)}</b><br><small class="muted">${escapeHtml(order.requisitionId || (order.procurementType === 'Service Purchase Order' ? order.procurementType : 'Legacy order'))}</small></td>
       <td>${escapeHtml(order.vendorName)}<br><small class="muted">${escapeHtml(order.vendorType)}${order.vendorCategory ? ` · ${escapeHtml(order.vendorCategory)}` : ''}</small></td>
       <td>${order.items.map(item => escapeHtml(item.name)).join(', ')}</td>
-      <td>${escapeHtml(order.date)}</td><td>${escapeHtml(order.expected || '—')}</td><td><b>${money(orderTotal(order))}</b></td>
+      <td>${escapeHtml(order.date)}</td><td>${escapeHtml(order.dueDate || order.expected || '—')}</td><td><b>${money(orderTotal(order))}</b></td>
       <td><span class="${statusClass(order.status)}">${escapeHtml(order.status)}</span></td>
       <td><div class="table-actions">
         <button class="link-btn" data-action="view" data-id="${escapeHtml(order.id)}">View</button>
-        ${order.status === 'Pending Finance' ? `<button class="link-btn" title="Demo only: simulates Finance callback" data-action="finance-approve" data-id="${escapeHtml(order.id)}">Finance approve (demo)</button><button class="link-btn danger-link" title="Demo only: simulates Finance callback" data-action="finance-reject" data-id="${escapeHtml(order.id)}">Finance reject (demo)</button>` : ''}
-        ${order.status === 'Approved' ? `<button class="link-btn" data-action="place-order" data-id="${escapeHtml(order.id)}">Mark order placed</button>` : ''}
-        ${order.status === 'Ordered' ? `<button class="link-btn" data-action="receive" data-id="${escapeHtml(order.id)}">Attach invoice & receive</button>` : ''}
+        ${order.status === 'Approved' && order.procurementType !== 'Service Purchase Order' ? `<button class="link-btn" data-action="place-order" data-id="${escapeHtml(order.id)}">Mark order placed</button>` : ''}
+        ${order.status === 'Ordered' && order.procurementType !== 'Service Purchase Order' ? `<button class="link-btn" data-action="receive" data-id="${escapeHtml(order.id)}">Attach invoice & receive</button>` : ''}
         ${['Pending Finance', 'Approved', 'Ordered'].includes(order.status) ? `<button class="link-btn danger-link" data-action="cancel" data-id="${escapeHtml(order.id)}">Cancel</button>` : ''}
       </div></td>
     </tr>`);
@@ -77,25 +77,98 @@ function persist(updatedOrders, updatedRequisitions = requisitions) {
   return true;
 }
 
+function nextServiceOrderId() {
+  const prefix = `SPO-${new Date().getFullYear()}-`;
+  const next = Math.max(0, ...orders
+    .filter(order => order.id.startsWith(prefix))
+    .map(order => Number(order.id.slice(prefix.length)) || 0)) + 1;
+  return `${prefix}${String(next).padStart(3, '0')}`;
+}
+
+function openServiceOrderModal() {
+  const today = new Date().toISOString().slice(0, 10);
+  const period = today.slice(0, 7);
+  openModal('Create Service Purchase Order', `
+    <p class="muted">Submit an electricity or water bill to Finance. Payment must wait for Finance approval.</p>
+    <div class="form-grid" style="margin-top:14px">
+      <div class="field"><label>Utility *</label><select id="serviceType" required><option>Electricity</option><option>Water</option></select></div>
+      <div class="field"><label>Provider *</label><input id="serviceProvider" placeholder="Utility provider name" required></div>
+      <div class="field"><label>Account number *</label><input id="serviceAccount" required></div>
+      <div class="field"><label>Billing period *</label><input id="servicePeriod" type="month" value="${period}" required></div>
+      <div class="field"><label>Due date *</label><input id="serviceDueDate" type="date" required></div>
+      <div class="field"><label>Amount due (₱) *</label><input id="serviceAmount" type="number" min=".01" step=".01" required></div>
+      <div class="field full"><label>Bill / statement *</label><input id="serviceBillFile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required></div>
+      <div class="field full"><label>Notes</label><textarea id="serviceNotes" rows="2" placeholder="Optional"></textarea></div>
+    </div>`,
+  'Submit to Finance', saveServiceOrder);
+}
+
+async function saveServiceOrder() {
+  const serviceType = document.querySelector('#serviceType').value;
+  const provider = document.querySelector('#serviceProvider').value.trim();
+  const accountNumber = document.querySelector('#serviceAccount').value.trim();
+  const billingPeriod = document.querySelector('#servicePeriod').value;
+  const dueDate = document.querySelector('#serviceDueDate').value;
+  const amount = Number(document.querySelector('#serviceAmount').value);
+  const file = document.querySelector('#serviceBillFile').files[0];
+  if (!provider || !accountNumber || !billingPeriod || !dueDate || !Number.isFinite(amount) || amount <= 0 || !file) {
+    toast('Complete all required service bill fields and attach the bill.');
+    return;
+  }
+  if (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    toast('Bill must be a PDF, JPEG, PNG, or WebP file.');
+    return;
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    toast('Bill file must be 2 MB or smaller in this browser prototype.');
+    return;
+  }
+
+  try {
+    const dataUrl = await fileAsDataUrl(file);
+    const submittedAt = new Date().toISOString();
+    const order = {
+      id: nextServiceOrderId(),
+      branchId: demoManager.branchId,
+      branchName: demoManager.branchName,
+      requisitionId: '',
+      requestedBy: demoManager.fullName,
+      sourceType: 'service_bill',
+      procurementType: 'Service Purchase Order',
+      serviceType,
+      vendorType: 'Utility Provider',
+      vendorCategory: '',
+      vendorName: provider,
+      accountNumber,
+      billingPeriod,
+      dueDate,
+      date: submittedAt.slice(0, 10),
+      expected: dueDate,
+      status: 'Pending Finance',
+      financeStatus: 'Pending',
+      financeSubmittedAt: submittedAt,
+      items: [{ name: `${serviceType} Bill · ${billingPeriod}`, qty: 1, unit: 'bill', price: amount }],
+      invoice: {
+        fileName: file.name,
+        mimeType: file.type,
+        dataUrl,
+        attachedAt: submittedAt,
+        attachedBy: demoManager.id,
+      },
+      notes: document.querySelector('#serviceNotes').value.trim(),
+    };
+    if (!persist([...orders, order])) return;
+    closeModal();
+    renderOrders();
+    toast(`${order.id} submitted to Finance for approval.`);
+  } catch (error) {
+    toast(`Could not submit Service Purchase Order: ${error.message}`);
+  }
+}
+
 function updateOrder(order, status) {
   if (!persist(orders.map(item => item.id === order.id ? { ...item, status } : item))) return;
   renderOrders();
-}
-
-function recordFinanceDecision(order, approved) {
-  if (order.status !== 'Pending Finance') return;
-  const decision = approved ? 'Approved' : 'Rejected';
-  if (!approved && !confirm(`Record Finance rejection for ${order.id}?`)) return;
-  const updatedOrder = {
-    ...order,
-    status: decision,
-    financeStatus: decision,
-    financeDecisionAt: new Date().toISOString(),
-    financeDecisionBy: 'Finance (demo)',
-  };
-  if (!persist(orders.map(item => item.id === order.id ? updatedOrder : item))) return;
-  renderOrders();
-  toast(`${order.id}: Finance decision recorded as ${decision.toLowerCase()}.`);
 }
 
 function placeOrder(order) {
@@ -172,16 +245,25 @@ function viewOrder(order) {
   const invoice = order.invoice?.dataUrl
     ? `<p><b>Invoice:</b> <a class="link-btn" href="${escapeHtml(order.invoice.dataUrl)}" download="${escapeHtml(order.invoice.fileName)}">${escapeHtml(order.invoice.fileName)}</a></p>`
     : '<p><b>Invoice:</b> No invoice attached.</p>';
+  const serviceDetails = order.procurementType === 'Service Purchase Order'
+    ? `<p><b>Utility:</b> ${escapeHtml(order.serviceType)}<br>
+      <b>Account number:</b> ${escapeHtml(order.accountNumber)}<br>
+      <b>Billing period:</b> ${escapeHtml(order.billingPeriod)}</p>`
+    : '';
+  const requisitionLabel = order.requisitionId || (order.procurementType === 'Service Purchase Order'
+    ? 'Not applicable (service bill)'
+    : 'Legacy order');
   openModal(`Purchase Order · ${order.id}`, `
     <p><b>Branch:</b> ${escapeHtml(order.branchName || demoManager.branchName)}<br>
-      <b>Requisition:</b> ${escapeHtml(order.requisitionId || 'Legacy order')}<br>
+      <b>Requisition:</b> ${escapeHtml(requisitionLabel)}<br>
       <b>Vendor:</b> ${escapeHtml(order.vendorName)} (${escapeHtml(order.vendorType)}${order.vendorCategory ? ` · ${escapeHtml(order.vendorCategory)}` : ''})<br>
-      <b>Procurement type:</b> Spot Purchasing<br>
+      <b>Procurement type:</b> ${escapeHtml(order.procurementType || 'Spot Purchasing')}<br>
       <b>Status:</b> ${escapeHtml(order.status)}<br>
       <b>Finance:</b> ${escapeHtml(order.financeStatus || (order.status === 'Received' ? 'Approved (legacy)' : 'Not recorded'))}<br>
       <b>PO date:</b> ${escapeHtml(order.date)}<br>
-      <b>Expected delivery:</b> ${escapeHtml(order.expected || '—')}<br>
+      <b>${order.procurementType === 'Service Purchase Order' ? 'Due date' : 'Expected delivery'}:</b> ${escapeHtml(order.dueDate || order.expected || '—')}<br>
       <b>Received date:</b> ${escapeHtml(order.received || '—')}</p>
+    ${serviceDetails}
     <div class="line-items"><table><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Unit cost</th><th>Amount</th></tr></thead><tbody>${order.items.map(item => `<tr><td>${escapeHtml(item.name)}</td><td>${item.qty}</td><td>${escapeHtml(item.unit)}</td><td>${money(item.price)}</td><td>${money(item.qty * item.price)}</td></tr>`).join('')}</tbody></table></div>
     <p style="text-align:right"><b>Total: ${money(orderTotal(order))}</b></p>
     ${invoice}
@@ -208,12 +290,6 @@ document.querySelector('#ordersBody').addEventListener('click', event => {
   switch (button.dataset.action) {
     case 'view':
       viewOrder(order);
-      break;
-    case 'finance-approve':
-      recordFinanceDecision(order, true);
-      break;
-    case 'finance-reject':
-      recordFinanceDecision(order, false);
       break;
     case 'place-order':
       placeOrder(order);
