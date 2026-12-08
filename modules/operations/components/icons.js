@@ -13,7 +13,6 @@ const paths = {
   check: '<path d="m5 12 4 4L19 6"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   pause: '<path d="M9 7v10m6-10v10"/><circle cx="12" cy="12" r="9"/>',
-  'circle-alert': '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/>',
   alert: '<path d="m12 3 10 18H2Zm0 6v5m0 3v1"/>',
   chevron: '<path d="m9 5 7 7-7 7"/>',
 };

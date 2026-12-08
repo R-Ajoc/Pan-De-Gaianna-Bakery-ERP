@@ -1,0 +1,64 @@
+/* Shared Manager sidebar (Inventory + Purchasing). Styles mirror the original purchasing sidebar. */
+:root { --sidebar-width: 244px; }
+@media (min-width: 1600px) { :root { --sidebar-width: 260px; } }
+@media (max-width: 1100px) { :root { --sidebar-width: 215px; } }
+
+.manager-sidebar {
+  --ms-espresso: #3D2B1F;
+  --ms-cream: #FAF6EF;
+  --ms-wheat: #DDB892;
+  width: var(--sidebar-width);
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 10;
+  background: var(--ms-espresso);
+  color: #E5D8CC;
+  display: flex;
+  flex-direction: column;
+  padding: 32px 18px 22px;
+  overflow-y: auto;
+  box-sizing: border-box;
+  font: 14px/1.5 'Inter', sans-serif;
+}
+.manager-sidebar *, .manager-sidebar *::before, .manager-sidebar *::after { box-sizing: border-box; }
+.manager-sidebar a { color: inherit; text-decoration: none; }
+.manager-sidebar a:focus-visible, .manager-sidebar button:focus-visible { outline: 3px solid #A66A3F; outline-offset: 2px; }
+.manager-sidebar nav { margin: 0; display: block; }
+
+.ms-icon { width: 20px; height: 20px; flex-shrink: 0; vertical-align: middle; display: inline-block; }
+
+.ms-brand { display: flex; align-items: center; gap: 12px; padding: 0 12px 28px; color: var(--ms-cream); font: 600 18px/1.35 'Poppins', sans-serif; }
+.ms-brand-mark { width: 39px; height: 42px; flex-shrink: 0; display: grid; place-items: center; border-radius: 8px; border: 1px solid #80644E; color: var(--ms-wheat); }
+.ms-brand-mark .ms-icon { width: 27px; height: 27px; }
+.ms-brand-name { max-width: 130px; }
+
+.ms-workspace-name { color: #fff; font-size: 15px; font-weight: 550; border-top: 1px solid #624A38; padding: 22px 12px 10px; }
+
+.ms-nav-link { display: flex; align-items: center; gap: 13px; min-height: 46px; padding: 11px 14px; margin: 4px 0; border-radius: 8px; color: #E5D8CC; font-size: 14px; font-weight: 500; }
+.ms-nav-link:hover { background: #513C2C; color: #fff; }
+.ms-nav-link.is-active { background: var(--ms-wheat); color: var(--ms-espresso); font-weight: 650; }
+.ms-active-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ms-espresso); margin-left: auto; }
+
+.ms-sidebar-bottom { margin-top: auto; padding: 24px 12px 0; }
+.ms-logout { display: flex; align-items: center; gap: 13px; width: 100%; border: 0; border-top: 1px solid #624A38; background: transparent; color: #C0A995; padding: 14px 0 0; font: 500 13px 'Inter', sans-serif; cursor: not-allowed; text-align: left; }
+
+/* Page area next to the fixed sidebar (used by the Inventory pages) */
+.ms-workspace { margin-left: var(--sidebar-width); }
+
+@media (max-width: 1100px) {
+  .ms-brand { font-size: 17px; gap: 9px; padding-left: 4px; }
+  .ms-nav-link { font-size: 12px; padding-left: 10px; gap: 10px; }
+}
+@media (max-width: 700px) {
+  .manager-sidebar { position: static; width: 100%; padding: 16px; }
+  .manager-sidebar nav { display: flex; gap: 5px; overflow-x: auto; }
+  .ms-shell { flex-direction: column; }
+  .ms-workspace { margin-left: 0; }
+  .ms-brand { padding: 0 0 16px; }
+  .ms-brand-name { max-width: none; }
+  .ms-workspace-name { border-top: 0; padding: 0 0 6px; }
+  .ms-nav-link { flex-shrink: 0; margin: 0; min-height: 42px; }
+  .ms-nav-link .ms-icon, .ms-active-dot { display: none; }
+  .ms-sidebar-bottom { padding: 12px 0 0; }
+  .ms-logout { padding: 12px 0 0; }
+}

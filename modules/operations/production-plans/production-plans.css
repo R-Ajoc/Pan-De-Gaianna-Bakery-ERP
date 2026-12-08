@@ -778,8 +778,3 @@
     min-height: 220px;
   }
 }
-
-.operations-app #orders-toolbar { margin-bottom:var(--section-gap); }
-.operations-app .plan-record-actions { gap:var(--action-gap); }
-.operations-app .demand-row-actions { gap:var(--action-gap); }
-.operations-app .plan-button { white-space:normal; text-align:center; }

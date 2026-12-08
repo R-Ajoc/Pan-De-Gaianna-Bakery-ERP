@@ -73,7 +73,7 @@ test('batch quantities and counts reconcile with each represented plan target', 
     }
   }
   for (const batch of sampleBatches.filter(batch => ['Ready', 'In progress', 'Completed'].includes(batch.status))) {
-    assert(batch.materials.every(material => material.available != null && material.available+1e-8 >= material.required));
+    assert(planFor(batch.planReference).materials.every(material => material.available != null && material.shortage === 0));
   }
 });
 

@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=Poppins:wght@500;600;650;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../styles/operations.css?v=operations-review-2">
-  <link rel="stylesheet" href="./production-plans.css?v=operations-review-2">
-  <script type="module" src="./production-plans.js?v=operations-review-2"></script>
+  <link rel="stylesheet" href="../styles/operations.css">
+  <link rel="stylesheet" href="./production-plans.css">
+  <script type="module" src="./production-plans.js"></script>
 </head>
 <body class="operations-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -54,7 +54,7 @@
             <div class="plan-field">
               <label for="plan-status">Plan status</label>
               <select id="plan-status" aria-controls="plan-rows">
-                <option value="">All statuses</option><option>Draft</option><option>Awaiting approval</option><option>Confirmed</option><option>Rejected</option>
+                <option value="">All statuses</option><option>Draft</option><option>Awaiting approval</option><option>Confirmed</option>
               </select>
             </div>
             <div class="plan-field">
@@ -169,7 +169,7 @@
                 <h1 id="plan-detail-title" tabindex="-1"></h1>
                 <span id="plan-lifecycle"></span>
               </div>
-              <div class="plan-record-actions action-group">
+              <div class="plan-record-actions">
                 <button id="edit-plan" class="plan-button secondary" type="button" hidden>Edit draft</button>
                 <button id="cancel-plan-edit" class="plan-button secondary" type="button" hidden>Cancel</button>
                 <button id="save-plan" class="plan-button primary" type="submit" hidden>Save draft</button>
@@ -226,9 +226,9 @@
           <section id="panel-materials" class="plan-tab-panel" role="tabpanel" aria-labelledby="tab-materials" tabindex="0" hidden>
             <div id="materials-toolbar" class="plan-panel-toolbar">
               <label class="material-toggle"><input id="shortages-only" type="checkbox"> Shortages only</label>
-              <div class="plan-record-actions action-group">
+              <div class="plan-record-actions">
                 <button id="check-materials" class="plan-button secondary" type="button">Check materials</button>
-                <button id="prepare-request" class="plan-button primary" type="button" hidden>Report shortage</button>
+                <button id="prepare-request" class="plan-button primary" type="button" hidden>Prepare shortage request</button>
               </div>
             </div>
             <p id="material-check-time" class="record-note"></p>
@@ -250,10 +250,10 @@
               <p id="materials-empty-message">Ingredient requirements will appear here when this plan has production targets.</p>
               <button id="materials-empty-action" class="plan-button secondary" type="button" hidden>View all ingredients</button>
             </div>
-            <p id="material-stock-note" class="record-note">Confirmed means plan approval. Starting a batch rechecks ingredients and records its deduction. Availability accounts for batch deductions and planning commitments.</p>
+            <p id="material-stock-note" class="record-note">Confirmed means plan approval. Production can start only after materials are fully issued and receipt is acknowledged. Available stock excludes earlier confirmed commitments.</p>
             <div id="plan-request-link" class="plan-related-record" hidden>
-              <span>Purchasing request</span>
-              <button id="jump-shortage" class="plan-button view-plan" type="button" aria-haspopup="dialog" aria-controls="shortage-dialog"></button>
+              <span>Internal shortage request · Purchasing handoff pending</span>
+              <button id="jump-shortage" class="plan-button view-plan" type="button" aria-haspopup="dialog" aria-controls="shortage-request-dialog"></button>
             </div>
           </section>
           <section id="panel-demand" class="plan-tab-panel" role="tabpanel" aria-labelledby="tab-demand" tabindex="0" hidden>
@@ -286,7 +286,25 @@
           </section>
         </form>
       </section>
-
+      <dialog id="shortage-request-dialog" class="plan-dialog request-dialog" aria-labelledby="request-title">
+        <div class="plan-dialog-heading">
+          <h2 id="request-title">Internal shortage request</h2>
+          <button id="close-shortage-request" class="plan-button secondary" type="button">Close request</button>
+        </div>
+        <dl id="request-summary" class="request-summary"></dl>
+        <div id="shortage-current-note" class="planning-empty planning-empty-compact" hidden>
+          <span class="planning-empty-icon" data-empty-icon="check" aria-hidden="true"></span>
+          <h3 id="shortage-current-note-title">No current ingredient shortages</h3>
+          <p id="shortage-current-note-message">Recorded stock covers the current requirements. The existing request remains available for review.</p>
+        </div>
+        <div id="shortage-region" class="plan-scroll" role="region" aria-label="Current shortage ingredients" tabindex="0">
+          <table class="plan-table">
+            <thead><tr><th scope="col">Ingredient</th><th scope="col" class="numeric">Required</th><th scope="col" class="numeric">Available</th><th scope="col" class="numeric">Shortage</th></tr></thead>
+            <tbody id="shortage-rows"></tbody>
+          </table>
+        </div>
+        <p class="record-note">Saved in this browser for internal review. Purchasing handoff is pending. Purchasing receipt and approval have not been recorded.</p>
+      </dialog>
     </main>
     <noscript><p class="noscript-notice">Enable JavaScript to load the Operations navigation, profile and page content.</p></noscript>
   </div>

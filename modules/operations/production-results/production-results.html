@@ -9,54 +9,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=Poppins:wght@500;600;650;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../styles/operations.css?v=operations-review-2">
-  <link rel="stylesheet" href="./production-results.css?v=operations-review-2">
-  <script type="module" src="./production-results.js?v=operations-review-2"></script>
+  <link rel="stylesheet" href="../styles/operations.css">
+  <link rel="stylesheet" href="./production-results.css">
+  <script type="module" src="./production-results.js"></script>
 </head>
 <body class="operations-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <aside id="operations-sidebar" class="operations-sidebar" aria-label="Operations workspace"></aside>
   <div class="operations-workspace">
     <header id="operations-header" class="operations-header"></header>
-    <main id="main-content" class="results-page" tabindex="-1">
-      <div class="page-heading"><h1>Production Results</h1></div>
-      <p id="results-notice" class="result-feedback" role="status" aria-live="polite" hidden></p>
-      <section class="results-panel" aria-label="Production results">
-        <div class="results-toolbar">
-          <div class="result-field result-search"><label for="result-search">Search results</label><input id="result-search" type="search" placeholder="Result, order, batch, plan or product" autocomplete="off" aria-controls="result-rows"></div>
-          <div class="result-field"><label for="result-date">Production date</label><input id="result-date" type="date" aria-controls="result-rows"></div>
-          <div class="result-field"><label for="result-status">Record status</label><select id="result-status" aria-controls="result-rows"><option value="">All statuses</option><option>Not recorded</option><option>Draft</option><option>Transfer prepared</option><option>Awaiting Inventory</option><option>Ready to finalize</option><option>Completed</option></select></div>
-          <button id="clear-result-filters" class="result-button secondary" type="button" hidden>Clear filters</button>
-          <p id="result-count" class="result-count" role="status" aria-live="polite" aria-atomic="true"></p>
-        </div>
-        <dl id="result-totals" class="result-totals" aria-label="Totals for recorded results matching filters"></dl>
-        <div id="result-table-region" class="result-scroll" role="region" aria-label="Production result list" tabindex="0"><table class="result-table"><caption class="sr-only">Results for started and completed production batches</caption><thead><tr><th scope="col">Order / batch</th><th scope="col">Product</th><th scope="col">Planned</th><th scope="col">Actual</th><th scope="col">Accepted / defective</th><th scope="col">Variance</th><th scope="col">Record status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody id="result-rows"></tbody></table></div>
-        <div id="results-empty" class="results-empty" hidden><h2 id="results-empty-title"></h2><p id="results-empty-message"></p><button id="empty-clear-result-filters" class="result-button secondary" type="button" hidden>Clear filters</button></div>
-      </section>
-      <dialog id="result-dialog" class="result-dialog" aria-labelledby="result-detail-title">
-        <div class="result-dialog-heading"><h2 id="result-detail-title"></h2><button id="close-result" class="result-button secondary" type="button" autofocus>Close result</button></div>
-        <p id="result-feedback" class="result-feedback" role="status" aria-live="polite" hidden></p>
-        <dl id="result-summary" class="result-summary"></dl>
-        <ol id="result-timeline" class="batch-timeline" aria-label="Batch progress"></ol>
-        <p id="result-lock-reason" class="result-hint" hidden></p>
-        <div class="result-tabs" role="tablist" aria-label="Production result sections">
-<button id="result-tab-output" type="button" role="tab" aria-selected="true" aria-controls="result-panel-output" data-result-tab="output">Output &amp; quality</button>
-<button id="result-tab-waste" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="result-panel-waste" data-result-tab="waste">Consumption &amp; waste</button>
-<button id="result-tab-transfer" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="result-panel-transfer" data-result-tab="transfer">Transfers &amp; completion</button>
-</div><form id="result-form" novalidate aria-describedby="result-feedback">
-          <section id="result-panel-output" class="result-section" role="tabpanel" aria-labelledby="result-tab-output" tabindex="0"><h3 id="quality-title">Output &amp; quality</h3><div class="quality-fields">
-            <div class="result-field"><label for="actual-output">Actual output (pcs)</label><input id="actual-output" type="number" min="0" max="1000000" step="1" required></div>
-            <div class="result-field"><label for="accepted-output">Accepted (pcs)</label><input id="accepted-output" type="number" min="0" max="1000000" step="1" required></div>
-            <div class="result-field"><label for="defective-output">Defective (pcs)</label><input id="defective-output" type="number" min="0" max="1000000" step="1" required></div>
-          </div><p class="result-hint">Actual output must equal accepted plus defective pieces.</p><p id="live-variance" class="live-variance" role="status" aria-live="polite"></p><div id="defect-reason-field" hidden><label for="defect-reason">Defect reason</label><textarea id="defect-reason" rows="2" maxlength="500"></textarea></div></section>
-          <section id="result-panel-waste" class="result-section" role="tabpanel" aria-labelledby="result-tab-waste" tabindex="0" hidden><h3 id="consumption-title">Material consumption &amp; waste</h3><p class="result-hint">Consumed quantities exclude waste. Unused material is the batch deduction minus consumed and wasted quantities.</p><div class="result-scroll" role="region" aria-label="Actual material consumption" tabindex="0"><table class="result-table"><thead><tr><th scope="col">Ingredient</th><th scope="col">Deducted for batch</th><th scope="col">Consumed</th><th scope="col">Wasted</th><th scope="col">Unused</th><th scope="col">Unit</th><th scope="col">Waste reason</th></tr></thead><tbody id="consumption-rows"></tbody></table></div></section>
-          <div class="result-actions action-group"><button id="save-result" class="result-button primary" type="submit">Save results</button></div>
-        </form>
-        <div id="result-panel-transfer" role="tabpanel" aria-labelledby="result-tab-transfer" tabindex="0" hidden><section class="result-section"><h3>Submit to Inventory</h3><p class="result-hint">Send the production report, accepted goods and any unused-material return together.</p><p id="report-receipt" class="result-hint"></p><dl id="inventory-submissions-summary" class="result-summary"></dl><button id="submit-batch-results" type="button" class="result-button primary">Submit results to Inventory</button></section><section class="result-section" aria-labelledby="transfer-title"><h3 id="transfer-title">Finished-goods transfer</h3><dl id="transfer-summary" class="result-summary"></dl></section>
-        <section class="result-section"><h3>Unused-material return</h3><p id="unused-return-summary" class="result-hint"></p></section><section class="result-section" aria-labelledby="completion-title"><h3 id="completion-title">Production completion</h3><p id="completion-reason" class="result-hint"></p><button id="finalize-result" class="result-button primary" type="button">Finalize &amp; submit to Finance</button></section>
-        <details id="finance-section" class="result-disclosure"><summary>Finance handoff</summary><div class="result-disclosure-body"><dl id="finance-summary" class="result-summary"></dl><p class="result-hint">Finance receives finalized output, quality, ingredient consumption, waste and Inventory receipt references for costing. CSV export is a separate download.</p><p id="finance-status" class="handoff-status" role="status"></p><div class="action-group"><button id="send-finance" class="result-button primary" type="button" hidden>Send to Finance</button><button id="export-result" class="result-button secondary" type="button">Export record</button></div></div></details></div>
-      </dialog>
-    </main>
+    <main id="main-content" tabindex="-1"></main>
     <noscript><p class="noscript-notice">Enable JavaScript to load the Operations navigation, profile and page content.</p></noscript>
   </div>
 </body>

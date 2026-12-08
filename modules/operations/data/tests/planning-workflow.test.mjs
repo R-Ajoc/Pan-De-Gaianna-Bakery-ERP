@@ -94,7 +94,7 @@ test('local draft workflow persists, recalculates, prevents duplicates and defer
 });
 
 test('corrupt local data is reported and unavailable storage never claims a successful save',async()=>{
-  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:key=>key==='pan-de-gaianna.operations.planning.v1'?'{broken':null,setItem:()=>{throw new Error('Unavailable');}}});
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>'{broken',setItem:()=>{throw new Error('Unavailable');}}});
   try {
     const store=await import('../planning-store.js?corrupt-storage-test');
     const before=store.getPlanningSnapshot();

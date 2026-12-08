@@ -14,7 +14,6 @@
   --font-size-meta: 12px;
   --font-size-empty-title: 18px;
   --font-size-metric: 28px;
-  --action-gap: 12px; --section-gap: 20px;
   --radius: 8px; --sidebar-width: 244px;
   margin: 0; color: var(--text); background: var(--cream);
   font: var(--font-size-body)/1.5 var(--body-font);
@@ -81,49 +80,3 @@
   .operations-app .sidebar-bottom { padding: 12px 0 0; }
   .operations-app .logout-button { padding: 12px 0 0; }
 }
-
-.operations-app .handoff-status { font-size: 12px; color: var(--muted); margin: 10px 0 18px; overflow-wrap: anywhere; }
-
-.operations-app .assigned-branch { font-size:12px; color:var(--muted); padding:6px 10px; border:1px solid var(--border); border-radius:6px; white-space:nowrap; }
-
-.shortage-dialog { width:min(860px,calc(100% - 32px)); max-height:calc(100dvh - 48px); overflow:auto; padding:24px; border:1px solid var(--border); border-radius:var(--radius); background:var(--white); color:var(--text); }
-.shortage-dialog::backdrop { background:#29252480; }
-.shortage-dialog-header, .shortage-dialog-actions { display:flex; justify-content:space-between; align-items:center; gap:16px; }
-.shortage-dialog h2 { font:600 22px var(--heading-font, 'Poppins', sans-serif); }
-.shortage-dialog h3 { margin:24px 0 12px; font-size:16px; }
-.shortage-dialog .shortage-context { color:var(--muted); font-size:13px; line-height:1.6; margin:16px 0; }
-.shortage-progress { display:flex; flex-wrap:wrap; gap:12px 24px; list-style:none; padding:16px; border:1px solid var(--border); border-radius:8px; font-size:12px; color:var(--muted); }
-.shortage-progress .is-done { color:var(--success); }
-.shortage-scroll { overflow:auto; }
-.shortage-scroll table { width:100%; border-collapse:collapse; font-size:14px; }
-.shortage-scroll :is(th,td) { padding:14px; text-align:left; border-bottom:1px solid var(--border); white-space:nowrap; }
-.shortage-scroll th { background:var(--cream); font-size:12px; }
-.shortage-control { min-height:44px; padding:10px 16px; border:1px solid var(--border); border-radius:8px; background:var(--white); color:var(--espresso); cursor:pointer; font:500 14px var(--body-font); }
-.shortage-control.primary { background:var(--espresso); color:white; }
-.shortage-control:disabled { opacity:.6; cursor:not-allowed; }
-.shortage-control:focus-visible { outline:3px solid var(--cinnamon); outline-offset:3px; }
-.shortage-feedback { padding:14px; color:var(--success); background:var(--cream); border-radius:8px; font-size:13px; }
-.shortage-feedback.is-error { color:var(--danger); }
-.shortage-dialog [hidden] { display:none; }
-@media(max-width:600px) { .shortage-dialog-header,.shortage-dialog-actions { align-items:flex-start; flex-wrap:wrap; } .shortage-dialog-actions button { flex:1 1 180px; } }
-
-.operations-app .batch-timeline { list-style:none; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; margin:20px 0; padding:0; }
-.operations-app .batch-step { padding:14px 12px; border:1px solid var(--border); border-radius:8px; background:var(--white); min-width:0; }
-.operations-app .batch-step-number { display:flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:var(--cream); border:1px solid var(--border); font-size:12px; margin-bottom:10px; }
-.operations-app .batch-step strong { display:block; font-size:13px; font-weight:600; }
-.operations-app .batch-step :is(.batch-step-state,time,small) { display:block; font-size:11px; line-height:1.5; color:var(--muted); margin-top:6px; overflow-wrap:anywhere; }
-.operations-app .batch-step.is-done .batch-step-number { background:#edf7ee; color:var(--success); border-color:#c7dfca; }
-.operations-app .batch-step.is-current { border-color:var(--cinnamon); background:var(--cream); }
-.operations-app .batch-step.is-blocked { border-color:var(--wheat); background:#fff8e8; }
-.operations-app .batch-step.is-blocked .batch-step-state { color:var(--warning); }
-.operations-app .batch-start-checks summary { cursor:pointer; color:var(--cinnamon); padding-block:10px; }
-@media(max-width:1100px) { .operations-app .batch-timeline { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-@media(max-width:600px) { .operations-app .batch-timeline { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-
-/* Shared action spacing; segmented views and tabs keep their connected layout. */
-.operations-app .action-group { display:flex; flex-wrap:wrap; align-items:center; gap:var(--action-gap); }
-.operations-app .action-group > :is(button,a,details) { max-width:100%; }
-.operations-app :is(.plan-button,.result-button,.shortage-control) { white-space:normal; text-align:center; }
-.operations-app .shortage-dialog-actions { justify-content:flex-end; flex-wrap:wrap; gap:var(--action-gap); }
-.operations-app .shortage-dialog-header { flex-wrap:wrap; }
-.operations-app dialog :is(button,summary):focus-visible { outline:3px solid var(--cinnamon); outline-offset:3px; }
