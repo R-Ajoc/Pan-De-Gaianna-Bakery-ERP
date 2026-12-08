@@ -41,7 +41,8 @@
 .operations-app .queue-footer strong { color: var(--text); font-weight: 600; }
 .operations-app .shortage-panel { background: #fffaf3; border: 1px solid #e9d8bf; border-radius: var(--radius); padding: 20px; }
 .operations-app .alert-heading { display: flex; gap: 8px; align-items: center; font-size: var(--font-size-meta); color: var(--warning); letter-spacing: normal; font-weight: 650; margin-bottom: 15px; }
-.operations-app .alert-symbol { border: 1px solid #c49250; border-radius: 50%; display: grid; place-items: center; width: 17px; height: 17px; font-size: var(--font-size-body); }
+.operations-app .alert-symbol { display: inline-flex; flex: 0 0 18px; width: 18px; height: 18px; align-items: center; justify-content: center; line-height: 1; }
+.operations-app .alert-symbol .icon { width: 18px; height: 18px; display: block; }
 .operations-app .shortage-panel h2 { font-size: var(--font-size-section-title); }
 .operations-app .shortage-panel > p { color: #79694f; font-size: var(--font-size-body); line-height: 1.7; margin-top: 8px; }
 .operations-app .shortage-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 19px; padding-top: 17px; border-top: 1px solid #eadcc9; font-size: var(--font-size-body); }

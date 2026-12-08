@@ -52,7 +52,7 @@ test('Baker requests persist and are idempotent; cancellation never changes stat
   try {
     const store=await import('../production-orders-store.js');
     const planningBefore=structuredClone(plans);
-    assert.throws(()=>store.startOrder('PO-003'),/issue all required/);
+    assert.throws(()=>store.startOrder('PO-004'),/Insufficient ingredients/);
     assert.throws(()=>store.acknowledgeOrderReceipt('PO-003'),/incomplete/);
     assert.throws(()=>store.requestOrderMaterials('PO-001'),/Closed/);
     store.requestOrderMaterials('PO-003','Please prepare for the scheduled batch.');
@@ -61,7 +61,7 @@ test('Baker requests persist and are idempotent; cancellation never changes stat
     assert.equal(order.materialRequest.reference,'MIR-003');
     assert.equal(order.materialRequest.status,'Pending Inventory handoff');
     assert.equal(order.materials.every(material=>material.issued===0),true);
-    assert.equal(order.status,'On hold');
+    assert.equal(order.status,'Ready');
     assert.throws(()=>store.requestOrderCancellation('PO-003','no'),/between 5 and 500/);
     assert.throws(()=>store.requestOrderCancellation('PO-001','Do not produce'),/Closed/);
     store.requestOrderCancellation('PO-003','Customer request changed.');
@@ -69,7 +69,7 @@ test('Baker requests persist and are idempotent; cancellation never changes stat
     order=store.getProductionOrders().find(order=>order.reference==='PO-003');
     assert.equal(order.cancellationRequest.status,'Awaiting Admin review');
     assert.equal(order.cancellationRequest.reason,'Customer request changed.');
-    assert.equal(order.status,'On hold');
+    assert.equal(order.status,'Ready');
     store.requestOrderCancellation('PO-002','Schedule requires review.');
     assert.equal(store.getProductionOrders()[1].cancellationRequest.materialReturn,'Inventory return review required');
     assert.deepEqual(derivePlanning(createPlanningSeed()).plans,planningBefore);

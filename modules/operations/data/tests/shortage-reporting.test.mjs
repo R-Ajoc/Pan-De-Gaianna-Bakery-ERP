@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+test('shortages go directly to Purchasing, deduplicate, support rejection, and change stock only after Inventory receipt',async()=>{
+  const saved=new Map(),persist=(key,value)=>saved.set(key,value);
+  globalThis.localStorage={getItem:key=>saved.get(key)||null,setItem:persist};
+  try {
+    const shortages=await import('../shortage-store.js');
+    const planning=await import('../planning-store.js');
+    const orders=await import('../production-orders-store.js');
+    const handoffs=await import('../handoff-store.js');
+    const receiver=await import('../mock-receiver.js');
+    const before=planning.getBranchInventory();
+    assert.throws(()=>shortages.reportShortage('PLN-001'),/sufficient/);
+    const first=shortages.reportShortage('PLN-002');
+    assert.equal(first.destination,'Purchasing');
+    assert.equal(first.kind,'purchasing-shortage');
+    assert.equal(first.payload.branchId,'BR-001');
+    assert.equal(first.payload.plan,'PLN-002');
+    assert.deepEqual(first.payload.shortages.map(line=>[line.name,line.shortage,line.unit]),[['Bread flour',8,'kg'],['Butter',0.5,'kg']]);
+    assert.equal(shortages.reportShortage('PLN-002').reference,first.reference);
+    assert.equal(handoffs.readHandoffs().length,1);
+    assert.equal(shortages.shortageRequestStatus(first),'Awaiting Purchasing');
+    assert.deepEqual(planning.getBranchInventory(),before);
+    assert.throws(()=>receiver.receiveHandoff(first.reference,'replenish'),/Purchasing/);
+    receiver.receiveHandoff(first.reference,'reject');
+    assert.equal(shortages.shortageRequestStatus(first),'Rejected by Purchasing');
+    assert.equal(orders.getProductionOrders().find(order=>order.reference==='PO-004').status,'On hold');
+    assert.throws(()=>receiver.receiveHandoff(first.reference,'replenish'),/Purchasing/);
+    const second=shortages.reportShortage('PLN-002');
+    assert.notEqual(second.reference,first.reference);
+    assert.equal(second.payload.reportNumber,2);
+    receiver.receiveHandoff(second.reference,'purchase');
+    assert.equal(shortages.shortageRequestStatus(second),'Awaiting Inventory delivery receipt');
+    assert.deepEqual(planning.getBranchInventory().materials,before.materials,'Purchasing processing must not increase stock');
+    receiver.receiveHandoff(second.reference,'replenish');
+    const after=planning.getBranchInventory();
+    assert.equal(after.materials.find(line=>line.name==='Bread flour').quantity,23);
+    assert.equal(after.materials.find(line=>line.name==='Butter').quantity,1.5);
+    assert.equal(shortages.shortageRequestStatus(second),'Replenishment received');
+    assert.equal(orders.getProductionOrders().find(order=>order.reference==='PO-004').status,'Ready');
+    receiver.receiveHandoff(second.reference,'replenish');
+    assert.deepEqual(planning.getBranchInventory().materials,after.materials);
+    assert.throws(()=>shortages.reportShortage('PLN-002'),/sufficient/,'Recheck should suppress requests if delivered stock has already resolved the shortage');
+    const count=handoffs.readHandoffs().length;
+    globalThis.localStorage.setItem=(key,value)=>{if(key===handoffs.handoffStorageKey)throw new Error('Storage full');persist(key,value);};
+    assert.throws(()=>shortages.reportShortage('PLN-004'),/Storage full/);
+    assert.equal(handoffs.readHandoffs().length,count);
+    assert.equal(shortages.activeShortageRequest('PLN-004'),undefined);
+  } finally {delete globalThis.localStorage;}
+});
