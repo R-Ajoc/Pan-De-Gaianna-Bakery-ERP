@@ -92,7 +92,7 @@ export function normalizePreOrderItems(lines, products) {
     const lineSubtotalCentavos = p.priceCentavos * quantity;
     if (!Number.isSafeInteger(lineSubtotalCentavos)) throw new PreOrderValidationError('AMOUNT_OVERFLOW', 'Order amount exceeds the supported limit.');
     itemCount += quantity; totalCentavos += lineSubtotalCentavos;
-    return { productId, productName: p.name, recipeReference: p.recipeReference || null, unitPriceCentavos: p.priceCentavos, quantity, lineSubtotalCentavos };
+    return { productId, productName: p.name, recipeReference: p.recipeReference || null, unit: p.unit || null, unitPriceCentavos: p.priceCentavos, quantity, lineSubtotalCentavos };
   });
   if (!Number.isSafeInteger(itemCount) || !Number.isSafeInteger(totalCentavos)) throw new PreOrderValidationError('AMOUNT_OVERFLOW', 'Order amount exceeds the supported limit.');
   return { items, itemCount, totalCentavos };

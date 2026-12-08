@@ -7,15 +7,16 @@ import { calculateCart, filterProducts, getStockAlerts, quantityError, validateC
 const catalog = salesProducts.map(product => ({ ...product, sellable: true }));
 
 test('catalog search is case-insensitive and category filters combine with product ID/name search', () => {
-  assert.deepEqual([...new Set(salesProducts.map(product => product.category))].sort(), ['beverages', 'bread', 'drinks', 'ice-cream']);
-  assert.deepEqual(filterProducts(catalog, 'PANDESAL'), [catalog[0]]);
-  assert.deepEqual(filterProducts(catalog, 'prd-002'), [catalog[1]]);
-  assert.deepEqual(filterProducts(catalog, '', 'bread'), catalog.filter(product => product.category === 'bread'));
-  const beverages = filterProducts(catalog, '', 'beverages');
-  assert.deepEqual(beverages.map(product => product.name), ['Coffee (Cup)', 'Milo (Cup)', 'Energen (Cup)']);
-  assert.deepEqual(beverages.map(product => product.priceCentavos), [1500, 1500, 1500]);
-  assert.deepEqual(beverages.map(product => product.initialStock), [100, 100, 100]);
-  assert.deepEqual(filterProducts(catalog, 'pandesal', 'ice-cream'), []);
+  assert.equal(salesProducts.length, 20);
+  assert.deepEqual([...new Set(salesProducts.map(product => product.category))], ['Sweet Treats & Snacks', 'Specialty Breads & Packs', 'Premium Pastries', 'Loaves & Whole Cakes', 'Beverages']);
+  assert.deepEqual(filterProducts(catalog, 'CHOCO LANAY'), [catalog[0]]);
+  assert.deepEqual(filterProducts(catalog, 'prd-003'), [catalog[7]]);
+  assert.deepEqual(filterProducts(catalog, '', 'Specialty Breads & Packs'), catalog.filter(product => product.category === 'Specialty Breads & Packs'));
+  const beverages = filterProducts(catalog, '', 'Beverages');
+  assert.deepEqual(beverages.map(product => product.name), ['Softdrinks', 'Water bottle']);
+  assert.deepEqual(beverages.map(product => product.priceCentavos), [2000, 2500]);
+  assert.deepEqual(beverages.map(product => product.unit), ['per bottle', 'per bottle']);
+  assert.deepEqual(filterProducts(catalog, 'pandesal'), []);
 });
 
 test('cart calculations use integer centavos for all lines and grand total', () => {
@@ -54,23 +55,23 @@ test('stock alerts include low and out-of-stock products only', () => {
 });
 
 test('payment validation rejects empty carts, out-of-stock lines, and removed products', () => {
-  const availability = new Map([['PRD-001', 100], ['PRD-002', 0]]);
+  const availability = new Map([['PRD-056', 100], ['PRD-057', 0]]);
   assert.equal(validateCartForPayment([], catalog, availability).valid, false);
-  const outOfStock = validateCartForPayment([{ productId: 'PRD-002', name: 'Spanish Bread', quantity: 1, unitPriceCentavos: 1000 }], catalog, availability);
+  const outOfStock = validateCartForPayment([{ productId: 'PRD-057', name: 'Crinkles', quantity: 1, unitPriceCentavos: 700 }], catalog, availability);
   assert.equal(outOfStock.valid, false);
   assert.match(outOfStock.errors.join(' '), /Only 0 available/);
   const removed = validateCartForPayment([{ productId: 'OLD', name: 'Old item', quantity: 1, unitPriceCentavos: 100 }], catalog, new Map());
   assert.match(removed.errors.join(' '), /no longer available/);
-  const unsellableCatalog = catalog.map(item => item.productId === 'PRD-001' ? { ...item, sellable: false } : item);
-  const unsellable = validateCartForPayment([{ productId: 'PRD-001', name: 'Pandesal', quantity: 1, unitPriceCentavos: 500 }], unsellableCatalog, new Map([['PRD-001', 100]]));
+  const unsellableCatalog = catalog.map(item => item.productId === 'PRD-056' ? { ...item, sellable: false } : item);
+  const unsellable = validateCartForPayment([{ productId: 'PRD-056', name: 'Choco lanay', quantity: 1, unitPriceCentavos: 700 }], unsellableCatalog, new Map([['PRD-056', 100]]));
   assert.match(unsellable.errors.join(' '), /no longer available/);
 });
 
 test('payment validation requires review if the current product price differs', () => {
-  const changedCatalog = catalog.map(item => item.productId === 'PRD-001' ? { ...item, priceCentavos: 550 } : item);
-  const result = validateCartForPayment([{ productId: 'PRD-001', name: 'Pandesal', quantity: 2, unitPriceCentavos: 500 }], changedCatalog, new Map([['PRD-001', 100]]));
+  const changedCatalog = catalog.map(item => item.productId === 'PRD-056' ? { ...item, priceCentavos: 750 } : item);
+  const result = validateCartForPayment([{ productId: 'PRD-056', name: 'Choco lanay', quantity: 2, unitPriceCentavos: 700 }], changedCatalog, new Map([['PRD-056', 100]]));
   assert.equal(result.valid, false);
-  assert.equal(result.priceChanges[0].currentPriceCentavos, 550);
+  assert.equal(result.priceChanges[0].currentPriceCentavos, 750);
 });
 
 test('local stock adapter reads demo quantities without writing Sales records', () => {
@@ -79,11 +80,12 @@ test('local stock adapter reads demo quantities without writing Sales records', 
   globalThis.localStorage = { getItem: () => null, setItem: () => { writes += 1; } };
   try {
     const snapshot = getPosSnapshot();
-    assert.equal(snapshot.products.length, 55);
+    assert.equal(snapshot.products.length, 20);
     assert.deepEqual(snapshot.products.slice(0, 3).map(product => product.availableQuantity), [100, 100, 100]);
     assert.deepEqual(snapshot.products.slice(0, 3).map(product => product.stockStatus), ['in', 'in', 'in']);
-    assert.equal(snapshot.products.find(product => product.name === 'Pepsi 1.5L').availableQuantity, 27);
-    assert.equal(snapshot.products.find(product => product.name === 'Supreme Rocky Road 1.4L').availableQuantity, 15);
+    assert.equal(snapshot.products.find(product => product.name === 'Softdrinks').availableQuantity, 48);
+    assert.equal(snapshot.historicalProducts.find(product => product.name === 'Pepsi 1.5L').availableQuantity, 27);
+    assert.equal(snapshot.historicalProducts.find(product => product.name === 'Supreme Rocky Road 1.4L').availableQuantity, 15);
     assert.equal(writes, 0);
   } finally {
     if (previous === undefined) delete globalThis.localStorage;
@@ -94,15 +96,15 @@ test('local stock adapter reads demo quantities without writing Sales records', 
 test('local stock adapter applies recorded in/out movements and marks zero availability', () => {
   const previous = globalThis.localStorage;
   const records = { version: 1, transactions: [], preOrders: [], payments: [], stockMovements: [
-    { productId: 'PRD-001', direction: 'out', quantity: 100 },
-    { productId: 'PRD-002', direction: 'in', quantity: 2 },
+    { productId: 'PRD-056', direction: 'out', quantity: 100 },
+    { productId: 'PRD-001', direction: 'out', quantity: 1 },
   ] };
   globalThis.localStorage = { getItem: () => JSON.stringify(records), setItem: () => assert.fail('Availability reads must not write records.') };
   try {
     const snapshot = getPosSnapshot();
-    assert.equal(snapshot.availabilityById.get('PRD-001'), 0);
+    assert.equal(snapshot.availabilityById.get('PRD-056'), 0);
     assert.equal(snapshot.products[0].stockStatus, 'out');
-    assert.equal(snapshot.availabilityById.get('PRD-002'), 102);
+    assert.equal(snapshot.historicalAvailabilityById.get('PRD-001'), 99);
   } finally {
     if (previous === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = previous;
@@ -129,7 +131,7 @@ test('invalid Sales storage blocks availability rather than inventing fallback s
     assert.throws(() => getPosSnapshot(), /Sales catalog\/stock data is unavailable/);
     assert.equal(writes, 0);
     stored = JSON.stringify({ version: 1, transactions: [], preOrders: [], payments: [], stockMovements: [] });
-    assert.equal(getPosSnapshot().products.length, 55);
+    assert.equal(getPosSnapshot().products.length, 20);
   } finally {
     if (previous === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = previous;

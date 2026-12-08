@@ -2,11 +2,12 @@ import { initializeLayout } from '../components/sales-layout.js';
 import { icon } from '../components/icons.js';
 import { formatPeso } from '../data/sales-model.js';
 import { completeWalkInSale, createCheckoutId, CheckoutError } from '../data/sales-checkout.js';
-import { calculateCart, filterProducts, getStockAlerts, quantityError, validateCartForPayment } from './pos-model.js';
+import { calculateCart, filterProducts, getStockAlerts, groupProductsByCategory, quantityError, validateCartForPayment } from './pos-model.js';
 import { calculateCashPayment, parseCashCentavos } from './payment-model.js';
 import { getPosSnapshot } from './pos-stock.js';
 import { renderReceipt } from '../receipts/receipt-renderer.js';
 import { productIconFor } from '../components/product-icons.js';
+import { salesCategoryLabels } from '../data/sales-seed.js';
 
 initializeLayout('pos', 'Point of Sale');
 
@@ -51,14 +52,12 @@ function getSnapshot() {
   return snapshot;
 }
 
-function categoryName(category) {
-  return String(category).replaceAll('-', ' ').replace(/\b\w/g, char => char.toUpperCase());
-}
+function unitLabel(unit) { return String(unit || '').replace(/^\w/, letter => letter.toUpperCase()); }
 
 function renderCategoryOptions(products) {
   const selected = elements.category.value || 'all';
-  const categories = [...new Set(products.map(product => product.category))];
-  const options = [new Option('All Products', 'all'), ...categories.map(category => new Option(categoryName(category), category))];
+  const categories = salesCategoryLabels.filter(category => products.some(product => product.category === category));
+  const options = [new Option('All Products', 'all'), ...categories.map(category => new Option(category, category))];
   elements.category.replaceChildren(...options);
   elements.category.value = categories.includes(selected) ? selected : 'all';
 }
@@ -92,27 +91,36 @@ function renderProducts() {
     elements.productGrid.replaceChildren(empty);
     return;
   }
-  const cards = products.map(product => {
-    const card = document.createElement('article'); card.className = 'product-card';
-    const top = document.createElement('div'); top.className = 'product-card-top';
-    const productIcon = document.createElement('img'); productIcon.className = 'product-card-icon';
-    productIcon.src = `../assets/${productIconFor(product)}`; productIcon.alt = '';
-    const badge = document.createElement('span'); badge.className = `stock-badge stock-${product.sellable ? product.stockStatus : 'out'}`;
-    badge.textContent = stockLabel(product);
-    top.append(productIcon, badge);
-    const name = document.createElement('h3'); name.textContent = product.name;
-    const meta = document.createElement('p'); meta.className = 'product-meta'; meta.textContent = `${categoryName(product.category)} · ${product.productId}`;
-    const price = document.createElement('strong'); price.className = 'product-price'; price.textContent = formatPeso(product.priceCentavos);
-    const availability = document.createElement('p'); availability.className = 'product-availability';
-    availability.textContent = `${product.availableQuantity.toLocaleString('en-PH')} units available`;
-    const add = document.createElement('button'); add.type = 'button'; add.className = 'button button-secondary add-button';
-    add.dataset.action = 'add'; add.dataset.productId = product.productId;
-    add.disabled = product.availableQuantity === 0 || !product.sellable;
-    add.textContent = !product.sellable ? 'Not Sellable' : add.disabled ? 'Unavailable' : 'Add to Cart';
-    card.append(top, name, meta, price, availability, add);
-    return card;
+  const sections = groupProductsByCategory(products, salesCategoryLabels).map(({ category, products: categoryProducts }) => {
+    const section = document.createElement('section'); section.className = 'product-category-section';
+    const heading = document.createElement('h3'); heading.className = 'product-category-heading';
+    const title = document.createElement('span'); title.textContent = category;
+    const count = document.createElement('span'); count.className = 'product-category-count';
+    count.textContent = `${categoryProducts.length} ${categoryProducts.length === 1 ? 'product' : 'products'}`;
+    heading.append(title, count);
+    const grid = document.createElement('div'); grid.className = 'product-category-grid';
+    for (const product of categoryProducts) {
+      const card = document.createElement('article'); card.className = 'product-card';
+      const top = document.createElement('div'); top.className = 'product-card-top';
+      const productIcon = document.createElement('img'); productIcon.className = 'product-card-icon';
+      productIcon.src = `../assets/${productIconFor(product)}`; productIcon.alt = '';
+      const badge = document.createElement('span'); badge.className = `stock-badge stock-${product.sellable ? product.stockStatus : 'out'}`;
+      badge.textContent = stockLabel(product); top.append(productIcon, badge);
+      const name = document.createElement('h4'); name.className = 'product-card-name'; name.textContent = product.name;
+      const meta = document.createElement('p'); meta.className = 'product-meta'; meta.textContent = `${category} · ${product.productId}`;
+      const unit = document.createElement('p'); unit.className = 'product-unit'; unit.textContent = unitLabel(product.unit);
+      const price = document.createElement('strong'); price.className = 'product-price'; price.textContent = formatPeso(product.priceCentavos);
+      const availability = document.createElement('p'); availability.className = 'product-availability';
+      availability.textContent = `${product.availableQuantity.toLocaleString('en-PH')} available · local demo stock`;
+      const add = document.createElement('button'); add.type = 'button'; add.className = 'button button-secondary add-button';
+      add.dataset.action = 'add'; add.dataset.productId = product.productId;
+      add.disabled = product.availableQuantity === 0 || !product.sellable;
+      add.textContent = !product.sellable ? 'Not Sellable' : add.disabled ? 'Unavailable' : 'Add to Cart';
+      card.append(top, name, meta, unit, price, availability, add); grid.append(card);
+    }
+    section.append(heading, grid); return section;
   });
-  elements.productGrid.replaceChildren(...cards);
+  elements.productGrid.replaceChildren(...sections);
 }
 
 function updateStockAlertButton() {
@@ -138,7 +146,7 @@ function renderStockAlerts(products) {
     const name = document.createElement('strong');
     name.textContent = product.name;
     const identifier = document.createElement('span');
-    identifier.textContent = `${categoryName(product.category)} · ${product.productId}`;
+    identifier.textContent = `${product.category} · ${product.productId}`;
     details.append(name, identifier);
     const status = document.createElement('span');
     status.className = 'stock-alert-status';
@@ -179,7 +187,7 @@ function renderCart() {
       const currentProduct = snapshot?.products.find(product => product.productId === line.productId);
       const currentPrice = currentProduct?.priceCentavos;
       const unitPrice = document.createElement('span'); unitPrice.className = 'cart-unit-price';
-      unitPrice.textContent = `Unit price ${formatPeso(line.unitPriceCentavos)}`;
+      unitPrice.textContent = `Unit price ${formatPeso(line.unitPriceCentavos)}${line.unit ? ` ${line.unit}` : ''}`;
       if (Number.isSafeInteger(currentPrice) && currentPrice !== line.unitPriceCentavos) {
         const changed = document.createElement('span'); changed.className = 'price-change-note';
         changed.textContent = `Current price ${formatPeso(currentPrice)} · review required`;
@@ -228,7 +236,7 @@ function handleAdd(productId) {
   const error = quantityError(requestedQuantity, fresh.availabilityById.get(productId));
   if (error) { showFeedback(`${product.name}: ${error}`); return; }
   if (existing) existing.quantity = requestedQuantity;
-  else cart.push({ productId: product.productId, name: product.name, category: product.category, quantity: 1, unitPriceCentavos: product.priceCentavos });
+  else cart.push({ productId: product.productId, name: product.name, category: product.category, unit: product.unit, quantity: 1, unitPriceCentavos: product.priceCentavos });
   setMessage(elements.cartError, ''); showFeedback(`${product.name} added to the order.`); render();
 }
 
@@ -269,7 +277,7 @@ function renderPaymentSummary() {
     const row = document.createElement('div'); row.className = 'review-line';
     const details = document.createElement('div');
     const name = document.createElement('strong'); name.textContent = line.name;
-    const unit = document.createElement('span'); unit.textContent = `${line.quantity} × ${formatPeso(line.unitPriceCentavos)}`;
+    const unit = document.createElement('span'); unit.textContent = `${line.quantity} × ${formatPeso(line.unitPriceCentavos)}${line.unit ? ` ${line.unit}` : ''}`;
     details.append(name, unit);
     const subtotal = document.createElement('strong'); subtotal.textContent = formatPeso(line.lineSubtotalCentavos);
     row.append(details, subtotal); return row;

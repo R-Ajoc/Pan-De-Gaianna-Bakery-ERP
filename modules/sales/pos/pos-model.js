@@ -20,6 +20,12 @@ export function getStockAlerts(products) {
   return products.filter(product => product.stockStatus === 'low' || product.stockStatus === 'out');
 }
 
+export function groupProductsByCategory(products, categories) {
+  if (!Array.isArray(products) || !Array.isArray(categories)) throw new TypeError('Products and categories must be arrays.');
+  return categories.map(category => ({ category, products: products.filter(product => product.category === category) }))
+    .filter(group => group.products.length > 0);
+}
+
 export function calculateCart(cart) {
   let totalQuantity = 0;
   let subtotalCentavos = 0;

@@ -8,6 +8,8 @@ test('product cards use category-specific icons for beverages, drinks, and ice c
   assert.equal(productIconFor({ category: 'ice-cream', name: 'Supreme Rocky Road' }), 'product-ice-cream.svg');
   assert.equal(productIconFor({ category: 'drinks', name: 'Mountain Dew 1.5L' }), 'product-drinks.svg');
   assert.equal(productIconFor({ category: 'beverages', name: 'Coffee (Cup)' }), 'product-coffee.svg');
+  assert.equal(productIconFor({ category: 'Beverages', name: 'Softdrinks' }), 'product-drinks.svg');
+  assert.equal(productIconFor({ category: 'Beverages', name: 'Water bottle' }), 'product-drinks.svg');
   assert.equal(productIconFor({ category: 'bread', name: 'Coke Mismo' }), 'product-drinks.svg');
   assert.equal(productIconFor({ category: 'bread', name: 'King Roll' }), 'product-bread.svg');
 });

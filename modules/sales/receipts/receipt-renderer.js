@@ -38,7 +38,7 @@ export function renderReceipt(container, record) {
 
   const paper = document.createElement('article'); paper.className = 'receipt-print-surface';
   paper.setAttribute('aria-label', `Demo receipt ${transaction.receiptReference}`);
-  paper.append(textElement('h2', 'receipt-brand', 'Pan De Gaianna Bakery'));
+  paper.append(textElement('h2', 'receipt-brand', 'Pan de Gianna Bakery'));
   paper.append(textElement('p', 'receipt-demo-label', 'DEMO RECEIPT · NOT A TAX INVOICE'));
 
   const details = document.createElement('dl'); details.className = 'receipt-details';
@@ -59,7 +59,7 @@ export function renderReceipt(container, record) {
     const row = document.createElement('tr');
     const description = document.createElement('td');
     description.append(textElement('strong', '', item.productName));
-    description.append(textElement('span', 'receipt-item-detail', `${item.quantity} × ${formatPeso(item.unitPriceCentavos)}`));
+    description.append(textElement('span', 'receipt-item-detail', `${item.quantity} × ${formatPeso(item.unitPriceCentavos)}${item.unit ? ` ${item.unit}` : ''}`));
     row.append(description, textElement('td', 'receipt-line-total', formatPeso(item.lineSubtotalCentavos)));
     body.append(row);
   }

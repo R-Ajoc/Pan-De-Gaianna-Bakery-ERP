@@ -54,7 +54,7 @@ function renderPickupDetails(order) {
   add('Contact', order.customer?.contactNumber || order.contactNumber || '—'); add('Pickup schedule', formatDateTime(order.pickupAt));
   add('Pre-order status', formatStatus(order.status)); add('Remaining balance', formatPeso(Number.isSafeInteger(order.remainingBalanceCentavos) ? order.remainingBalanceCentavos : 0));
   const itemsTitle = document.createElement('h4'); itemsTitle.textContent = 'Order items'; const list = document.createElement('ul'); list.className = 'pickup-detail-items';
-  for (const item of order.items || []) { const li = document.createElement('li'); li.textContent = `${item.productName} · ${item.quantity} × ${formatPeso(item.unitPriceCentavos)} = ${formatPeso(item.lineSubtotalCentavos)}`; list.append(li); }
+  for (const item of order.items || []) { const li = document.createElement('li'); li.textContent = `${item.productName} · ${item.quantity} × ${formatPeso(item.unitPriceCentavos)}${item.unit ? ` ${item.unit}` : ''} = ${formatPeso(item.lineSubtotalCentavos)}`; list.append(li); }
   content.append(title, details, itemsTitle, list); document.querySelector('#pickup-detail-dialog').showModal(); document.querySelector('#close-pickup-detail').focus();
 }
 
