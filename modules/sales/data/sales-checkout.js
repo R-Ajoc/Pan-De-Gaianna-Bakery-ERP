@@ -108,6 +108,7 @@ function createTransactionRecords({ data, checkoutId, cart, products, cashReceiv
     return {
       productId: product.productId,
       productName: product.name,
+      unit: product.unit || null,
       recipeReference: product.recipeReference || null,
       unitPriceCentavos: product.priceCentavos,
       quantity: line.quantity,

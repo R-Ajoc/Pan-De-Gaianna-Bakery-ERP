@@ -26,6 +26,7 @@
 .sales-app .add-button{width:100%;min-height:37px;padding:7px 10px;font-size:12px}
 .sales-app .add-button:disabled{cursor:not-allowed;opacity:.55}
 .sales-app .catalog-empty{grid-column:1/-1;margin:0;padding:34px 18px;border:1px dashed var(--border);border-radius:8px;color:var(--muted);text-align:center}
+.sales-app .catalog-panel .product-grid{display:block;padding:0 16px 4px}
 .sales-app .order-panel{position:sticky;top:18px;display:flex;flex-direction:column;max-height:calc(100vh - 120px);overflow:hidden}
 .sales-app .order-heading{flex:none}.sales-app .clear-button{min-height:35px;padding:7px 10px;font-size:12px;white-space:nowrap}
 .sales-app .clear-button:disabled{cursor:not-allowed;opacity:.5}

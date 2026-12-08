@@ -1,4 +1,5 @@
 import { getSalesCatalog, refreshSalesData, salesStorageNotice } from '../data/sales-store.js';
+import { retiredSalesProducts } from '../data/sales-seed.js';
 
 export const LOW_STOCK_THRESHOLD = 10;
 
@@ -20,21 +21,33 @@ export function getPosSnapshot() {
     productById.set(source.productId, { ...source, sellable: source.sellable !== false });
   }
 
+  const historicalById = new Map();
+  for (const source of retiredSalesProducts) {
+    if (productById.has(source.productId) || historicalById.has(source.productId)) throw new Error(`Duplicate product ID in the historical catalog: ${source.productId}.`);
+    historicalById.set(source.productId, { ...source, sellable: false });
+  }
+
   const availabilityById = new Map([...productById.values()].map(product => [product.productId, product.initialStock]));
+  const historicalAvailabilityById = new Map([...historicalById.values()].map(product => [product.productId, product.initialStock]));
   for (const movement of data.stockMovements) {
-    if (!movement || !productById.has(movement.productId) || !Number.isSafeInteger(movement.quantity)
+    if (!movement || (!productById.has(movement.productId) && !historicalById.has(movement.productId)) || !Number.isSafeInteger(movement.quantity)
       || movement.quantity <= 0 || !['in', 'out'].includes(movement.direction)) {
       throw new Error('Sales stock movements contain an unsupported record; availability is blocked pending review.');
     }
-    const current = availabilityById.get(movement.productId);
+    const target = productById.has(movement.productId) ? availabilityById : historicalAvailabilityById;
+    const current = target.get(movement.productId);
     const next = movement.direction === 'in' ? current + movement.quantity : current - movement.quantity;
     if (!Number.isSafeInteger(next) || next < 0) throw new Error(`Stock records for ${movement.productId} are inconsistent.`);
-    availabilityById.set(movement.productId, next);
+    target.set(movement.productId, next);
   }
 
   const products = [...productById.values()].map(product => {
     const availableQuantity = availabilityById.get(product.productId);
     return { ...product, availableQuantity, stockStatus: availableQuantity === 0 ? 'out' : availableQuantity <= LOW_STOCK_THRESHOLD ? 'low' : 'in' };
   });
-  return { products, availabilityById, salesData: data };
+  const historicalProducts = [...historicalById.values()].map(product => ({
+    ...product,
+    availableQuantity: historicalAvailabilityById.get(product.productId),
+  }));
+  return { products, availabilityById, historicalProducts, historicalAvailabilityById, salesData: data };
 }

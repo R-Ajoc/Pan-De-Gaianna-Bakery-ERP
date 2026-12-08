@@ -90,10 +90,14 @@ export function collectPreOrder({ reference, cashTenderedCentavos = 0, now = new
   if (order.status !== 'ready') throw new PreOrderFulfillmentError('NOT_READY', 'Only a ready pre-order can be collected.');
 
   for (const item of order.items) {
-    const product = snapshot.products.find(record => record.productId === item.productId);
-    const available = snapshot.availabilityById.get(item.productId);
-    if (!product || product.sellable === false || !Number.isSafeInteger(available) || available < item.quantity) {
-      throw new PreOrderFulfillmentError('INSUFFICIENT_STOCK', `Insufficient sellable stock for ${item.productName}. No payment or fulfillment was recorded.`);
+    const activeProduct = snapshot.products.find(record => record.productId === item.productId);
+    const historicalProduct = snapshot.historicalProducts.find(record => record.productId === item.productId);
+    const product = activeProduct || historicalProduct;
+    const available = activeProduct
+      ? snapshot.availabilityById.get(item.productId)
+      : snapshot.historicalAvailabilityById.get(item.productId);
+    if (!product || !Number.isSafeInteger(available) || available < item.quantity) {
+      throw new PreOrderFulfillmentError('INSUFFICIENT_STOCK', `Insufficient recorded demo stock for the original product ${item.productName}. No payment or fulfillment was recorded.`);
     }
   }
 

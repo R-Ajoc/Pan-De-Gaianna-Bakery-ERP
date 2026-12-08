@@ -13,6 +13,8 @@ import { renderReceipt } from '../receipts/receipt-renderer.js';
 import { buildPickupCalendar } from '../dashboard/pickup-calendar-model.js';
 import { paginateItems, renderPagination } from '../components/pagination.js';
 import { productIconFor } from '../components/product-icons.js';
+import { salesCategoryLabels } from '../data/sales-seed.js';
+import { groupProductsByCategory } from '../pos/pos-model.js';
 
 initializeLayout('pre-orders', 'Pre-orders');
 const $ = selector => document.querySelector(selector);
@@ -22,34 +24,47 @@ const initialBusinessDate = businessDate();
 let displayedPickupMonth = new Date(`${initialBusinessDate}T12:00:00+08:00`);
 const formPanel = $('#order-form-panel'); const form = $('#pre-order-form'); const rows = $('#order-rows');
 function setMessage(node, message) { node.textContent = message; node.hidden = !message; }
-function categoryName(category) { return category.replaceAll('-', ' ').replace(/\b\w/g, char => char.toUpperCase()); }
+function unitLabel(unit) { return String(unit || '').replace(/^\w/, letter => letter.toUpperCase()); }
 function visibleProducts() {
   return filterPreOrderProducts(products, { query: $('#product-search').value, category: $('#category-filter').value });
 }
 function renderCatalog() {
   const catalog = $('#product-catalog'); const matches = visibleProducts();
   if (!matches.length) { const empty = document.createElement('p'); empty.className = 'catalog-empty'; empty.textContent = 'No products match this search and category.'; catalog.replaceChildren(empty); return; }
-  catalog.replaceChildren(...matches.map(product => {
-    const card = document.createElement('article'); card.className = 'pre-product-card';
-    const image = document.createElement('img'); image.src = `../assets/${productIconFor(product)}`; image.alt = ''; image.width = 76; image.height = 58;
-    const info = document.createElement('div'); info.className = 'pre-product-info';
-    const id = document.createElement('small'); id.textContent = product.productId;
-    const name = document.createElement('h4'); name.textContent = product.name;
-    const category = document.createElement('span'); category.className = 'product-category'; category.textContent = categoryName(product.category);
-    const price = document.createElement('strong'); price.className = 'pre-product-price'; price.textContent = formatPeso(product.priceCentavos);
-    const stock = document.createElement('span'); stock.className = `stock-status stock-${product.stockStatus}`;
-    const statusLabel = product.stockStatus === 'out' ? 'Out of stock today' : product.stockStatus === 'low' ? 'Low stock today' : 'In stock today';
-    stock.textContent = `${statusLabel} · ${product.availableQuantity} available`;
-    info.append(id, name, category, price, stock);
-    const add = document.createElement('button'); add.type = 'button'; add.className = 'button button-secondary'; add.dataset.add = product.productId; add.textContent = 'Add to Order';
-    card.append(image, info, add); return card;
-  }));
+  const sections = groupProductsByCategory(matches, salesCategoryLabels).map(({ category, products: categoryProducts }) => {
+    const section = document.createElement('section'); section.className = 'product-category-section';
+    const heading = document.createElement('h3'); heading.className = 'product-category-heading';
+    const title = document.createElement('span'); title.textContent = category;
+    const count = document.createElement('span'); count.className = 'product-category-count';
+    count.textContent = `${categoryProducts.length} ${categoryProducts.length === 1 ? 'product' : 'products'}`;
+    heading.append(title, count);
+    const grid = document.createElement('div'); grid.className = 'product-category-grid pre-product-grid';
+    for (const product of categoryProducts) {
+      const card = document.createElement('article'); card.className = 'product-card pre-product-card';
+      const top = document.createElement('div'); top.className = 'product-card-top';
+      const image = document.createElement('img'); image.className = 'product-card-icon'; image.src = `../assets/${productIconFor(product)}`; image.alt = '';
+      const badge = document.createElement('span'); badge.className = `stock-badge stock-${product.stockStatus}`;
+      badge.textContent = product.stockStatus === 'out' ? 'Out of Stock' : product.stockStatus === 'low' ? 'Low Stock' : 'In Stock';
+      top.append(image, badge);
+      const name = document.createElement('h4'); name.className = 'product-card-name'; name.textContent = product.name;
+      const meta = document.createElement('p'); meta.className = 'product-meta'; meta.textContent = `${category} · ${product.productId}`;
+      const unit = document.createElement('p'); unit.className = 'product-unit'; unit.textContent = unitLabel(product.unit);
+      const price = document.createElement('strong'); price.className = 'product-price'; price.textContent = formatPeso(product.priceCentavos);
+      const stock = document.createElement('p'); stock.className = 'product-availability';
+      stock.textContent = `${product.availableQuantity.toLocaleString('en-PH')} available · local demo stock`;
+      const add = document.createElement('button'); add.type = 'button'; add.className = 'button button-secondary';
+      add.dataset.add = product.productId; add.textContent = 'Add to Order'; add.disabled = !product.sellable;
+      card.append(top, name, meta, unit, price, stock, add); grid.append(card);
+    }
+    section.append(heading, grid); return section;
+  });
+  catalog.replaceChildren(...sections);
 }
 function refreshCatalog() {
   const snapshot = getPosSnapshot(); products = snapshot.products;
-  const categories = [...new Set(products.map(product => product.category))].sort();
+  const categories = salesCategoryLabels.filter(category => products.some(product => product.category === category));
   const filter = $('#category-filter'); const prior = filter.value || 'all';
-  filter.replaceChildren(new Option('All Products', 'all'), ...categories.map(category => new Option(categoryName(category), category)));
+  filter.replaceChildren(new Option('All Products', 'all'), ...categories.map(category => new Option(category, category)));
   filter.value = categories.includes(prior) || prior === 'all' ? prior : 'all';
   renderCatalog();
 }
@@ -98,7 +113,7 @@ function renderDraft() {
   container.replaceChildren(...lines.map(({ product, quantity, unitPriceCentavos }) => {
     const row = document.createElement('div'); row.className = 'draft-line'; row.dataset.productId = product.productId;
     const title = document.createElement('strong'); title.textContent = product.name;
-    const unit = document.createElement('span'); unit.className = 'draft-unit'; unit.textContent = formatPeso(unitPriceCentavos);
+    const unit = document.createElement('span'); unit.className = 'draft-unit'; unit.textContent = `${formatPeso(unitPriceCentavos)} ${product.unit}`;
     const controls = document.createElement('div'); controls.className = 'quantity-controls';
     const minus = document.createElement('button'); minus.type = 'button'; minus.dataset.quantityAction = 'decrease'; minus.dataset.productId = product.productId; minus.setAttribute('aria-label', `Decrease ${product.name}`); minus.textContent = '−';
     const input = document.createElement('input'); input.type = 'number'; input.min = '1'; input.step = '1'; input.inputMode = 'numeric'; input.value = String(quantity); input.dataset.quantityInput = product.productId; input.setAttribute('aria-label', `${product.name} quantity`);
@@ -154,7 +169,7 @@ function renderReview(data) {
   const name = customerDisplayName({ customer: data.customer.customer });
   const customer = document.createElement('p'); customer.textContent = `${name} · ${data.customer.customer.contactNumber}`;
   const pickup = document.createElement('p'); pickup.textContent = `Pickup: ${formatDateTime(data.pickup.pickupAt)} (Asia/Manila)`;
-  const list = document.createElement('ul'); data.order.items.forEach(item => { const li = document.createElement('li'); li.textContent = `${item.productName}: ${item.quantity} × ${formatPeso(item.unitPriceCentavos)} = ${formatPeso(item.lineSubtotalCentavos)}`; list.append(li); });
+  const list = document.createElement('ul'); data.order.items.forEach(item => { const li = document.createElement('li'); li.textContent = `${item.productName}: ${item.quantity} × ${formatPeso(item.unitPriceCentavos)}${item.unit ? ` ${item.unit}` : ''} = ${formatPeso(item.lineSubtotalCentavos)}`; list.append(li); });
   const sums = document.createElement('p'); sums.textContent = `Total ${formatPeso(data.order.totalCentavos)} · minimum deposit ${formatPeso(data.payment.minimumDownPaymentCentavos)} · applied ${formatPeso(data.payment.amountPaidCentavos)} · cash ${formatPeso(data.payment.cashTenderedCentavos)} · change ${formatPeso(data.payment.changeCentavos)} · balance ${formatPeso(data.payment.remainingBalanceCentavos)}`;
   const note = document.createElement('p'); note.textContent = 'Pre-order status will be Confirmed. No stock is reserved or deducted; future production and fulfillment are subject to coordination.';
   section.append(customer, pickup, list, sums, note); content.replaceChildren(section);

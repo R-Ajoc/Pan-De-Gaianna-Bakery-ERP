@@ -7,9 +7,9 @@ import { getPosSnapshot } from '../pos/pos-stock.js';
 import { getReceiptHistory } from '../receipts/receipt-model.js';
 
 const sampleCart = [
-  { productId: 'PRD-001', name: 'Pandesal', quantity: 2, unitPriceCentavos: 500 },
-  { productId: 'PRD-002', name: 'Spanish Bread', quantity: 1, unitPriceCentavos: 1000 },
-  { productId: 'PRD-003', name: 'Ensaymada', quantity: 1, unitPriceCentavos: 600 },
+  { productId: 'PRD-003', name: 'Ensaymada', quantity: 2, unitPriceCentavos: 1200 },
+  { productId: 'PRD-016', name: 'Choco german', quantity: 1, unitPriceCentavos: 1200 },
+  { productId: 'PRD-056', name: 'Choco lanay', quantity: 1, unitPriceCentavos: 700 },
 ];
 const fixedNow = new Date('2026-12-07T04:00:00.000Z');
 
@@ -43,12 +43,12 @@ test('successful checkout persists one sale, payment, and movement set in one wr
     assert.equal(saved.stockMovements.length, 3);
     assert.equal(result.transaction.type, 'walk-in-sale');
     assert.equal(result.transaction.status, 'completed');
-    assert.equal(result.transaction.totalCentavos, 2600);
+    assert.equal(result.transaction.totalCentavos, 4300);
     assert.equal(result.transaction.itemCount, 4);
     assert.equal(result.transaction.businessDate, businessDate(fixedNow));
-    assert.equal(result.payment.amountAppliedCentavos, 2600);
+    assert.equal(result.payment.amountAppliedCentavos, 4300);
     assert.equal(result.payment.cashTenderedCentavos, 10000);
-    assert.equal(result.payment.changeCentavos, 7400);
+    assert.equal(result.payment.changeCentavos, 5700);
     assert.match(result.transaction.receiptReference, /^RCP-/);
     assert.ok(result.transaction.id);
     assert.ok(result.payment.id);
@@ -58,8 +58,8 @@ test('successful checkout persists one sale, payment, and movement set in one wr
     assert.deepEqual(saved.stockMovements.map(move => move.quantity), [2, 1, 1]);
     assert.equal(getReceiptHistory(saved).length, 1);
     const stock = getPosSnapshot().availabilityById;
-    assert.deepEqual(salesProducts.slice(0, 3).map(product => stock.get(product.productId)), [98, 99, 99]);
-    assert.deepEqual(deriveDashboardMetrics(saved, businessDate(fixedNow)), { salesCentavos: 2600, transactionCount: 1, pendingPreOrders: 0, readyForPickup: 0 });
+    assert.deepEqual(['PRD-003', 'PRD-016', 'PRD-056'].map(id => stock.get(id)), [98, 99, 99]);
+    assert.deepEqual(deriveDashboardMetrics(saved, businessDate(fixedNow)), { salesCentavos: 4300, transactionCount: 1, pendingPreOrders: 0, readyForPickup: 0 });
   });
 });
 
@@ -75,7 +75,7 @@ test('repeated checkout with the same ID is idempotent and cannot deduct twice',
     assert.equal(state.read().transactions.length, 1);
     assert.equal(state.read().payments.length, 1);
     assert.equal(state.read().stockMovements.length, 3);
-    assert.deepEqual(salesProducts.slice(0, 3).map(product => getPosSnapshot().availabilityById.get(product.productId)), [98, 99, 99]);
+    assert.deepEqual(['PRD-003', 'PRD-016', 'PRD-056'].map(id => getPosSnapshot().availabilityById.get(id)), [98, 99, 99]);
   });
 });
 
@@ -93,7 +93,7 @@ test('price and stock changes block checkout without persisting records', () => 
     assert.throws(() => completeWalkInSale({ cart: [{ ...sampleCart[0], unitPriceCentavos: 450 }], cashReceivedCentavos: 10000, checkoutId: createCheckoutId(), now: fixedNow }),
       error => error instanceof CheckoutError && error.code === 'PRICE_CHANGED');
     const reducedStock = emptySalesData();
-    reducedStock.stockMovements.push({ id: 'move-test', productId: 'PRD-001', quantity: 99, direction: 'out' });
+    reducedStock.stockMovements.push({ id: 'move-test', productId: 'PRD-003', quantity: 99, direction: 'out' });
     const previous = globalThis.localStorage;
     globalThis.localStorage = { getItem: () => JSON.stringify(reducedStock), setItem: () => assert.fail('Invalid checkout must not write.') };
     try {
