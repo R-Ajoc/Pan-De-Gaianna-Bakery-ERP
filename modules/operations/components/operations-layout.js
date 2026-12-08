@@ -17,3 +17,5 @@ export function renderPlaceholder({ page, title, description, symbol }) {
       <a class="text-link" href="../dashboard/dashboard.html">Back to dashboard ${icon('arrow')}</a>
     </section>`;
 }
+
+window.addEventListener('storage',event=>{if(event.key==='pan-de-gaianna.operations.recipe-workflow.v1')location.reload();});

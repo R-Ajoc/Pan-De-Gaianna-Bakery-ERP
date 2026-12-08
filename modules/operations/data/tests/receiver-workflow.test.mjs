@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-test('Admin release, Purchasing replenishment, Inventory issuance and result receipts complete one coherent journey', async () => {
+test('Manager release, Purchasing replenishment, Inventory issuance and result receipts complete one coherent journey', async () => {
   const saved = new Map();
   globalThis.localStorage = {getItem:key=>saved.get(key)||null, setItem:(key,value)=>saved.set(key,value)};
   try {
@@ -55,9 +55,7 @@ test('Admin release, Purchasing replenishment, Inventory issuance and result rec
     receiver.receiveHandoff(returned.reference,'acknowledge');
     results.finalizeProductionResult(batch.reference);
     assert.equal(orders.getProductionOrders().find(item=>item.reference===batch.reference).status,'Completed');
-    const finance=handoffs.submitHandoff('production-record',record.reference,'Finance',results.getProductionResultSnapshot().records[batch.reference]);
-    receiver.receiveHandoff(finance.reference,'acknowledge');
-    assert.equal(readReceiverState().responses[finance.reference].decision,'Received');
+    assert.equal(handoffs.readHandoffs().some(item=>item.destination==='Finance'),false);
     assert.equal(handoffs.readHandoffs().filter(item=>item.kind==='finished-goods').length,1);
     // Issued-but-unstarted cancellation requires a separate Inventory return.
     const second=released[1];
@@ -66,12 +64,12 @@ test('Admin release, Purchasing replenishment, Inventory issuance and result rec
     const secondIssue=handoffs.submitHandoff('material-request',secondRequest.reference,'Inventory',{order:second.reference});
     receiver.receiveHandoff(secondIssue.reference,'issue');
     orders.requestOrderCancellation(second.reference,'Schedule changed.');
-    const cancel=handoffs.submitHandoff('cancellation-review',second.reference,'Admin',orders.getProductionOrders().find(item=>item.reference===second.reference).cancellationRequest);
+    const cancel=handoffs.submitHandoff('cancellation-review',second.reference,'Manager',orders.getProductionOrders().find(item=>item.reference===second.reference).cancellationRequest);
     receiver.receiveHandoff(cancel.reference,'approve');
     assert.notEqual(orders.getProductionOrders().find(item=>item.reference===second.reference).status,'Cancelled');
     receiver.receiveCancelledMaterials(second.reference);
     assert.equal(orders.getProductionOrders().find(item=>item.reference===second.reference).status,'Cancelled');
-    // Rejected allocations no longer hide the need for an Admin replacement plan.
+    // Rejected allocations no longer hide the need for an Manager replacement plan.
     const replacementCandidate=planning.planDemand('DEM-005');
     receiver.reviewPlan(replacementCandidate,'Rejected');
     const replacement=planning.planDemand('DEM-005');

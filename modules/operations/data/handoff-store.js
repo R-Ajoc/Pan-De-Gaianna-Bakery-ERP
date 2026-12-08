@@ -1,4 +1,4 @@
-export const handoffStorageKey = 'pan-de-gaianna.operations.handoffs.v1';
+export const handoffStorageKey = 'pan-de-gaianna.operations.handoffs.v2';
 
 export function readHandoffs() {
   const raw = globalThis.localStorage?.getItem(handoffStorageKey);

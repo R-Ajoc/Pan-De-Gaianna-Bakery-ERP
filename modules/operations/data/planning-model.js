@@ -1,13 +1,13 @@
-import { sampleRecipes } from './sample-recipes.js';
+import { sampleRecipes, getApprovedRecipes } from './sample-recipes.js';
 
 export const ingredientKey = ingredient => `${ingredient.name}|${ingredient.unit}`;
-export const recipeFor = reference => sampleRecipes.find(recipe => recipe.reference === reference);
+export const recipeFor = reference => getApprovedRecipes().find(recipe => recipe.reference === reference);
 export const requirementFor = (demand, allocated) => Math.max(0, demand.quantity - allocated);
 
 export function requirements(targets) {
   const totals = new Map();
   for (const target of targets) {
-    const recipe = recipeFor(target.recipeReference);
+    const recipe = target.recipeSnapshot || recipeFor(target.recipeReference);
     if (!recipe) throw new Error('Recipe not found.');
     for (const ingredient of recipe.ingredients) {
       const key = ingredientKey(ingredient);
@@ -190,8 +190,8 @@ export function derivePlanning(state) {
       })),
       targets: base.targets.map(target => ({
         ...target,
-        unit: recipeFor(target.recipeReference).yieldUnit,
-        batches: target.quantity / recipeFor(target.recipeReference).yieldQuantity,
+        unit: (target.recipeSnapshot||recipeFor(target.recipeReference)).yieldUnit,
+        batches: target.quantity / (target.recipeSnapshot||recipeFor(target.recipeReference)).yieldQuantity,
       })),
       materials: requirements(base.targets).map(material => {
         const allocated=base.allocatedMaterials?.find(line=>ingredientKey(line)===material.ingredientKey)?.required||0;
@@ -303,7 +303,7 @@ export function validatePlanDraft(
   }
   const current = derivePlanning(state).plans.find(item => item.reference === reference);
   for (const target of draft.targets) {
-    const recipe = recipeFor(target.recipeReference);
+    const recipe = target.recipeSnapshot || recipeFor(target.recipeReference);
     if (
       !recipe
       || !plan.targets.some(item => item.recipeReference === target.recipeReference)

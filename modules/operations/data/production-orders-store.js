@@ -1,13 +1,13 @@
 import { batchProgress } from './production-progress.js';
 import { processBatch, readProcessedBatches } from './batch-inventory-adapter.js';
 import { assignedBranch } from './operations-context.js';
-// Includes Admin-released batches and mock Inventory receiver events.
+// Includes Manager-released batches and mock Inventory receiver events.
 import { readReceiverState } from './mock-receiver-state.js';
 import { getPlanningSnapshot, getBranchInventory } from './planning-store.js';
 import { buildProductionOrders, startBlocker } from './production-orders-model.js';
 import { readResultRecords } from './production-results-state.js';
 
-export const orderStorageKey='pan-de-gaianna.operations.orders.v1';
+export const orderStorageKey='pan-de-gaianna.operations.orders.v2';
 let changes;
 export let orderStorageNotice='';
 function load() {
@@ -77,5 +77,5 @@ export function requestOrderCancellation(reference,reason) {
   if(['Completed','Cancelled'].includes(order.status))throw new Error('Closed orders cannot be cancelled.');
   if(order.cancellationRequest)return getProductionOrders();
   if(reason.trim().length<5||reason.trim().length>500)throw new Error('Enter a cancellation reason between 5 and 500 characters.');
-  return changeOrder(reference,{cancellationRequest:{status:'Awaiting Admin review',reason:reason.trim(),materialReturn:order.materials.some(material=>material.issued>0)?'Inventory return review required':'No issued materials to return'}});
+  return changeOrder(reference,{cancellationRequest:{status:'Awaiting Manager review',reason:reason.trim(),materialReturn:order.materials.some(material=>material.issued>0)?'Inventory return review required':'No issued materials to return'}});
 }

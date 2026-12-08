@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 test('one batch submission saves report, goods and returns atomically, retries safely and waits for Inventory',async()=>{
   const saved=new Map();let outboxWrites=0;
-  const persist=(key,value)=>{if(key==='pan-de-gaianna.operations.handoffs.v1')outboxWrites++;saved.set(key,value);};
+  const persist=(key,value)=>{if(key==='pan-de-gaianna.operations.handoffs.v2')outboxWrites++;saved.set(key,value);};
   globalThis.localStorage={getItem:key=>saved.get(key)||null,setItem:persist};
   try {
     const store=await import('../production-results-store.js');
@@ -12,7 +12,6 @@ test('one batch submission saves report, goods and returns atomically, retries s
     const order=store.getProductionResultSnapshot().orders.find(item=>item.reference==='PO-002');
     const draft={actual:500,accepted:490,defective:10,defectReason:'Misshapen',materials:order.materials.map((line,index)=>({ingredientKey:`${line.name}|${line.unit}`,consumed:line.issued-(index===0?0.3:0),waste:index===0?0.1:0,wasteReason:index===0?'Spillage':''}))};
     store.saveProductionResult(order.reference,draft);
-    assert.throws(()=>store.submitProductionRecordToFinance(order.reference),/Finalize/);
     assert.ok(store.getProductionResultSnapshot().records[order.reference].savedAt);
     globalThis.localStorage.setItem=(key,value)=>{if(key===handoffStorageKey)throw new Error('Outbox full');persist(key,value);};
     assert.throws(()=>store.submitBatchResults(order.reference),/Outbox full/);
@@ -29,20 +28,9 @@ test('one batch submission saves report, goods and returns atomically, retries s
     for(const request of requests)receiveHandoff(request.reference,'acknowledge');
     progress=store.getProductionResultSnapshot().orders.find(item=>item.reference===order.reference).progress;
     assert.equal(progress.action.type,'finalize');
-    globalThis.localStorage.setItem=(key,value)=>{if(key===handoffStorageKey)throw new Error('Outbox full');persist(key,value);};
-    assert.throws(()=>store.finalizeProductionResult(order.reference),/Production is completed, but the Finance submission was not saved/);
-    assert.equal(store.getProductionResultSnapshot().records[order.reference].finalized,true);
-    assert.equal(readHandoffs().filter(item=>item.destination==='Finance').length,0);
-    globalThis.localStorage.setItem=persist;
-    store.submitProductionRecordToFinance(order.reference);
     store.finalizeProductionResult(order.reference);
-    const finance=readHandoffs().filter(item=>item.destination==='Finance');
-    assert.equal(finance.length,1);
-    assert.equal(finance[0].payload.branchId,'BR-001');
-    assert.equal(finance[0].payload.variance,0);
-    assert.equal(finance[0].payload.materials[0].wasted,0.1);
-    receiveHandoff(finance[0].reference,'acknowledge');
-    assert.equal(store.submitProductionRecordToFinance(order.reference).reference,finance[0].reference);
+    store.finalizeProductionResult(order.reference);
+    assert.equal(readHandoffs().filter(item=>item.destination==='Finance').length,0);
     const record=store.getProductionResultSnapshot().records[order.reference];
     assert.ok(record.finalizedAt);assert(Date.parse(record.finalizedAt)>=Date.parse(record.savedAt));
     assert.equal(store.getProductionResultSnapshot().orders.find(item=>item.reference===order.reference).progress.steps[5].state,'done');

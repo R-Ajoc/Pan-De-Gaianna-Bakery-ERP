@@ -2,7 +2,7 @@ import { readHandoffs } from './handoff-store.js';
 import { readReceiverState } from './mock-receiver-state.js';
 import { createResultSeed } from './production-result-seed.js';
 
-export const resultStorageKey='pan-de-gaianna.operations.results.v1';
+export const resultStorageKey='pan-de-gaianna.operations.results.v2';
 let records;
 export let resultStorageNotice='';
 export function readResultRecords() {

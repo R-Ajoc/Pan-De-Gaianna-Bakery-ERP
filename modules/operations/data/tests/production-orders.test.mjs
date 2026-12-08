@@ -33,14 +33,14 @@ test('start checks require authorization, actual issuance and receipt, and rejec
   assert.match(startBlocker({...ready,receiptAcknowledged:false}),/Acknowledge/);
   assert.match(startBlocker({...ready,materials:[]}),/issue all required/);
   assert.match(startBlocker({...ready,materials:[{required:10,issued:9}]}),/issue all required/);
-  assert.match(startBlocker({...ready,cancellationRequest:{status:'Awaiting Admin review'}}),/cancellation/);
+  assert.match(startBlocker({...ready,cancellationRequest:{status:'Awaiting Manager review'}}),/cancellation/);
   assert.match(startBlocker({...ready,status:'Cancelled'}),/closed/);
 });
 
 test('order search and date/status filters work together without changing source records',()=>{
   assert.equal(filterProductionOrders(orders,{query:'  pRd-003  '})[0].reference,'PO-003');
   assert.equal(filterProductionOrders(orders,{query:'PLN-002',status:'On hold',date:orders[2].date}).length,2);
-  assert.equal(filterProductionOrders(orders,{query:'PANDESAL'}).length,3);
+  assert.equal(filterProductionOrders(orders,{query:'STAR BREAD'}).length,3);
   assert.equal(filterProductionOrders(orders,{status:'Cancelled'}).length,0);
   assert.deepEqual(filterProductionOrders([]),[]);
   assert.equal(orders.length,4);
@@ -67,7 +67,7 @@ test('Baker requests persist and are idempotent; cancellation never changes stat
     store.requestOrderCancellation('PO-003','Customer request changed.');
     store.requestOrderCancellation('PO-003','Duplicate request.');
     order=store.getProductionOrders().find(order=>order.reference==='PO-003');
-    assert.equal(order.cancellationRequest.status,'Awaiting Admin review');
+    assert.equal(order.cancellationRequest.status,'Awaiting Manager review');
     assert.equal(order.cancellationRequest.reason,'Customer request changed.');
     assert.equal(order.status,'Ready');
     store.requestOrderCancellation('PO-002','Schedule requires review.');

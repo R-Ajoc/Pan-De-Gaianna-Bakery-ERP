@@ -7,7 +7,7 @@ import { demandPlanningStatus, filterDemands } from '../../production-plans/dema
 function storageFor(state) {
   const values = new Map();
   if (state) {
-    values.set('pan-de-gaianna.operations.planning.v1', JSON.stringify(state));
+    values.set('pan-de-gaianna.operations.planning.v2', JSON.stringify(state));
   }
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
@@ -169,12 +169,12 @@ test('two demands share an internal draft without exceeding its target or changi
 test('legacy allocations migrate on a successful write and retain their saved snapshot after reload', async () => {
   const state = createPlanningSeed();
   const storage = storageFor(state);
-  const original = storage.get('pan-de-gaianna.operations.planning.v1');
+  const original = storage.get('pan-de-gaianna.operations.planning.v2');
   const store = await import('../planning-store.js?demand-migration');
   store.getPlanningSnapshot();
-  assert.equal(storage.get('pan-de-gaianna.operations.planning.v1'), original);
+  assert.equal(storage.get('pan-de-gaianna.operations.planning.v2'), original);
   store.checkPlanMaterials('PLN-003');
-  const saved = JSON.parse(storage.get('pan-de-gaianna.operations.planning.v1'));
+  const saved = JSON.parse(storage.get('pan-de-gaianna.operations.planning.v2'));
   assert.equal(saved.version, 1);
   assert(saved.plans.every(plan => Array.isArray(plan.demandAllocations)));
   assert.deepEqual(saved.plans[0].demandAllocations, [{demandReference: 'DEM-001', quantity: 800}]);
@@ -190,9 +190,9 @@ test('allocation rejects ineligible plans and failed writes leave memory and sav
   assert.throws(() => store.allocateDemandToPlan('DEM-005', 'PLN-001'), /eligible/);
   assert.throws(() => store.allocateDemandToPlan('DEM-005', 'PLN-003'), /eligible/);
   const before = store.getPlanningSnapshot();
-  const raw = storage.get('pan-de-gaianna.operations.planning.v1');
+  const raw = storage.get('pan-de-gaianna.operations.planning.v2');
   globalThis.localStorage.setItem = () => { throw new Error('Quota exceeded'); };
   assert.throws(() => store.allocateDemandToPlan('DEM-005', 'PLN-004'), /not saved/);
   assert.deepEqual(store.getPlanningSnapshot(), before);
-  assert.equal(storage.get('pan-de-gaianna.operations.planning.v1'), raw);
+  assert.equal(storage.get('pan-de-gaianna.operations.planning.v2'), raw);
 });

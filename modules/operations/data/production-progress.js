@@ -50,7 +50,7 @@ export function batchProgress(order, record) {
   } else {
     const finalBlocker=finalizeBlocker(order,record);
     stage=finalBlocker?'Completion needs review':'Ready to finalize';
-    action=finalBlocker?{type:'results',label:'Review completion',section:'transfer',reason:finalBlocker}:{type:'finalize',label:'Finalize & submit to Finance',reason:'The results and Inventory confirmations are complete. Finalizing also submits the production record to Finance.'};
+    action=finalBlocker?{type:'results',label:'Review completion',section:'transfer',reason:finalBlocker}:{type:'finalize',label:'Finalize production',reason:'The results and required Inventory confirmations are complete.'};
   }
   return {stage,steps,action,submitted,confirmed,returnsNeeded,goodsNeeded};
 }

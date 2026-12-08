@@ -300,7 +300,7 @@ function renderDetails() {
     || (!order.cancellationRequest && ['start', 'results', 'finalize'].includes(next.type))
   );
   find('#order-priority-message').textContent = order.cancellationRequest
-    ? 'Cancellation requested · Awaiting Admin review. The order has not been cancelled.'
+    ? 'Cancellation requested · Awaiting Manager review. The order has not been cancelled.'
     : next.reason;
   // Keep the prominent strip concise; the same reason remains available to assistive technology.
   find('#order-next-reason').classList.toggle('sr-only', !find('#order-priority').hidden);
@@ -348,7 +348,7 @@ function renderDetails() {
   renderMethod(order);
   const cancellation = order.cancellationRequest;
   find('#cancellation-record').hidden = !cancellation;
-  if (cancellation) renderHandoff(find('#cancellation-submission'), {kind: 'cancellation-review', source: order.reference, destination: 'Admin', payload: cancellation, label: 'Submit cancellation request', disabled: closed, buttonClass: 'order-button primary'});
+  if (cancellation) renderHandoff(find('#cancellation-submission'), {kind: 'cancellation-review', source: order.reference, destination: 'Manager', payload: cancellation, label: 'Submit cancellation request', disabled: closed, buttonClass: 'order-button primary'});
   summary(find('#cancellation-summary'), cancellation ? [
     ['Request preparation', 'Prepared for review'],
     ['Reason', cancellation.reason],
@@ -450,7 +450,7 @@ find('#order-next-action').addEventListener('click',event => {
   } else if(next.type==='results'){
     location.assign(`../production-results/production-results.html?order=${encodeURIComponent(currentReference)}&tab=${next.section||'output'}`);
   } else if(next.type==='finalize'){
-    perform(()=>finalizeProductionResult(currentReference),'Production completed and submitted to Finance. Awaiting Finance acknowledgement.');
+    perform(()=>finalizeProductionResult(currentReference),'Production completed. Inventory confirmations are recorded.');
   } else if (['materials', 'method', 'overview'].includes(next.type)) {
     selectTab(next.type, true, true);
     if(next.type==='overview')find('#start-requirements').open=true;
@@ -481,7 +481,7 @@ find('#cancellation-form').addEventListener('submit', event => {
   event.preventDefault();
   const saved = perform(
     () => requestOrderCancellation(currentReference, find('#cancellation-reason').value),
-    'Cancellation request saved locally for Admin review. The order has not been cancelled.',
+    'Cancellation request saved locally for Manager review. The order has not been cancelled.',
     '#cancellation-feedback',
   );
   if (saved) {
@@ -571,7 +571,7 @@ find('#order-actions-menu').addEventListener('keydown', event => {
   }
 });
 window.addEventListener('storage', event => {
-  if ([orderStorageKey, 'pan-de-gaianna.operations.planning.v1', 'pan-de-gaianna.operations.results.v1'].includes(event.key)) {
+  if ([orderStorageKey, 'pan-de-gaianna.operations.planning.v2', 'pan-de-gaianna.operations.results.v2'].includes(event.key)) {
     location.reload();
   }
 });
@@ -592,6 +592,6 @@ if (orderStorageNotice) {
   message('#orders-notice', orderStorageNotice, true);
 }
 
-window.addEventListener('storage', event => { if (['pan-de-gaianna.operations.receiver.v1','pan-de-gaianna.operations.handoffs.v1'].includes(event.key)) location.reload(); });
+window.addEventListener('storage', event => { if (['pan-de-gaianna.operations.receiver.v2','pan-de-gaianna.operations.handoffs.v2'].includes(event.key)) location.reload(); });
 
-window.addEventListener('storage',event=>{if(event.key==='pan-de-gaianna.operations.batch-processing.v1')location.reload();});
+window.addEventListener('storage',event=>{if(event.key==='pan-de-gaianna.operations.batch-processing.v2')location.reload();});
