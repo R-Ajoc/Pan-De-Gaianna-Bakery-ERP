@@ -29,12 +29,21 @@ function plainClick(event){return event.button===0&&!event.ctrlKey&&!event.metaK
 function resultUrl(reference,tab){const url=new URL(location.href);url.searchParams.set('order',reference);if(tab&&tab!=='output')url.searchParams.set('tab',tab);else url.searchParams.delete('tab');return url;}
 function listUrl(){const url=new URL(location.href);url.searchParams.delete('order');url.searchParams.delete('tab');return url;}
 
+const viewFilters={open:row=>row.status!=='Completed',record:row=>row.status==='Not recorded',all:()=>true};
+const viewDescriptions={open:'Open results · completed records excluded · newest first',record:'Batches awaiting results · newest first',all:'All results · newest production date first'};
+let currentView='open';
+function setFiltersExpanded(expanded){find('#result-filters').hidden=!expanded;find('#toggle-result-filters').setAttribute('aria-expanded',String(expanded));}
 function renderList(){
   const filters={query:find('#result-search').value,date:find('#result-date').value,status:find('#result-status').value};
-  const all=listProductionResults(snapshot.orders,snapshot.records),matches=listProductionResults(snapshot.orders,snapshot.records,filters),filtered=!!(filters.query||filters.date||filters.status);
-  find('#result-count').textContent=filtered?`${matches.length} of ${all.length} batches`:`${all.length} batches`;
+  const all=listProductionResults(snapshot.orders,snapshot.records),matches=listProductionResults(snapshot.orders,snapshot.records,filters).filter(viewFilters[currentView]),filtered=!!(filters.query.trim()||filters.date||filters.status);
+  find('#result-count').textContent=`${matches.length} of ${all.length} batches`;
+  find('#result-view-description').textContent=viewDescriptions[currentView];
+  find('#toggle-result-filters').textContent=filters.date||filters.status?'Filters applied':'Filters';
+  for(const button of document.querySelectorAll('[data-result-view]'))button.setAttribute('aria-pressed',String(button.dataset.resultView===currentView));
   find('#clear-result-filters').hidden=!filtered;find('#empty-clear-result-filters').hidden=!filtered;
-  const grouped=field=>{const units=new Map();for(const {order,record} of matches)if(record)units.set(order.unit,(units.get(order.unit)||0)+record[field]);return [...units].map(([unit,value])=>pieces(value,unit)).join(' / ')||'0';};
+  const recorded=matches.filter(({record})=>record);
+  const grouped=field=>{const units=new Map();for(const {order,record} of recorded)units.set(order.unit,(units.get(order.unit)||0)+record[field]);return [...units].map(([unit,value])=>pieces(value,unit)).join(' / ')||'0';};
+  find('#result-totals').hidden=!recorded.length;
   summary(find('#result-totals'),[['Actual output',grouped('actual')],['Accepted',grouped('accepted')],['Defective',grouped('defective')]]);
   find('#result-rows').replaceChildren(...matches.map(({order,record,status})=>{
     const label=record?'View result':'Record results';
@@ -50,8 +59,12 @@ function renderList(){
   }));
   find('#result-table-region').hidden=!matches.length;find('#results-empty').hidden=!!matches.length;
   find('#results-empty-icon').innerHTML=icon(filtered?'search':'results');
-  find('#results-empty-title').textContent=all.length?'No results found':'No batches available for recording';
-  find('#results-empty-message').textContent=all.length?'Try another search, date or record status.':'Started and completed production batches will appear here.';
+  let emptyTitle='No batches available for recording',emptyMessage='Started and completed production batches will appear here.';
+  if(all.length&&filtered){emptyTitle='No matching results';emptyMessage='Try another search, date or record status, or clear your filters.';}
+  else if(all.length&&currentView==='open'){emptyTitle='No open results';emptyMessage='Every batch is finalized. Completed records remain available in All results.';}
+  else if(all.length&&currentView==='record'){emptyTitle='No batches awaiting results';emptyMessage='Every started batch has recorded results. Open All results to review them.';}
+  find('#results-empty-title').textContent=emptyTitle;find('#results-empty-message').textContent=emptyMessage;
+  find('#empty-all-results').hidden=!all.length||currentView==='all';
 }
 
 function numericInput(id,label,value,disabled){const input=document.createElement('input');input.id=id;input.type='number';input.min='0';input.step='any';input.required=true;input.value=value??'';input.disabled=disabled;input.setAttribute('aria-label',label);return input;}
@@ -188,7 +201,11 @@ find('#back-to-results').addEventListener('click',event=>{
   else{history.pushState(null,'',listUrl());showList();}
 });
 function clearFilters(){for(const selector of ['#result-search','#result-date','#result-status'])find(selector).value='';renderList();find('#result-search').focus();}
-find('#result-search').addEventListener('input',renderList);for(const selector of ['#result-date','#result-status'])find(selector).addEventListener('change',renderList);
+find('#result-search').addEventListener('input',renderList);find('#result-status').addEventListener('change',()=>{if(find('#result-status').value)currentView='all';renderList();});
+find('#result-date').addEventListener('change',()=>{if(find('#result-date').value)currentView='all';renderList();});
+find('#toggle-result-filters').addEventListener('click',()=>setFiltersExpanded(find('#result-filters').hidden));
+for(const button of document.querySelectorAll('[data-result-view]'))button.addEventListener('click',()=>{currentView=button.dataset.resultView;renderList();});
+find('#empty-all-results').addEventListener('click',()=>{currentView='all';clearFilters();});
 find('#clear-result-filters').addEventListener('click',clearFilters);find('#empty-clear-result-filters').addEventListener('click',clearFilters);
 for(const [index,tab] of resultTabs.entries()){
   tab.addEventListener('click',()=>selectResultTab(tab.dataset.resultTab,false,true));
