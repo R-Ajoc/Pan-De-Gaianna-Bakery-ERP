@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Purchase Orders | Pan De Gaianna ERP</title>
+  <title>Purchase Orders | Pan De Gianna ERP</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,10 +18,11 @@
   <div class="purchasing-workspace">
     <header id="purchasing-header" class="purchasing-header"></header>
     <main id="main-content" tabindex="-1">
-      <div class="page-heading"><div><h1>Purchase Orders</h1><p class="page-description">Create, approve, monitor, receive, or cancel bakery purchase orders.</p></div><button class="btn primary" id="new-order">＋ New Purchase Order</button></div>
+      <div class="page-heading"><div><h1>Purchase Orders</h1><p class="page-description">Track Finance decisions, placed Spot Purchasing orders, invoices, and branch receipt confirmations.</p></div><a class="btn primary" href="../requisitions/requisitions.html">＋ Create Requisition</a></div>
       <div class="card table-card">
-        <div class="table-head"><h2>Purchase Order Register</h2><div class="table-tools"><input class="search" id="orderSearch" placeholder="Search PO, supplier, item..." aria-label="Search purchase orders"><select class="select" id="orderStatus" aria-label="Filter by status"><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Received</option><option>Cancelled</option></select></div></div>
-        <div class="table-scroll"><table><thead><tr><th>PO Number</th><th>Supplier / Source</th><th>Items</th><th>Order Date</th><th>Expected</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody id="ordersBody"></tbody></table></div>
+        <div class="table-head"><h2>Purchase Order Register</h2><div class="table-tools"><input class="search" id="orderSearch" placeholder="Search PO, vendor, item..." aria-label="Search purchase orders"><select class="select" id="orderStatus" aria-label="Filter by status"><option value="">All statuses</option><option>Pending Finance</option><option>Approved</option><option>Rejected</option><option>Ordered</option><option>Received</option><option>Cancelled</option></select></div></div>
+        <div class="table-scroll"><table><thead><tr><th>PO Number</th><th>Vendor / Type</th><th>Items</th><th>PO Date</th><th>Expected</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody id="ordersBody"></tbody></table></div>
+        <div id="ordersPagination"></div>
       </div>
     </main>
   </div>

@@ -1,151 +1,302 @@
-# Purchasing Module
+# Pan De Gianna Purchasing Module
 
 Assigned team: **4Bytes**
 
-This module follows the Phase 1 frontend pattern used by Operations, with explicit HTML, CSS, and JavaScript files for each feature page; reusable sidebar, header, layout, and icon modules; one shared purchasing stylesheet scoped under `.purchasing-app`; fixture/demo data isolated in `data/`; direct, folder-named routes served through an HTTP server; and no build step or JavaScript framework dependency.
+Purchasing supports branch-scoped, on-demand **Spot Purchasing** only. The bakery manager turns an inventory low-stock alert, baker feedback, or manual request into a requisition; creates a PO from that requisition; sends the PO to Finance; places the order only after Finance approves; then attaches the purchase invoice or Maxim Acknowledgement Receipt and confirms receipt.
 
-## Structure
+## Workflow
+
+1. Inventory or a baker reports a branch-specific low-stock / supply need.
+2. The branch manager reviews the alert and creates a requisition, or creates one manually.
+3. The manager creates a Purchase Order from an open requisition. Procurement type is always `Spot Purchasing`. The manager chooses `Maxim Order` or `Local Store`, types the vendor/store name, and selects a local-store type (`Nearby Store`, `Public Market`, or `Other Local Store`) when applicable.
+4. The PO is submitted to Finance with `Pending Finance` status. The order must not be placed before Finance approves it.
+5. After Finance approval, the order may be placed and marked `Ordered`.
+6. When goods arrive, the manager searches for the PO, attaches the invoice / Maxim Acknowledgement Receipt, and confirms receipt. Only then does the PO become `Received` and become eligible for Inventory and Finance receipt handoffs.
+
+The `Finance approve` / `Finance reject` actions in this frontend are demo controls for exercising the state flow. They do not authenticate a Finance user or replace an integration with the Finance module.
+
+## Pages and files
 
 ```text
 modules/purchasing/
   dashboard/
-    dashboard.html
-    dashboard.css
-    dashboard.js
   purchase-orders/
-    purchase-orders.html
-    purchase-orders.css
-    purchase-orders.js
-  suppliers/
-    suppliers.html
-    suppliers.css
-    suppliers.js
+  requisitions/
   reports/
-    reports.html
-    reports.css
-    reports.js
   settings/
-    settings.html
-    settings.css
-    settings.js
   components/
-    purchasing-icons.js
-    purchasing-sidebar.js
-    purchasing-header.js
-    purchasing-layout.js
   data/
-    sample-purchasing.js
-    procurement-store.js
   styles/
-    purchasing.css
-  README.md
 ```
 
-## Open locally
-
-From the repository root:
+Open the static pages through a local HTTP server (ES Modules require HTTP):
 
 ```powershell
 python -m http.server 8765 --bind 127.0.0.1
 ```
 
-Open:
+Routes:
 
 - `http://127.0.0.1:8765/modules/purchasing/dashboard/dashboard.html`
+- `http://127.0.0.1:8765/modules/purchasing/requisitions/requisitions.html`
 - `http://127.0.0.1:8765/modules/purchasing/purchase-orders/purchase-orders.html`
-- `http://127.0.0.1:8765/modules/purchasing/suppliers/suppliers.html`
 - `http://127.0.0.1:8765/modules/purchasing/reports/reports.html`
 - `http://127.0.0.1:8765/modules/purchasing/settings/settings.html`
 
-Use HTTP rather than opening files directly because the module uses ES Modules.
+## Table pagination
 
-## Stage A Process
+The dashboard's recent PO list, requisition alert and requisition registers, PO register, and generated report tables paginate independently. Each table defaults to 10 rows per page and offers 10, 25, or 50 rows per page with Previous / Next controls. Search and status filters return the table to its first page. Report CSV downloads and printing include all matching rows, not only the visible page.
 
-Dashboard metrics—including KPIs, status counts, supplier and ingredient totals, and the monthly received-expense chart—are based on demo records; users can manage purchase orders by creating, searching, filtering, approving, cancelling, receiving, viewing, exporting, and grouping them by status, as well as add, edit, activate, or deactivate suppliers and generate daily, weekly, monthly, history, supplier, and expense reports. Changes are saved in browser `localStorage`, and Settings supports CSV/JSON export, JSON backup restoration, and resetting demo records. Authentication, logout, server-side persistence, and live accounting or inventory integrations are not included in this phase.
+## Data Purchasing may receive
 
-## Integration contracts for other modules
+All records must include `branchId`. Purchasing must only show and process records belonging to the authenticated manager’s assigned branch.
 
-Other modules should integrate through documented data contracts rather than importing Purchasing UI components or duplicating purchase calculations.
+### Inventory low-stock alert
 
-### Inventory module
+Inventory can provide an alert when an ingredient or supply reaches its reorder threshold. Baker feedback can use the same alert envelope with `sourceType: "baker_feedback"`.
 
-When Inventory receives goods, Purchasing can supply a received purchase contract:
+```json
+{
+  "id": "INV-ALERT-123",
+  "branchId": "branch-001",
+  "branchName": "Bakery Branch",
+  "sourceType": "low_stock",
+  "itemId": "item-456",
+  "itemName": "Bread flour",
+  "currentStock": 2,
+  "reorderLevel": 5,
+  "suggestedQty": 4,
+  "unit": "sacks",
+  "message": "Stock is below the reorder level.",
+  "createdAt": "2026-12-08T08:30:00+08:00"
+}
+```
+
+Alert `sourceType` values are `low_stock` and `baker_feedback`; manually created requisitions use `manual`. `itemId`, stock values, and suggested quantity may be absent when the source is baker feedback; the manager fills in the requisition details. A requisition keeps the source `id` in `alertId` to prevent creating a second requisition from the same alert.
+
+In this frontend prototype, Inventory may publish an array of these records to the same-origin `localStorage` key `gis_inventory_alerts`; Purchasing reads it on page load and filters it by `branchId`. If the key is absent, sample alerts are shown. This is a mock handoff, not a live Inventory integration.
+
+### Authentication / branch context
+
+In production, the shared authentication service should supply:
+
+```text
+managerId: string
+managerName: string
+branchId: string
+branchName: string
+```
+
+The static prototype uses `demoManager` in `data/procurement-store.js`. Its branch-specific browser-storage keys are not an authorization boundary; the server must enforce branch access and scope all API reads/writes by the authenticated user’s branch.
+
+### Finance decision
+
+After PO submission, Finance should return a decision event:
+
+```json
+{
+  "purchaseOrderId": "PO-2026-001",
+  "branchId": "branch-001",
+  "decision": "Approved",
+  "decidedBy": "finance-user-123",
+  "decidedAt": "2026-12-08T09:00:00+08:00",
+  "note": ""
+}
+```
+
+`decision` is `Approved` or `Rejected`. Purchasing must not expose the order-placement action until an `Approved` decision is recorded.
+
+## Purchasing data schema
+
+The following TypeScript-style schema describes the Purchasing module's internal records. `branchId` is required on all operational records and is the scope key for storage and authorization. The current demo branch is named **Pan De Gianna Bakery**.
+
+```ts
+type ISODate = string;      // YYYY-MM-DD
+type ISODateTime = string;  // ISO 8601 timestamp
+
+type AlertSource = "low_stock" | "baker_feedback";
+type RequisitionSource = AlertSource | "manual";
+
+interface PurchasingAlert {
+  id: string;
+  branchId: string;
+  branchName: string;
+  sourceType: AlertSource;
+  itemId?: string;
+  itemName: string;
+  currentStock?: number | null;
+  reorderLevel?: number | null;
+  suggestedQty?: number | null;
+  unit?: string;
+  message?: string;
+  createdAt?: ISODateTime;
+}
+
+interface RequisitionItem {
+  itemId?: string;
+  name: string;
+  qty: number;
+  unit: string;
+}
+
+interface Requisition {
+  id: string;
+  branchId: string;
+  branchName: string;
+  requestedBy: string;
+  sourceType: RequisitionSource;
+  sourceLabel: string;
+  alertId: string;          // Empty for a manually entered request.
+  reason: string;
+  items: RequisitionItem[];
+  status: "Open" | "PO Created";
+  createdAt: ISODateTime;
+  poId?: string;
+}
+
+type VendorType = "Maxim Order" | "Local Store";
+type LocalStoreCategory = "Nearby Store" | "Public Market" | "Other Local Store";
+type PurchaseOrderStatus =
+  | "Pending Finance"
+  | "Approved"
+  | "Rejected"
+  | "Ordered"
+  | "Received"
+  | "Cancelled";
+
+interface PurchaseOrderItem {
+  itemId?: string;
+  name: string;
+  qty: number;
+  unit: string;
+  price: number;             // Unit price in PHP.
+}
+
+interface PurchaseInvoiceAttachment {
+  fileName: string;
+  mimeType: "application/pdf" | "image/jpeg" | "image/png" | "image/webp";
+  dataUrl: string;           // Prototype only; production should use a document ID.
+  attachedAt: ISODateTime;
+  attachedBy: string;        // Manager ID.
+}
+
+interface PurchaseOrder {
+  id: string;
+  branchId: string;
+  branchName: string;
+  requisitionId: string;
+  requestedBy?: string;      // Absent on migrated historical records.
+  sourceType?: RequisitionSource;
+  sourceReference?: string;  // Alert / feedback ID, when present.
+  procurementType: "Spot Purchasing";
+  vendorType: VendorType;
+  vendorCategory: LocalStoreCategory | ""; // Empty for Maxim Order.
+  vendorName: string;
+  date: ISODate;
+  expected?: ISODate | "";
+  status: PurchaseOrderStatus;
+  financeStatus?: "Pending" | "Approved" | "Rejected";
+  financeSubmittedAt?: ISODateTime;
+  financeDecisionAt?: ISODateTime;
+  financeDecisionBy?: string;
+  placedAt?: ISODateTime;
+  items: PurchaseOrderItem[];
+  notes?: string;
+  received?: ISODate;
+  invoice?: PurchaseInvoiceAttachment | null;
+  discrepancyNotes?: string;
+}
+
+interface BranchPurchasingState {
+  orders: PurchaseOrder[];
+  requisitions: Requisition[];
+}
+```
+
+In the prototype, `BranchPurchasingState` is stored under `gis_purchasing_<branchId>`. The external inventory alert source uses the separate `gis_inventory_alerts` array described above. Integration payloads below use descriptive API field names such as `itemName`, `quantity`, and `unitCost`; map the internal `name`, `qty`, and `price` fields when publishing them.
+
+## Data Purchasing may pass to other modules
+
+### To Finance: PO confirmation request
+
+Send a PO when its requisition is converted and before the manager places the order:
+
+```text
+PurchaseOrderFinanceRequest
+  purchaseOrderId: string
+  requisitionId: string
+  branchId: string
+  branchName: string
+  requestedBy: string
+  procurementType: "Spot Purchasing"
+  vendorType: "Maxim Order" | "Local Store"
+  vendorCategory: "Nearby Store" | "Public Market" | "Other Local Store" | null
+  vendorName: string
+  orderDate: YYYY-MM-DD
+  expectedDeliveryDate: YYYY-MM-DD | null
+  items: [{ itemId?: string, itemName: string, quantity: number, unit: string, unitCost: number }]
+  totalAmount: number
+  currency: "PHP"
+  notes: string
+  status: "Pending Finance"
+```
+
+### To Inventory: confirmed receipt
+
+Only emit after the manager confirms receipt with the required invoice attached:
 
 ```text
 PurchaseOrderReceipt
   purchaseOrderId: string
-  supplierId: number
+  requisitionId: string
+  branchId: string
   receivedDate: YYYY-MM-DD
-  items:
-    itemName: string
-    quantity: number
-    unit: string
-    unitCost: number
+  items: [{ itemId?: string, itemName: string, quantityReceived: number, unit: string }]
   discrepancyNotes: string
+  invoice: { documentId?: string, fileName: string, mimeType: string }
 ```
 
-Inventory should treat the receipt as the event that creates stock movements. It must not mark a purchase order received itself.
+Inventory owns stock movements and on-hand balances. A PO that is pending Finance, approved but not placed, ordered, rejected, or cancelled must not create stock.
 
-### Operations module
+### To Finance: confirmed purchase expense
 
-Operations should consume approved or delivered ingredient quantities for production planning.
-
-```text
-ProcurementAvailability
-  itemName: string
-  quantityReceived: number
-  unit: string
-  expectedAvailabilityDate: YYYY-MM-DD
-  purchaseOrderId: string
-```
-
-Recipe and production requirements remain owned by Operations. Purchasing should expose supply information, not production rules.
-
-### Finance module
-
-Finance should use only confirmed received purchase orders as procurement expense inputs.
+After receipt confirmation, Finance may consume:
 
 ```text
 PurchaseExpense
   purchaseOrderId: string
-  supplierId: number
+  requisitionId: string
+  branchId: string
+  vendorName: string
   expenseDate: YYYY-MM-DD
-  category: string
-  amount: number
+  currency: "PHP"
+  items: [{ itemName: string, quantity: number, unit: string, unitCost: number, lineTotal: number }]
+  totalAmount: number
+  invoice: { documentId?: string, fileName: string, mimeType: string }
   status: "Received"
 ```
 
-Pending, approved, and cancelled orders must not create accounting expenses.
+The purchase invoice should be stored in a document service in production. The prototype keeps the selected PDF/image data in browser storage (maximum 2 MB per file) and is not suitable for durable or shared document storage.
 
-### Sales module
+## Prototype persistence and limitations
 
-Sales may read product-demand forecasts that are provided by Operations, but it should not modify supplier or purchase records directly.
-
-### Future authentication and integration
-
-Since Administration owns authentication and authorization across the application. In the future, it should provide central user context in place of `sampleManager` in `components/purchasing-header.js`, along with role-based permissions for purchasing actions.
-
-The disabled Logout control should also be connected to the central authentication flow. Authenticated purchasing users should be redirected to `modules/purchasing/dashboard/dashboard.html`, while unauthorized supplier edits and purchase-order approvals should be prevented.
-
-The sample manager profile is presentation data only and grants no permissions.
-
-## Shared integration rules
-
-1. Keep module-specific UI, CSS, and routes inside `modules/purchasing/`.
-2. Do not overwrite or rename files owned by other modules.
-3. Common styles, after team approval, should migrate only to `shared/styles/` with no duplication or override conflicts.
-4. A future service may replace `procurement-store.js`, but its consumers should depend on documented records rather than browser `localStorage`.
-5. Purchase totals are calculated as `quantity × unit price`.
-6. Approved and pending orders are operational states; only `Received` orders contribute to confirmed procurement spend.
-7. Supplier IDs must remain stable when integrating suppliers with orders and accounting records.
+- Purchase orders and requisitions are saved together in one branch-namespaced `localStorage` state key. Records include a `branchId`; the current static `demoManager` has one fixed demo branch.
+- Inventory alert input uses `gis_inventory_alerts` as described above.
+- Finance decisions are simulated in the PO register. There is no live Finance, Inventory, baker-feedback, or authentication integration.
+- Supplier master/list management is removed. Vendor names are entered on each PO and are not maintained as a Purchasing supplier registry.
+- PO procurement type is always `Spot Purchasing`; scheduled bulk ordering is not supported in this workflow.
+- New receipt confirmation requires a PDF, JPEG, PNG, or WebP invoice / acknowledgement receipt.
+- The bundled and migrated historical `Received` demo records predate the invoice gate and may not have an attachment; every new transition to `Received` requires one.
+- Existing legacy demo PO data under `gis_orders` is migrated into the current branch format on first load. The old supplier list is used only to label those historical records during migration; it is not shown or maintained.
+- Browser storage is for demonstration only. Production requires authenticated APIs, server-side branch authorization, durable persistence, and explicit Finance / Inventory integrations.
 
 ## Review checklist
 
-1. Open all five purchasing pages directly and confirm navigation and active items.
-2. Create a purchase order and verify it appears in the register and dashboard.
-3. Approve, receive, and cancel purchase orders; confirm status and spend updates.
-4. Add and edit a supplier.
-5. Generate each report category and test CSV/print actions.
-6. Export, reset, and restore local data.
-7. Check desktop, tablet, and mobile sizing.
-8. Check keyboard focus and browser console errors.
+1. Open the five routes above and verify Purchasing navigation.
+2. Create a requisition from a low-stock or baker-feedback alert; confirm the alert is linked and not offered a second time.
+3. Create a manual requisition with multiple items.
+4. Create a PO from an open requisition; verify the fixed procurement type, manual vendor field, and Local Store subtypes.
+5. Verify the PO is `Pending Finance`, record a demo Finance approval, and check that only then can it be marked `Ordered`.
+6. Confirm receipt cannot be completed without an accepted invoice file, then verify the PO becomes `Received`.
+7. Check dashboard, reports, exports, backup restore, and branch-scoped storage.
+8. Verify table pagination, page-size changes, filtered results, and full report exports.

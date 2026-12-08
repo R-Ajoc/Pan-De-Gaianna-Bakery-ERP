@@ -1,55 +1,63 @@
 import { initializeLayout } from '../components/purchasing-layout.js';
-import { loadSuppliers, loadOrders, getSupplier, orderTotal, money, escapeHtml, downloadBlob } from '../data/procurement-store.js';
+import {
+  demoManager, loadOrders, loadRequisitions, orderTotal, money, escapeHtml, downloadBlob,
+} from '../data/procurement-store.js';
+import { createTablePagination } from '../components/table-pagination.js';
 
 initializeLayout('dashboard', 'Purchasing Overview');
 
-const suppliers = loadSuppliers();
-const orders = loadOrders();
+const orders = loadOrders(demoManager.branchId);
+const requisitions = loadRequisitions(demoManager.branchId);
+const recentOrdersPagination = createTablePagination(
+  document.querySelector('#recentOrdersPagination'),
+  renderRecentOrders,
+);
 
 function renderDashboard() {
   const received = orders.filter(order => order.status === 'Received');
   const spent = received.reduce((sum, order) => sum + orderTotal(order), 0);
-  const pending = orders.filter(order => order.status === 'Pending').length;
-  const month = new Date().toISOString().slice(0, 7);
-  const thisMonth = received
-    .filter(order => (order.received || order.date).slice(0, 7) === month)
-    .reduce((sum, order) => sum + orderTotal(order), 0);
+  const financePending = orders.filter(order => order.status === 'Pending Finance').length;
+  const openRequisitions = requisitions.filter(requisition => requisition.status === 'Open').length;
 
   const kpis = [
-    ['Total Purchase Orders', orders.length, 'All recorded procurement orders', '▤'],
-    ['Total Procurement Spend', money(spent), 'Received purchases to date', '₱'],
-    ['Pending Approvals', pending, 'Orders awaiting manager action', '◷'],
-    ["This Month's Purchases", money(thisMonth), 'Received purchases this month', '↗'],
+    ['Total Purchase Orders', orders.length, 'All recorded Spot Purchasing orders', '▤'],
+    ['Confirmed Purchase Spend', money(spent), 'Received purchases with confirmed receipt', '₱'],
+    ['Awaiting Finance', financePending, 'POs awaiting Finance decision', '◷'],
+    ['Open Requisitions', openRequisitions, 'Requests ready for a PO', '＋'],
   ];
   document.querySelector('#kpis').innerHTML = kpis.map(([label, value, detail, symbol]) =>
     `<article class="card kpi"><div class="kpi-top"><span>${label}</span><span class="kpi-icon">${symbol}</span></div><strong>${value}</strong><small>${detail}</small></article>`).join('');
 
-  document.querySelector('#statusCards').innerHTML = ['Approved', 'Pending', 'Cancelled', 'Received'].map(status =>
-    `<article class="card status-card"><div><small><span class="status-dot dot-${status.toLowerCase()}"></span>${status} Orders</small><strong>${orders.filter(order => order.status === status).length}</strong></div><span class="muted">›</span></article>`).join('');
+  document.querySelector('#statusCards').innerHTML = ['Pending Finance', 'Approved', 'Ordered', 'Received'].map(status =>
+    `<article class="card status-card"><div><small><span class="status-dot dot-${status.toLowerCase().replace(/[^a-z0-9]+/g, '-')}"></span>${status}</small><strong>${orders.filter(order => order.status === status).length}</strong></div><span class="muted">›</span></article>`).join('');
 
   renderExpenseChart();
-  renderSupplierBars();
+  renderVendorBars();
   renderIngredientBars();
 
   const reports = [
     ['▣', 'Daily Purchase Report', 'Purchase orders for a selected day'],
     ['▦', 'Weekly Purchase Report', 'Weekly procurement activity'],
-    ['▤', 'Monthly Purchase Report', 'Monthly expense summaries'],
+    ['▤', 'Monthly Purchase Report', 'Monthly confirmed expense summaries'],
   ];
   document.querySelector('#quickReports').innerHTML = reports.map(([icon, title, detail]) =>
     `<article class="card report-tile"><div class="tile-icon">${icon}</div><h3>${title}</h3><p>${detail}</p></article>`).join('');
 
-  document.querySelector('#recentOrders').innerHTML = [...orders].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map(order =>
-    `<tr><td><b>${escapeHtml(order.id)}</b></td><td>${escapeHtml(getSupplier(suppliers, order.supplierId).name)}</td><td>${order.date}</td><td>${order.expected || '—'}</td><td>${money(orderTotal(order))}</td><td><span class="status ${order.status}">${order.status}</span></td></tr>`).join('');
+  renderRecentOrders();
 }
 
-function renderSupplierBars() {
+function renderRecentOrders() {
+  const recentOrders = [...orders].sort((a, b) => b.date.localeCompare(a.date));
+  document.querySelector('#recentOrders').innerHTML = recentOrdersPagination.render(recentOrders, order =>
+    `<tr><td><b>${escapeHtml(order.id)}</b></td><td>${escapeHtml(order.vendorName)}<br><small class="muted">${escapeHtml(order.vendorType)}</small></td><td>${escapeHtml(order.date)}</td><td>${escapeHtml(order.expected || '—')}</td><td>${money(orderTotal(order))}</td><td><span class="status status-${order.status.toLowerCase().replace(/[^a-z0-9]+/g, '-')}">${escapeHtml(order.status)}</span></td></tr>`);
+}
+
+function renderVendorBars() {
   const totals = {};
   orders.filter(order => order.status === 'Received').forEach(order => {
-    const name = getSupplier(suppliers, order.supplierId).name;
-    totals[name] = (totals[name] || 0) + orderTotal(order);
+    totals[order.vendorName] = (totals[order.vendorName] || 0) + orderTotal(order);
   });
-  renderBars('#supplierBars', Object.entries(totals).sort((a, b) => b[1] - a[1]).slice(0, 5), true);
+  renderBars('#vendorBars', Object.entries(totals).sort((a, b) => b[1] - a[1]).slice(0, 5), true);
 }
 
 function renderIngredientBars() {
@@ -71,7 +79,7 @@ function renderBars(selector, data, isMoney) {
 }
 
 function renderExpenseChart() {
-  const year = Number(document.querySelector('#yearFilter').value || 2026);
+  const year = Number(document.querySelector('#yearFilter').value || new Date().getFullYear());
   const labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const values = Array(12).fill(0);
   orders.filter(order => order.status === 'Received').forEach(order => {
@@ -124,19 +132,13 @@ function renderExpenseChart() {
 document.querySelector('#yearFilter').addEventListener('change', renderDashboard);
 window.addEventListener('resize', renderExpenseChart);
 document.querySelector('#export-orders').addEventListener('click', () => {
-  const rows = orders.map(order => ({
-    po: order.id,
-    supplier: getSupplier(suppliers, order.supplierId).name,
-    source: order.source,
-    order_date: order.date,
-    expected_delivery: order.expected,
-    received_date: order.received || '',
-    status: order.status,
-    total: orderTotal(order),
-  }));
-  const keys = Object.keys(rows[0]);
-  const csv = [keys.join(','), ...rows.map(row => keys.map(key => `"${String(row[key] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
-  downloadBlob(csv, 'gis-orders.csv', 'text/csv');
+  const headers = ['po', 'branch_id', 'requisition_id', 'procurement_type', 'vendor_type', 'vendor_name', 'order_date', 'expected_delivery', 'received_date', 'status', 'total'];
+  const rows = orders.map(order => [
+    order.id, order.branchId, order.requisitionId || '', 'Spot Purchasing', order.vendorType,
+    order.vendorName, order.date, order.expected || '', order.received || '', order.status, orderTotal(order),
+  ]);
+  const csv = [headers, ...rows].map(row => row.map(value => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  downloadBlob(csv, 'gis-purchase-orders.csv', 'text/csv');
 });
 
 renderDashboard();

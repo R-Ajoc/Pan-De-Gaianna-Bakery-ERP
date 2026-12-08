@@ -1,31 +1,91 @@
-import { seedSuppliers, seedOrders } from './sample-purchasing.js';
+import { seedAlerts, seedOrders } from './sample-purchasing.js';
+
+export const demoManager = Object.freeze({
+  id: 'manager-demo-001',
+  fullName: 'Bakery Manager',
+  initials: 'BM',
+  branchId: 'branch-pan-de-gaianna-main',
+  branchName: 'Pan De Gianna Bakery',
+});
 
 const clone = value => JSON.parse(JSON.stringify(value));
+const storageKey = (branchId = demoManager.branchId) => `gis_purchasing_${branchId}`;
 
-export function loadSuppliers() {
-  try { return JSON.parse(localStorage.getItem('gis_suppliers')) || clone(seedSuppliers); }
-  catch { return clone(seedSuppliers); }
+function readArray(key, fallback = []) {
+  const raw = localStorage.getItem(key);
+  if (!raw) return clone(fallback);
+  const value = JSON.parse(raw);
+  if (!Array.isArray(value)) throw new TypeError(`Expected an array in local storage key "${key}".`);
+  return value;
 }
 
-export function loadOrders() {
-  try { return JSON.parse(localStorage.getItem('gis_orders')) || clone(seedOrders); }
-  catch { return clone(seedOrders); }
+function migrateLegacyOrders() {
+  const legacyOrders = readArray('gis_orders');
+  if (!legacyOrders.length) return null;
+
+  const legacySuppliers = readArray('gis_suppliers');
+  return legacyOrders.map(order => ({
+    ...order,
+    branchId: demoManager.branchId,
+    branchName: demoManager.branchName,
+    requisitionId: order.requisitionId || '',
+    procurementType: 'Spot Purchasing',
+    vendorType: 'Local Store',
+    vendorCategory: 'Other Local Store',
+    vendorName: legacySuppliers.find(supplier => supplier.id === Number(order.supplierId))?.name || 'Legacy vendor',
+    financeStatus: order.status === 'Pending' ? 'Pending' : 'Approved',
+    status: order.status === 'Pending' ? 'Pending Finance' : order.status,
+    invoice: order.invoice || null,
+  }));
 }
 
-export function saveProcurement(suppliers, orders) {
-  localStorage.setItem('gis_suppliers', JSON.stringify(suppliers));
-  localStorage.setItem('gis_orders', JSON.stringify(orders));
+function loadState(branchId = demoManager.branchId) {
+  const key = storageKey(branchId);
+  const raw = localStorage.getItem(key);
+  if (raw) {
+    const state = JSON.parse(raw);
+    if (!state || !Array.isArray(state.orders) || !Array.isArray(state.requisitions)) {
+      throw new TypeError(`Expected orders and requisitions in local storage key "${key}".`);
+    }
+    return {
+      orders: state.orders.filter(order => order.branchId === branchId),
+      requisitions: state.requisitions.filter(requisition => requisition.branchId === branchId),
+    };
+  }
+
+  const migrated = branchId === demoManager.branchId ? migrateLegacyOrders() : null;
+  const orders = migrated || clone(seedOrders).filter(order => order.branchId === branchId);
+  const state = { orders, requisitions: [] };
+  localStorage.setItem(key, JSON.stringify(state));
+  return state;
 }
 
-export function resetProcurement() {
-  const suppliers = clone(seedSuppliers);
-  const orders = clone(seedOrders);
-  saveProcurement(suppliers, orders);
-  return { suppliers, orders };
+export function loadOrders(branchId = demoManager.branchId) {
+  return loadState(branchId).orders;
 }
 
-export function getSupplier(suppliers, id) {
-  return suppliers.find(supplier => supplier.id === Number(id)) || { name: 'Unknown supplier' };
+export function loadRequisitions(branchId = demoManager.branchId) {
+  return loadState(branchId).requisitions;
+}
+
+export function loadInventoryAlerts(branchId = demoManager.branchId) {
+  const alerts = readArray('gis_inventory_alerts', seedAlerts);
+  return alerts.filter(alert => alert.branchId === branchId);
+}
+
+export function saveProcurement(orders, requisitions, branchId = demoManager.branchId) {
+  if (orders.some(order => order.branchId !== branchId)
+    || requisitions.some(requisition => requisition.branchId !== branchId)) {
+    throw new Error('Cannot save purchasing records for a different branch.');
+  }
+  localStorage.setItem(storageKey(branchId), JSON.stringify({ orders, requisitions }));
+}
+
+export function resetProcurement(branchId = demoManager.branchId) {
+  const orders = clone(seedOrders).filter(order => order.branchId === branchId);
+  const requisitions = [];
+  saveProcurement(orders, requisitions, branchId);
+  return { orders, requisitions };
 }
 
 export function orderTotal(order) {

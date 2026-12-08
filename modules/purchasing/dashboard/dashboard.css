@@ -75,14 +75,17 @@
     background: var(--success);
 }
 
-.purchasing-app .dot-pending {
+.purchasing-app .dot-pending,
+.purchasing-app .dot-pending-finance {
     background: var(--warning);
 }
 
+.purchasing-app .dot-rejected,
 .purchasing-app .dot-cancelled {
     background: var(--danger);
 }
 
+.purchasing-app .dot-ordered,
 .purchasing-app .dot-received {
     background: var(--info);
 }
