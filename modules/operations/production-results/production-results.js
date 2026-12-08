@@ -84,6 +84,7 @@ function renderNextAction(){
   button.hidden=next.type==='none';button.textContent=next.label||'';button.dataset.action=next.type;
   button.disabled=dirty;
   find('#result-next-reason').textContent=dirty&&next.type!=='none'?'Save your changes before continuing.':next.reason;
+  renderProductionTimeline(find('#result-timeline'),order.progress,{actionButton:button});
 }
 
 function renderDetails(){
@@ -113,7 +114,6 @@ function renderDetails(){
   save.textContent=record?'Save changes':'Save results';
   save.className=`result-button ${record?'secondary':'primary'}`;
   find('#result-form-actions').dataset.locked=String(locked);
-  renderProductionTimeline(find('#result-timeline'),order.progress);
   const transfer=record?.transfer;
   summary(find('#transfer-summary'),[['Accepted for transfer',record?pieces(record.accepted):'Save output and quality first'],['Transfer status',transfer?.status||(record?.accepted===0?'Not required — no accepted products':'Prepared automatically on submission')],...(transfer?[['Transfer reference',transfer.reference],['Transfer quantity',pieces(transfer.quantity)],['Inventory receipt',transfer.receipt?.reference||'Awaiting Inventory confirmation'],['Received quantity',transfer.receipt?pieces(transfer.receipt.quantity):'Not confirmed']]:[])]);
   find('#completion-reason').textContent=record?.finalized?'Production is finalized.':finalizeBlocker(order,record)||'The result and required Inventory receipt are complete.';

@@ -1,7 +1,7 @@
 import { productionOrderSeeds } from './production-order-seed.js';
 import { sampleRecipes } from './sample-recipes.js';
 import { readHandoffs } from './handoff-store.js';
-import { assignedBranch } from './operations-context.js';
+import { assignedBranch, currentActor } from './operations-context.js';
 
 // Shared mock Inventory boundary. Replace this adapter with Inventory's atomic
 // check/deduct/start endpoint. Never write a second deduction from Results.
@@ -73,7 +73,7 @@ export function processBatch(order, inventoryProvider, branch=assignedBranch) {
   });
   if (!materials.length) throw new Error('A recipe with ingredient requirements is required.');
   const record={reference:`USE-${branch.id}-${order.reference}`,branchId:branch.id,orderReference:order.reference,batchReference:order.batchReference,
-    recipeReference:order.recipeReference,processedAt:new Date().toISOString(),materials};
+    recipeReference:order.recipeReference,processedAt:new Date().toISOString(),processedBy:currentActor(),materials};
   try {
     if (!globalThis.localStorage) throw new Error('Storage unavailable');
     // One persisted record is both the start event and the deduction evidence.

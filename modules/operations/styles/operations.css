@@ -107,18 +107,52 @@
 .shortage-dialog [hidden] { display:none; }
 @media(max-width:600px) { .shortage-dialog-header,.shortage-dialog-actions { align-items:flex-start; flex-wrap:wrap; } .shortage-dialog-actions button { flex:1 1 180px; } }
 
-.operations-app .batch-timeline { list-style:none; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; margin:20px 0; padding:0; }
-.operations-app .batch-step { padding:14px 12px; border:1px solid var(--border); border-radius:8px; background:var(--white); min-width:0; }
-.operations-app .batch-step-number { display:flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:var(--cream); border:1px solid var(--border); font-size:12px; margin-bottom:10px; }
-.operations-app .batch-step strong { display:block; font-size:13px; font-weight:600; }
-.operations-app .batch-step :is(.batch-step-state,time,small) { display:block; font-size:11px; line-height:1.5; color:var(--muted); margin-top:6px; overflow-wrap:anywhere; }
-.operations-app .batch-step.is-done .batch-step-number { background:#edf7ee; color:var(--success); border-color:#c7dfca; }
-.operations-app .batch-step.is-current { border-color:var(--cinnamon); background:var(--cream); }
-.operations-app .batch-step.is-blocked { border-color:var(--wheat); background:#fff8e8; }
-.operations-app .batch-step.is-blocked .batch-step-state { color:var(--warning); }
-.operations-app .batch-start-checks summary { cursor:pointer; color:var(--cinnamon); padding-block:10px; }
-@media(max-width:1100px) { .operations-app .batch-timeline { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-@media(max-width:600px) { .operations-app .batch-timeline { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+/* Batch progress stepper: connected markers, checkmarks for done steps, text state labels
+   (never colour alone), non-interactive, and a vertical layout on narrow screens. */
+.operations-app .batch-timeline { --marker: 28px; list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 20px 0 0; padding: 0; }
+.operations-app .batch-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; padding: 0 6px; text-align: center; cursor: default; }
+.operations-app .batch-step:not(:first-child)::before { content: ""; position: absolute; top: calc(var(--marker) / 2 - 1px); right: calc(50% + var(--marker) / 2 + 4px); left: calc(-50% + var(--marker) / 2 + 4px); height: 2px; border-radius: 2px; background: var(--border); }
+.operations-app .batch-step.is-reached::before { background: var(--success); }
+.operations-app .batch-step-marker { position: relative; z-index: 1; display: grid; place-items: center; flex-shrink: 0; width: var(--marker); height: var(--marker); border: 1px solid var(--border); border-radius: 50%; background: var(--white); color: var(--muted); font-size: var(--font-size-meta); font-weight: 600; font-variant-numeric: tabular-nums; }
+.operations-app .batch-step-marker .icon { width: 15px; height: 15px; stroke-width: 2.4; }
+.operations-app .batch-step-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.operations-app .batch-step-title { font-size: 13px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.operations-app .batch-step-state, .operations-app .batch-step-meta, .operations-app .batch-step-detail { font-size: 11px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+.operations-app .batch-step-meta { color: var(--text); }
+.operations-app .batch-step-detail { margin-top: 2px; }
+/* Done */
+.operations-app .batch-step.is-done .batch-step-marker { border-color: var(--success); background: var(--success); color: var(--white); }
+.operations-app .batch-step.is-done .batch-step-state { color: var(--success); }
+.operations-app .batch-step.is-historical .batch-step-marker { border-color: #c7dfca; background: #edf7ef; color: var(--success); }
+/* Current */
+.operations-app .batch-step.is-current .batch-step-marker { border: 2px solid var(--cinnamon); background: var(--cream); color: var(--espresso); box-shadow: 0 0 0 4px #a66a3f1f; }
+.operations-app .batch-step.is-current .batch-step-title { color: var(--espresso); }
+.operations-app .batch-step.is-current .batch-step-state { color: var(--cinnamon); font-weight: 600; }
+/* Problem states */
+.operations-app .batch-step.is-blocked .batch-step-marker { border: 2px solid var(--warning); background: #fff6df; color: var(--warning); box-shadow: 0 0 0 4px #92400e14; }
+.operations-app .batch-step.is-blocked .batch-step-state { color: var(--warning); font-weight: 600; }
+.operations-app .batch-step.is-not-required { opacity: .7; }
+.operations-app .batch-step.is-not-required .batch-step-marker { border-style: dashed; }
+.operations-app .batch-step.is-pending .batch-step-title { color: var(--muted); font-weight: 500; }
+/* Next-step callout */
+.operations-app .batch-step-callout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 20px 0; padding: 14px 16px; border: 1px solid var(--border); border-left: 3px solid var(--cinnamon); border-radius: var(--radius); background: var(--cream); }
+.operations-app .batch-step-callout > div { flex: 1 1 280px; min-width: 0; }
+.operations-app .batch-step-callout.is-blocked { border-left-color: var(--warning); background: #fff8e8; }
+.operations-app .batch-step-callout.is-finished { border-left-color: var(--success); }
+.operations-app .batch-step-callout-title { font-weight: 600; color: var(--espresso); }
+.operations-app .batch-step-callout-count { margin-right: 8px; color: var(--muted); font-size: var(--font-size-meta); font-weight: 500; }
+.operations-app .batch-step-callout-reason { margin-top: 4px; color: var(--muted); font-size: var(--font-size-meta); line-height: 1.6; }
+.operations-app .batch-start-checks summary { cursor: pointer; color: var(--cinnamon); padding-block: 10px; }
+/* Narrow screens: vertical stepper with the connector running down the marker column. */
+@media (max-width: 760px) {
+  .operations-app .batch-timeline { grid-template-columns: 1fr; }
+  .operations-app .batch-step { flex-direction: row; align-items: flex-start; gap: 12px; padding: 0 0 18px; text-align: left; }
+  .operations-app .batch-step:last-child { padding-bottom: 0; }
+  .operations-app .batch-step:not(:first-child)::before { display: none; }
+  .operations-app .batch-step:not(:last-child)::after { content: ""; position: absolute; top: calc(var(--marker) + 4px); bottom: 4px; left: calc(var(--marker) / 2 - 1px); width: 2px; border-radius: 2px; background: var(--border); }
+  .operations-app .batch-step:is(.is-done,.is-historical):not(:last-child)::after { background: var(--success); }
+  .operations-app .batch-step-body { padding-top: 4px; }
+}
 
 /* Shared action spacing; segmented views and tabs keep their connected layout. */
 .operations-app .action-group { display:flex; flex-wrap:wrap; align-items:center; gap:var(--action-gap); }

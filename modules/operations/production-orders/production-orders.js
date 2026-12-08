@@ -282,11 +282,14 @@ function renderDetails() {
   find('#order-schedule').textContent = `${formatPlanDate(order.date)} · ${formatPlanTime(order.startTime)}`;
   find('#order-plan-link').textContent = order.planReference;
   find('#order-plan-link').href = `../production-plans/production-plans.html?plan=${encodeURIComponent(order.planReference)}`;
-  find('#order-stage').textContent = order.stage;
-  renderProductionTimeline(find('#order-timeline'),order.progress);
+  // The stepper's callout states the current step; a separate stage line would only repeat it.
+  find('#order-stage').hidden = true;
   find('#order-next-action').hidden = next.type === 'none';
   find('#order-next-action').textContent = next.label;
   find('#order-next-reason').textContent = next.reason;
+  renderProductionTimeline(find('#order-timeline'), order.progress, { actionButton: find('#order-next-action') });
+  // Before a batch starts, its checks are the next thing to review, so show them open.
+  find('#start-requirements').open = ['Ready', 'On hold'].includes(order.status) && !order.cancellationRequest;
   find('#order-actions-menu').hidden = closed || Boolean(order.cancellationRequest);
   find('#order-priority').hidden = (
     closed

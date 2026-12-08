@@ -51,3 +51,15 @@ test('zero accepted output does not require a fabricated finished-goods transfer
   assert.equal(progress.goodsNeeded,false);assert.equal(progress.returnsNeeded,false);
   assert.equal(progress.action.type,'finalize');
 });
+
+test('step titles follow state, so the current step reads as the next action and never as done',()=>{
+  const ready=batchProgress(order);
+  assert.equal(ready.stage,'Ready to start');
+  assert.deepEqual(ready.steps.map(step=>step.title),['Checks passed','Start batch','Results','Submission','Inventory confirmation','Completion']);
+  const held=batchProgress({...order,status:'On hold',materials:[{...order.materials[0],available:9}]});
+  assert.equal(held.steps[0].title,'Checks blocked');
+  const saved=batchProgress({...active,startedBy:'Alex Reyes'},{...draft,savedBy:'Alex Reyes'});
+  assert.equal(saved.steps[1].title,'Started');assert.equal(saved.steps[1].by,'Alex Reyes');
+  assert.equal(saved.steps[2].by,'Alex Reyes');assert.equal(saved.steps[3].title,'Submit to Inventory');
+  assert.equal(saved.steps[3].by,undefined,'Pending steps never claim an actor');
+});

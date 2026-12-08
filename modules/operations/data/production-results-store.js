@@ -1,4 +1,5 @@
 import { submitHandoff, submitHandoffs } from './handoff-store.js';
+import { currentActor } from './operations-context.js';
 import { getProductionOrders } from './production-orders-store.js';
 import { readResultRecords, writeResultRecords } from './production-results-state.js';
 import { validateResult, resultEditBlocker, finalizeBlocker, productionReportPayload, unusedMaterials } from './production-results-model.js';
@@ -11,7 +12,7 @@ export function saveProductionResult(reference,draft) {
   validateResult(order,draft);
   const number=Math.max(0,...Object.values(records).map(record=>Number(record.reference.split('-')[1])||0))+1;
   records[reference]={reference:records[reference]?.reference||`RES-${String(number).padStart(3,'0')}`,orderReference:reference,revision:(records[reference]?.revision||0)+1,
-    savedAt:new Date().toISOString(),actual:draft.actual,accepted:draft.accepted,defective:draft.defective,defectReason:draft.defective?draft.defectReason.trim():'',
+    savedAt:new Date().toISOString(),savedBy:currentActor(),actual:draft.actual,accepted:draft.accepted,defective:draft.defective,defectReason:draft.defective?draft.defectReason.trim():'',
     materials:draft.materials.map(line=>({...line,wasteReason:line.waste?line.wasteReason.trim():''})),finalized:false};
   writeResultRecords(records);return getProductionResultSnapshot();
 }
@@ -30,7 +31,7 @@ export function finalizeProductionResult(reference) {
   const order=orderFor(reference),records=readResultRecords(),record=records[reference];
   if(record?.finalized)return getProductionResultSnapshot();
   const blocker=finalizeBlocker(order,record);if(blocker)throw new Error(blocker);
-  record.finalized=true;record.finalizedAt=new Date().toISOString();writeResultRecords(records);
+  record.finalized=true;record.finalizedAt=new Date().toISOString();record.finalizedBy=currentActor();writeResultRecords(records);
   return getProductionResultSnapshot();
 }
 
