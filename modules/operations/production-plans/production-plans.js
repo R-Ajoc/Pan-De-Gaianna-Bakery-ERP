@@ -13,6 +13,7 @@ import {
 import { demandPlanCandidates } from '../data/planning-model.js';
 import { filterDemands, demandPlanningStatus } from './demand-list.js';
 import { getProductionOrders } from '../data/production-orders-store.js';
+import { materialReceiptStatus, orderStatusTones } from '../production-orders/order-list.js';
 import {
   filterPlans,
   planExecutionSummary,
@@ -743,8 +744,21 @@ function renderPriority(plan) {
   }
 }
 
+function orderCell(value, className = '') {
+  const element = document.createElement('td');
+  element.className = className;
+  element.append(value);
+  return element;
+}
+
 function renderOrders(plan) {
-  const orders = getProductionOrders().filter(order => order.planReference === plan.reference);
+  const orders = getProductionOrders()
+    .filter(order => order.planReference === plan.reference)
+    .sort((first, second) => (
+      first.date.localeCompare(second.date)
+      || first.startTime.localeCompare(second.startTime)
+      || first.reference.localeCompare(second.reference)
+    ));
   const destination = `../production-orders/production-orders.html?plan=${encodeURIComponent(plan.reference)}`;
   find('#linked-orders').href = destination;
   find('#orders-toolbar').hidden = !orders.length;
@@ -757,37 +771,72 @@ function renderOrders(plan) {
     region.setAttribute('role', 'region');
     region.setAttribute('aria-label', 'Linked production orders');
     const table = document.createElement('table');
-    table.className = 'plan-table';
+    table.className = 'plan-table plan-orders-table';
+    const caption = textElement('caption', `Production orders released from ${plan.reference}`, 'sr-only');
     const head = document.createElement('thead');
     const headings = document.createElement('tr');
-    for (const title of ['Order / batch', 'Product', 'Quantity', 'Status', '']) {
-      const cell = textElement('th', title);
-      cell.scope = 'col';
+    for (const [title, className] of [
+      ['Order / batch', ''],
+      ['Product', ''],
+      ['Planned quantity', 'numeric'],
+      ['Schedule', ''],
+      ['Production status', ''],
+      ['Ingredients', ''],
+      ['', ''],
+    ]) {
+      const heading = textElement('th', title, className);
+      heading.scope = 'col';
       if (!title) {
-        cell.append(textElement('span', 'Actions', 'sr-only'));
+        heading.append(textElement('span', 'Navigation', 'sr-only'));
       }
-      headings.append(cell);
+      headings.append(heading);
     }
     head.append(headings);
     const body = document.createElement('tbody');
     for (const order of orders) {
+      const orderUrl = `${destination}&order=${encodeURIComponent(order.reference)}`;
       const identity = document.createElement('div');
-      identity.append(
-        textElement('span', order.reference),
-        textElement('small', order.batchReference, 'plan-secondary-text'),
+      const link = textElement('a', order.reference, 'plan-order-link');
+      link.href = orderUrl;
+      link.setAttribute('aria-label', `View production order ${order.reference}`);
+      identity.append(link, textElement('small', order.batchReference, 'plan-secondary-text'));
+      const schedule = document.createElement('div');
+      schedule.append(
+        textElement('span', formatPlanDate(order.date)),
+        textElement('small', formatPlanTime(order.startTime), 'plan-secondary-text'),
       );
-      const action = textElement('a', 'View order', 'plan-button view-plan');
-      action.href = `${destination}&order=${encodeURIComponent(order.reference)}`;
-      action.setAttribute('aria-label', `View production order ${order.reference}`);
-      body.append(row([
-        identity,
-        order.product,
-        amount(order.quantity, order.unit),
-        order.status,
-        action,
-      ]));
+      const status = document.createElement('div');
+      status.append(textElement('span', order.status, `plan-order-badge ${orderStatusTones[order.status] || 'muted'}`));
+      if (!['Production in progress', 'Ready to start', 'Completed', 'Cancelled'].includes(order.stage)) {
+        status.append(textElement('small', order.stage, 'plan-secondary-text'));
+      }
+      const chevron = textElement('span', '', 'plan-row-chevron');
+      chevron.setAttribute('aria-hidden', 'true');
+      chevron.innerHTML = icon('chevron');
+      const orderRow = document.createElement('tr');
+      orderRow.className = 'plan-navigable-row';
+      orderRow.append(
+        orderCell(identity),
+        orderCell(order.product),
+        orderCell(amount(order.quantity, order.unit), 'numeric'),
+        orderCell(schedule),
+        orderCell(status),
+        orderCell(materialReceiptStatus(order)),
+        orderCell(chevron, 'plan-navigation-cell'),
+      );
+      orderRow.addEventListener('click', event => {
+        if (
+          event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
+          || event.target.closest('a, button, input, select, textarea')
+          || window.getSelection()?.toString()
+        ) {
+          return;
+        }
+        location.assign(orderUrl);
+      });
+      body.append(orderRow);
     }
-    table.append(head, body);
+    table.append(caption, head, body);
     region.append(table);
     find('#linked-order-list').append(region);
   }

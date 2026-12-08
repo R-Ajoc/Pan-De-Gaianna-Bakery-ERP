@@ -14,7 +14,7 @@ import {
 } from '../data/production-orders-store.js';
 import { formatPlanDate, formatPlanTime } from '../production-plans/plan-list.js';
 import { getInstructionEntries, formatQuantity } from '../recipes/recipe-list.js';
-import { allMaterialsIssued, materialReceiptStatus, orderNextAction, filterOrderWorklist } from './order-list.js';
+import { allMaterialsIssued, materialReceiptStatus, orderNextAction, filterOrderWorklist, orderStatusTones } from './order-list.js';
 
 initializeLayout('production-orders', 'Production Orders');
 const find = selector => document.querySelector(selector);
@@ -71,14 +71,7 @@ function summary(
 }
 
 function statusBadge(status) {
-  const tone = {
-    Ready: 'info',
-    'In progress': 'warning',
-    'On hold': 'danger',
-    Completed: 'success',
-    Cancelled: 'muted',
-  }[status];
-  return textElement('span', status, `order-badge ${tone || 'muted'}`);
+  return textElement('span', status, `order-badge ${orderStatusTones[status] || 'muted'}`);
 }
 
 function todayDate() {

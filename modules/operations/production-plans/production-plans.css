@@ -783,3 +783,20 @@
 .operations-app .plan-record-actions { gap:var(--action-gap); }
 .operations-app .demand-row-actions { gap:var(--action-gap); }
 .operations-app .plan-button { white-space:normal; text-align:center; }
+
+/* Plan detail · Production orders tab: same columns, badges and row behaviour as the Production Orders list. */
+.operations-app .plan-orders-table { min-width: 900px; }
+.operations-app .plan-orders-table :is(th,td) { padding-inline: 20px; vertical-align: middle; }
+.operations-app .plan-orders-table .numeric { white-space: nowrap; }
+.operations-app .plan-order-link { display: inline-block; padding-block: 6px; color: var(--cinnamon); font-weight: 500; white-space: nowrap; }
+.operations-app .plan-order-link:hover { text-decoration: underline; }
+.operations-app .plan-orders-table .plan-secondary-text { display: block; }
+.operations-app .plan-navigation-cell { width: 48px; }
+.operations-app .plan-order-badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: var(--font-size-meta); white-space: nowrap; }
+.operations-app .plan-order-badge.info { color: var(--info); background: #eff6ff; }
+.operations-app .plan-order-badge.warning { color: var(--warning); background: #fff6df; }
+.operations-app .plan-order-badge.danger { color: var(--danger); background: #fef2f2; }
+.operations-app .plan-order-badge.success { color: var(--success); background: #edf7ef; }
+.operations-app .plan-order-badge.muted { color: var(--muted); background: #f4f2ef; }
+.operations-app #orders-toolbar { justify-content: flex-end; }
+@media (max-width: 700px) { .operations-app .plan-orders-table :is(th,td) { padding-inline: 16px; } }

@@ -1,5 +1,13 @@
 import { filterProductionOrders, startBlocker } from '../data/production-orders-model.js';
 
+export const orderStatusTones = {
+  Ready: 'info',
+  'In progress': 'warning',
+  'On hold': 'danger',
+  Completed: 'success',
+  Cancelled: 'muted',
+};
+
 export function allMaterialsIssued(order) {
   return (
     order.materials.length > 0
