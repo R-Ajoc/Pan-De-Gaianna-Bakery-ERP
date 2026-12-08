@@ -1,3 +1,4 @@
+import { assignedBranch } from './operations-context.js';
 import { readReceiverState, writeReceiverState } from './mock-receiver-state.js';
 import { getPlanningSnapshot } from './planning-store.js';
 import { getProductionOrders } from './production-orders-store.js';
@@ -40,7 +41,7 @@ export function receiveHandoff(reference, action) {
   const state = readReceiverState(), handoff = readHandoffs().find(item => item.reference === reference);
   if (!handoff) throw new Error('Submission not found.');
   if (action === 'replenish' && state.replenishments[reference]) return;
-  if (action !== 'replenish' && state.responses[reference]) return;
+  if (action !== 'replenish' && state.responses[reference] && !(action==='purchase' && state.responses[reference].decision==='Acknowledged by Purchasing')) return;
   const payload = handoff.payload;
   const at = new Date().toISOString();
   let response = {decision:'Received', reference:`ACK-${reference.slice(4)}`, receivedAt:at};
@@ -49,14 +50,17 @@ export function receiveHandoff(reference, action) {
     if (action === 'approve') submitHandoff('purchasing-shortage', handoff.source, 'Purchasing', payload);
     response = {...response, decision:action === 'approve' ? 'Approved and forwarded to Purchasing' : 'Rejected'};
   } else if (handoff.kind === 'purchasing-shortage') {
+    if(payload.branchId && payload.branchId!==assignedBranch.id)throw new Error('This request belongs to another branch.');
     if (action === 'replenish') {
-      if (!state.responses[reference]) throw new Error('Purchasing must acknowledge the request first.');
-      state.replenishments[reference] = {reference:`DEL-${reference.slice(4)}`, receivedAt:at, lines:payload.shortages};
+      if (state.responses[reference]?.decision!=='Purchase arranged') throw new Error('Purchasing must process the purchase before Inventory can receive it.');
+      if(!Array.isArray(payload.shortages)||!payload.shortages.length||payload.shortages.some(line=>!line.name||!line.unit||!Number.isFinite(line.shortage)||line.shortage<=0))throw new Error('Valid shortage quantities are required.');
+      state.replenishments[reference] = {reference:`DEL-${reference.slice(4)}`, receivedAt:at, branchId:payload.branchId||assignedBranch.id, lines:payload.shortages};
       writeReceiverState(state);
       return;
     }
-    if (action !== 'acknowledge') throw new Error('Invalid Purchasing action.');
-    response.decision = 'Acknowledged by Purchasing';
+    if (!['purchase','reject'].includes(action)) throw new Error('Purchasing must process or reject this request.');
+    response.decision = action==='reject'?'Rejected':'Purchase arranged';
+    response.processedAt=at;
   } else if (handoff.kind === 'material-request') {
     if (action !== 'issue') throw new Error('Choose material issuance.');
     const order = getProductionOrders().find(item => item.reference === payload.order);

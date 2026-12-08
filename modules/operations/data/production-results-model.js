@@ -14,7 +14,7 @@ export function resultEditBlocker(order,record) {
   if(order.status!=='In progress')return 'Production must be started before results can be recorded.';
   if(order.planningStatus!=='Confirmed'||!order.authorized)return 'A confirmed plan and authorized order are required.';
   if(order.cancellationRequest)return 'A cancellation request is awaiting review.';
-  if(!order.materials.length||order.materials.some(material=>material.issued<material.required)||!order.receiptAcknowledged)return 'Complete material issuance and receipt acknowledgement first.';
+  if(!order.materials.length||order.materials.some(material=>material.issued<material.required)||!order.receiptAcknowledged)return order.automaticMaterials?'Start production to record the ingredient deduction first.':'Complete material issuance and receipt acknowledgement first.';
   if(record?.transfer?.submittedAt||record?.transfer?.receipt)return record.transfer.status==='Received'?'Inventory has received the transfer. The recorded quantities are locked.':'The transfer is awaiting Inventory review. The submitted record is locked.';
   if(record?.inventoryReport?.submittedAt)return 'The production report is submitted. Recorded quantities are locked.';
   return '';
@@ -39,7 +39,7 @@ export function finalizeBlocker(order,record) {
   if(!record)return 'Save the production result first.';
   if(record.finalized)return 'Production is already finalized.';
   if(order.status!=='In progress'||order.cancellationRequest)return 'An active order without pending cancellation is required.';
-  if(order.planningStatus!=='Confirmed'||!order.authorized||!order.receiptAcknowledged||!order.materials.length||order.materials.some(material=>material.issued<material.required))return 'Order authorization and acknowledged material issuance are required.';
+  if(order.planningStatus!=='Confirmed'||!order.authorized||!order.receiptAcknowledged||!order.materials.length||order.materials.some(material=>material.issued<material.required))return 'Order authorization and the recorded batch ingredient allocation are required.';
   try{validateResult(order,record);}catch(error){return error.message;}
   if(record.revision && !record.inventoryReport?.receivedAt)return 'Inventory must acknowledge the production consumption and waste report.';
   if(record.revision && unusedMaterials(order,record).length && !record.materialReturn?.receivedAt)return 'Inventory must confirm unused-material returns.';

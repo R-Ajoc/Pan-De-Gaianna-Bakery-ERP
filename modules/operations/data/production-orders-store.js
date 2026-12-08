@@ -1,6 +1,9 @@
+import { batchProgress } from './production-progress.js';
+import { processBatch, readProcessedBatches } from './batch-inventory-adapter.js';
+import { assignedBranch } from './operations-context.js';
 // Includes Admin-released batches and mock Inventory receiver events.
 import { readReceiverState } from './mock-receiver-state.js';
-import { getPlanningSnapshot } from './planning-store.js';
+import { getPlanningSnapshot, getBranchInventory } from './planning-store.js';
 import { buildProductionOrders, startBlocker } from './production-orders-model.js';
 import { readResultRecords } from './production-results-state.js';
 
@@ -18,12 +21,27 @@ function load() {
 export function getProductionOrders(){
   const results=readResultRecords();
   const receiver=readReceiverState();
-  return buildProductionOrders(getPlanningSnapshot().plans,structuredClone(load()),receiver.releases,receiver).map(order=>{
+  const inventory=getBranchInventory();
+  const projected=buildProductionOrders(getPlanningSnapshot().plans,structuredClone(load()),receiver.releases,receiver).filter(order=>!order.branchId||order.branchId===assignedBranch.id).map(order=>{
+    const processed=inventory.batches[`${assignedBranch.id}|${order.reference}`];
+    const allocated=inventory.allocations[order.reference]||[];
+    order={...order,branchId:assignedBranch.id,automaticMaterials:true,
+      deductionReference:processed?.reference||order.issuanceReference,
+      startedAt:processed?.processedAt,
+      receiptAcknowledged:processed?true:order.receiptAcknowledged,
+      materials:order.materials.map(line=>{
+        const owned=allocated.find(item=>item.name===line.name&&item.unit===line.unit)?.required||0;
+        const balance=inventory.materials.find(item=>item.name===line.name&&item.unit===line.unit)?.quantity;
+        return {...line,stockAvailable:balance,issued:processed?line.required:line.issued,available:balance==null?null:Number((balance+owned).toFixed(6))};
+      })};
+    if (!['Completed','Cancelled','In progress'].includes(order.status)) order.status=order.materials.length&&order.materials.every(line=>line.available!=null&&line.available+1e-8>=line.required)?'Ready':'On hold';
+    if (processed && !['Cancelled','Completed'].includes(order.status)) order={...order,status:'In progress'};
     const result=results[order.reference];
-    if(!result||order.status==='Cancelled')return order;
-    if(result.finalized)return {...order,status:'Completed',stage:'Batch finished'};
-    return {...order,stage:result.transfer?.receipt?'Awaiting finalization':result.transfer?.submittedAt?'Awaiting Inventory receipt':result.transfer?'Transfer prepared':result.accepted===0?'Awaiting finalization':'Output recorded'};
+    if(result?.finalized&&order.status!=='Cancelled')return {...order,status:'Completed'};
+    return order;
   });
+  return projected.map(order=>{const progress=batchProgress(order,results[order.reference]);return {...order,stage:progress.stage,progress};});
+
 }
 function commit(next) {
   try {if(!globalThis.localStorage)throw new Error('Unavailable');globalThis.localStorage.setItem(orderStorageKey,JSON.stringify({version:1,orders:next}));}
@@ -47,8 +65,12 @@ export function acknowledgeOrderReceipt(reference) {
   return changeOrder(reference,{receiptAcknowledged:true});
 }
 export function startOrder(reference) {
-  const blocker=startBlocker(findOrder(reference));if(blocker)throw new Error(blocker);
-  return changeOrder(reference,{started:true});
+  const order=findOrder(reference);
+  if (['Completed','Cancelled'].includes(order.status)) throw new Error('This order is closed.');
+  if (readProcessedBatches()[`${assignedBranch.id}|${reference}`]) return getProductionOrders();
+  const blocker=startBlocker(order);if(blocker)throw new Error(blocker);
+  processBatch(order,getBranchInventory);
+  return getProductionOrders();
 }
 export function requestOrderCancellation(reference,reason) {
   const order=findOrder(reference);

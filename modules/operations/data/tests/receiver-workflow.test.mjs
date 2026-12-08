@@ -15,14 +15,11 @@ test('Admin release, Purchasing replenishment, Inventory issuance and result rec
     const reference = planning.planDemand('DEM-004');
     assert.throws(()=>receiver.reviewPlan(reference,'Confirmed'), /Check/);
     planning.checkPlanMaterials(reference);
-    planning.prepareShortageRequest(reference);
-    let plan = planning.getPlanningSnapshot().plans.find(item=>item.reference===reference);
-    const shortage = handoffs.submitHandoff('shortage-review',plan.shortageRequest.reference,'Admin',{
-      plan:reference,date:plan.date,shortages:plan.materials.filter(item=>item.shortage>0).map(({name,unit,required,shortage})=>({name,unit,required,shortage}))});
-    receiver.receiveHandoff(shortage.reference,'approve');
+    const {reportShortage}=await import('../shortage-store.js');
+    reportShortage(reference);
     const purchase = handoffs.readHandoffs().find(item=>item.kind==='purchasing-shortage');
     assert.throws(()=>receiver.receiveHandoff(purchase.reference,'replenish'), /Purchasing/);
-    receiver.receiveHandoff(purchase.reference,'acknowledge');
+    receiver.receiveHandoff(purchase.reference,'purchase');
     receiver.receiveHandoff(purchase.reference,'replenish');
     receiver.receiveHandoff(purchase.reference,'replenish');
     assert.equal(Object.keys(readReceiverState().replenishments).length,1);
@@ -32,13 +29,11 @@ test('Admin release, Purchasing replenishment, Inventory issuance and result rec
     assert.equal(released.length,2);
     assert.equal(new Set(orders.getProductionOrders().map(item=>item.batchReference)).size,6);
     const batch = released[0];
-    assert.throws(()=>orders.startOrder(batch.reference),/issue/);
-    orders.requestOrderMaterials(batch.reference);
-    const request = orders.getProductionOrders().find(item=>item.reference===batch.reference).materialRequest;
-    const issue = handoffs.submitHandoff('material-request',request.reference,'Inventory',{order:batch.reference,materials:batch.materials});
-    receiver.receiveHandoff(issue.reference,'issue');
-    assert.throws(()=>orders.startOrder(batch.reference),/Acknowledge/);
-    orders.acknowledgeOrderReceipt(batch.reference); orders.startOrder(batch.reference);
+    assert.equal(batch.status,'Ready');
+    const beforeStart=planning.getBranchInventory();
+    orders.startOrder(batch.reference); orders.startOrder(batch.reference);
+    const afterStart=planning.getBranchInventory();
+    assert.equal(afterStart.materials.find(item=>item.name==='Bread flour').quantity,beforeStart.materials.find(item=>item.name==='Bread flour').quantity-5);
     const draft = {actual:120,accepted:115,defective:5,defectReason:'Misshapen rolls.',materials:batch.materials.map((material,index)=>({ingredientKey:resultMaterialKey(material),consumed:material.required-(index===0?0.3:0),waste:index===0?0.1:0,wasteReason:index===0?'Spillage':''}))};
     results.saveProductionResult(batch.reference,draft);
     results.prepareFinishedGoodsTransfer(batch.reference);

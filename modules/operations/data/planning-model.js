@@ -194,9 +194,12 @@ export function derivePlanning(state) {
         batches: target.quantity / recipeFor(target.recipeReference).yieldQuantity,
       })),
       materials: requirements(base.targets).map(material => {
-        const available = base.materialsChecked ? stock.get(material.ingredientKey) ?? null : null;
+        const allocated=base.allocatedMaterials?.find(line=>ingredientKey(line)===material.ingredientKey)?.required||0;
+        const remaining=stock.get(material.ingredientKey);
+        const available=base.materialsChecked && remaining!=null ? remaining+allocated : null;
         return {
           ...material,
+          allocated,
           available,
           shortage: available == null
             ? null
@@ -210,7 +213,7 @@ export function derivePlanning(state) {
       for (const material of plan.materials) {
         stock.set(
           material.ingredientKey,
-          Number((stock.get(material.ingredientKey) - material.required).toFixed(6)),
+          Number((stock.get(material.ingredientKey) - Math.max(0,material.required-material.allocated)).toFixed(6)),
         );
       }
     }

@@ -11,7 +11,7 @@ export function buildProductionOrders(plans, changes={}, released=[], receiver={
     const issue=receiver.issues[seed.reference];
     const decision=receiver.decisions[seed.reference];
     const status=decision?.status==='Approved'?'Cancelled':change.started?'In progress':issue?'Ready':seed.status;
-    return { ...seed, status, stage:status==='Cancelled'?'Cancelled':change.started?'Mixing':issue?'Awaiting receipt acknowledgement':seed.stage,
+    return { ...seed, status, stage:status==='Cancelled'?'Cancelled':change.started?'Production in progress':issue?'Awaiting receipt acknowledgement':seed.stage,
       issuanceReference:issue?.reference||seed.issuanceReference,
       date:plan.date,startTime:plan.startTime,planningStatus:plan.planningStatus,
       product:recipe.productName,recipeName:recipe.name,quantity:recipe.yieldQuantity,unit:recipe.yieldUnit,
@@ -30,6 +30,12 @@ export function startBlocker(order) {
   if(order.status==='In progress')return 'Production has already started.';
   if(order.cancellationRequest)return 'A cancellation request is awaiting review.';
   if(order.planningStatus!=='Confirmed'||!order.authorized)return 'Order authorization is required.';
+  if(order.automaticMaterials){
+    if(!order.materials.length||order.materials.some(line=>!Number.isFinite(line.available)||line.required>line.available+1e-8))return 'Insufficient ingredients. Review the shortage before starting production.';
+    if(order.status!=='Ready')return 'The order is not ready to start.';
+    return '';
+  }
+  // Compatibility for historical issued orders. New orders use automatic deduction.
   if(!order.materials.length||order.materials.some(material=>material.issued<material.required))return 'Inventory must issue all required materials before production can start.';
   if(!order.receiptAcknowledged)return 'Acknowledge receipt of the issued materials first.';
   if(order.status!=='Ready')return 'The order must be released as Ready before production can start.';
