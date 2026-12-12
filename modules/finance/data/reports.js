@@ -1,10 +1,10 @@
 // Ledger, financial reports and CSV. The ledger is derived from the source records
 // (payments and collections), so it always balances and never drifts.
 import { readState, cents, cashAccountId, today } from './state.js';
-import { budgetSummary } from './finance-store.js';
-import { movements } from './cash.js';
+import { movements, releaseText } from './cash.js';
+import { dailySales } from './sales-link.js';
 
-const incomeAccounts = ['Other income'];
+const incomeAccounts = ['Sales', 'Other income'];
 const lastDay = (year, month) => new Date(Date.UTC(year, month, 0)).getUTCDate();
 export function monthRange(on = today()) {
   const [year, month] = on.split('-').map(Number);
@@ -22,6 +22,12 @@ export function ledger(state = readState()) {
     if (txn.type === 'Collection') post(txn.date, txn.reference, txn.description, accountName(txn.accountId), 'Other income', txn.amount);
     else post(txn.date, txn.reference, txn.description, `Expense · ${category(budget, txn.lineId)}`, accountName(txn.accountId), txn.amount);
   }
+  // Payroll: weekly salaries paid in cash.
+  for (const pay of state.payrollReleases || [])
+    post(pay.date, pay.reference, releaseText(pay), 'Expense · Salaries', accountName(pay.accountId), pay.amount);
+  // Cash sales from the Sales module: Cash on hand / Sales.
+  for (const day of dailySales())
+    post(day.date, day.reference, `Sales · ${day.receipts} cash payments`, accountName(cashAccountId), 'Sales', day.amount);
   return entries.sort((a, b) => a.date.localeCompare(b.date) || a.reference.localeCompare(b.reference));
 }
 
@@ -47,12 +53,6 @@ export function cashFlow(from, to, state = readState()) {
   });
   const total = field => cents(accounts.reduce((sum, row) => sum + row[field], 0));
   return {accounts, opening: total('opening'), inflows: total('inflows'), outflows: total('outflows'), net: cents(total('inflows') - total('outflows')), closing: total('closing')};
-}
-
-export function budgetVsActual(state = readState()) {
-  return state.budgets.filter(budget => budget.approval).flatMap(budget => budgetSummary(budget).lines.map(line => ({
-    budget: budget.reference, title: budget.title, status: budget.status, category: line.category, description: line.description,
-    approved: line.amount, actual: line.spent, variance: cents(line.amount - line.spent)})));
 }
 
 // Quote every cell and neutralize spreadsheet formulas in text.

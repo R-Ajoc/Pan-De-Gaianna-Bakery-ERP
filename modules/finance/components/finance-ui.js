@@ -1,4 +1,5 @@
 import { icon } from './icons.js';
+import { loadSampleData, removeSampleData } from '../data/sample-data.js';
 
 export const find = selector => document.querySelector(selector);
 export const peso = value => Number(value || 0).toLocaleString('en-PH', {style: 'currency', currency: 'PHP'});
@@ -39,7 +40,7 @@ export function perform(action, success, render) {
   try { action(); feedback(success); render(); } catch (error) { feedback(error.message, true); }
 }
 // Finance-only layout, matching the Operations sidebar + header pattern.
-const pages = [['approvals', 'Approvals'], ['cash', 'Cash & Bank'], ['reports', 'Reports']];
+const pages = [['approvals', 'Approvals'], ['cash', 'Cash on hand'], ['reports', 'Reports']];
 const nameKey = 'pan-de-gaianna.finance.user';
 const initials = name => name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('') || '?';
 
@@ -56,6 +57,8 @@ export function initPage(current) {
       </a>`).join('')}
     </nav>
     <div class="sidebar-bottom">
+      <button class="sample-button" id="load-sample" type="button">Load sample data</button>
+      <button class="sample-button" id="remove-sample" type="button">Remove sample data</button>
       <button class="logout-button" type="button" disabled title="Logout will be available when authentication is connected.">${icon('logout')}<span>Logout</span></button>
     </div>`;
   // No login exists yet: the person types their name once; it is kept in this browser
@@ -67,6 +70,14 @@ export function initPage(current) {
         <span><label class="sr-only" for="user-name">Your name</label><input id="user-name" class="profile-name" maxlength="80" placeholder="Enter your name" autocomplete="name"><small>Finance · required to act</small></span>
       </div>
     </div>`;
+  find('#load-sample').addEventListener('click', () => {
+    if (!confirm('Load the bakery sample data? This replaces all Finance records saved in this browser.')) return;
+    try { loadSampleData(); location.reload(); } catch (error) { feedback(`Sample data was not loaded: ${error.message}`, true); }
+  });
+  find('#remove-sample').addEventListener('click', () => {
+    if (!confirm('Remove the sample data? This deletes all Finance records saved in this browser.')) return;
+    try { removeSampleData(); location.reload(); } catch (error) { feedback(`Sample data was not removed: ${error.message}`, true); }
+  });
   const input = find('#user-name'), badge = find('#user-initials');
   input.value = globalThis.localStorage?.getItem(nameKey) || '';
   badge.textContent = initials(input.value);
