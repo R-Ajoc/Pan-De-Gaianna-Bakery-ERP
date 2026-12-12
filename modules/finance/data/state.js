@@ -1,14 +1,14 @@
 // Shared browser-local Finance state and validation helpers.
 // Replace readState/writeState with real service calls once a backend exists.
-export const financeStorageKey = 'pan-de-gaianna.finance.v2';
+export const financeStorageKey = 'pan-de-gaianna.finance.v3';
 export const cashAccountId = 'ACC-001';
 
 // Local calendar date (YYYY-MM-DD). Transactions may not be dated after it.
 export const today = () => new Date().toLocaleDateString('en-CA');
 
 const emptyState = () => ({
-  version: 1, budgets: [], reconciliations: [],
-  accounts: [{id: cashAccountId, name: 'Cash on hand', type: 'Cash', openingBalance: 0, createdAt: new Date().toISOString()}],
+  version: 1, budgets: [], payrollReleases: [],
+  accounts: [{id: cashAccountId, name: 'Cash on hand', type: 'Cash', openingBalance: 10000, createdAt: new Date().toISOString()}],
 });
 
 export function readState() {

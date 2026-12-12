@@ -37,6 +37,8 @@
 .finance-app .nav-link.is-active { background: var(--wheat); color: var(--espresso); font-weight: 650; }
 .finance-app .active-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--espresso); margin-left: auto; }
 .finance-app .sidebar-bottom { margin-top: auto; padding: 28px 12px 0; font-size: var(--font-size-meta); color: #c0a995; }
+.finance-app .sample-button { width: 100%; margin-bottom: 12px; padding: 10px 12px; border: 1px solid #624a38; border-radius: var(--radius); background: transparent; color: #f3e6d8; font: 500 var(--font-size-meta) var(--body-font); cursor: pointer; }
+.finance-app .sample-button:hover { background: #4a3626; }
 .finance-app .logout-button { display: flex; align-items: center; gap: 13px; width: 100%; padding: 14px 0; border: 0; border-top: 1px solid #624a38; background: transparent; color: #c0a995; font: 500 var(--font-size-body) var(--body-font); text-align: left; cursor: not-allowed; }
 
 /* ---------- Header ---------- */
@@ -119,6 +121,10 @@
 .finance-app .report-tabs button:hover { color: var(--espresso); }
 .finance-app .report-tabs button[aria-selected="true"] { color: var(--espresso); border-bottom-color: var(--cinnamon); }
 .finance-app .report-panel { margin-top: 20px; }
+.finance-app .detail-dialog { width: min(1100px, 94vw); max-height: 88vh; border: 1px solid var(--border); border-radius: var(--radius); padding: 22px 24px 24px; color: inherit; }
+.finance-app .detail-dialog::backdrop { background: #3d2b1f66; }
+.finance-app .detail-dialog h3 { margin: 20px 0 8px; }
+.finance-app .row-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .finance-app .report-toolbar { margin: 0 0 16px; justify-content: flex-end; }
 .finance-app .table tr.total td { font-weight: 700; background: var(--cream); }
 
