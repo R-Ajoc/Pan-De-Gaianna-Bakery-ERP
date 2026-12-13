@@ -10,6 +10,11 @@ const DEFAULT_BRANCHES = [
   "Zapatera Branch",
   "Sto. Niño Branch"
 ];
+const BRANCHES_KEY = "pdg_hr_branches_v1";
+function branchNames() {
+  const stored = loadData(BRANCHES_KEY, null);
+  return [...new Set([...(Array.isArray(stored) ? stored : DEFAULT_BRANCHES), ...employees.map((employee) => employee.branch).filter(Boolean)])];
+}
 
 const DEFAULT_POSITIONS = [
   "System Admin",
@@ -20,7 +25,21 @@ const DEFAULT_POSITIONS = [
   "Cashier"
 ];
 
-const DEFAULT_DAILY_RATE = 550;
+const CEBU_CLASS_A_MIN_DAILY_RATE = 582;
+const DEFAULT_DAILY_RATE = CEBU_CLASS_A_MIN_DAILY_RATE;
+
+const POSITION_DAILY_RATE_PRESETS = {
+  "System Admin": 1150,
+  Manager: 850,
+  "HR Staff": 700,
+  "Finance Staff": 700,
+  Baker: 600,
+  Cashier: CEBU_CLASS_A_MIN_DAILY_RATE
+};
+
+function suggestedDailyRate(positionValue) {
+  return POSITION_DAILY_RATE_PRESETS[positionValue] || CEBU_CLASS_A_MIN_DAILY_RATE;
+}
 
 const DEFAULT_EMPLOYEES = [
   {
@@ -36,7 +55,7 @@ const DEFAULT_EMPLOYEES = [
     name: "Carlo Reyes",
     role: "Cashier",
     branch: "Zapatera Branch",
-    dailyRate: 550,
+    dailyRate: 582,
     status: "Active"
   },
   {
@@ -44,7 +63,7 @@ const DEFAULT_EMPLOYEES = [
     name: "Ana Lim",
     role: "Assistant Baker",
     branch: "Sto. Niño Branch",
-    dailyRate: 550,
+    dailyRate: 600,
     status: "On Leave"
   }
 ];
@@ -182,7 +201,7 @@ function renderEmployees(profileInputs, openProfile) {
   for (const emp of employees) {
     const rate = Number(emp.dailyRate) > 0 ? `₱${Number(emp.dailyRate).toFixed(2)}/day` : `₱${DEFAULT_DAILY_RATE.toFixed(2)}/day`;
     const row = tbody.insertRow();
-    for (const value of [emp.id, emp.name, emp.role, emp.branch || "Pres. Magsaysay (Main Branch)", rate, emp.hireDate || "-"]) {
+    for (const value of [emp.id, emp.name, emp.role, emp.branch || "Pres. Magsaysay (Main Branch)", rate, emp.hireDate || "Set hire date", emp.employmentType || "Not set"]) {
       row.insertCell().textContent = value;
     }
     const badge = document.createElement("span");
@@ -236,20 +255,64 @@ function initEmployeesPage() {
   const position = document.getElementById("role");
   const branch = document.getElementById("employee-branch");
   const dailyRateInput = document.getElementById("daily_rate");
+  const hireDateInput = document.getElementById("hire_date");
   const employmentType = document.getElementById("employment_type");
   const jobDetails = () => ({
     role: position.value,
     branch: branch.value.trim(),
     dailyRate: Number(dailyRateInput.value) > 0 ? Number(dailyRateInput.value) : DEFAULT_DAILY_RATE,
-    employmentType: employmentType.value
+    hireDate: hireDateInput.value,
+    employmentType: employmentType.value,
+    loginPin: document.getElementById("login_pin").value || selectedEmployee?.loginPin || ""
   });
   const profileInputs = PROFILE_FIELDS.map((field) => employeeForm.elements.namedItem(field));
+  const branchForm = document.getElementById("branch-form");
+  const branchList = document.getElementById("branch-list");
+  function renderBranches() {
+    branchList.replaceChildren();
+    for (const name of branchNames()) {
+      const item = document.createElement("li");
+      const row = document.createElement("div"); row.className = "panel-body actions";
+      const label = document.createElement("strong"); label.textContent = name;
+      const rename = document.createElement("button"); rename.type = "button"; rename.className = "button button-small"; rename.textContent = "Rename";
+      rename.addEventListener("click", () => {
+        const nextName = window.prompt("Rename branch", name)?.trim();
+        if (!nextName || nextName === name) return;
+        if (branchNames().some((branchName) => branchName.toLowerCase() === nextName.toLowerCase())) { showToast("That branch name already exists."); return; }
+        const records = loadData(STORAGE_KEYS.employees, employees).map((employee) => employee.branch === name ? { ...employee, branch: nextName } : employee);
+        const names = branchNames().map((branchName) => branchName === name ? nextName : branchName);
+        saveData(STORAGE_KEYS.employees, records); saveData(BRANCHES_KEY, names);
+        employees.splice(0, employees.length, ...records); renderBranches(); renderEmployees(profileInputs, openProfile); showToast("Branch renamed.");
+      });
+      row.append(label, rename); item.append(row); branchList.append(item);
+    }
+  }
+  branchForm.addEventListener("submit", (event) => {
+    event.preventDefault(); const input = document.getElementById("new-branch"); const name = input.value.trim();
+    if (!name || branchNames().some((branchName) => branchName.toLowerCase() === name.toLowerCase())) { showToast("Enter a new branch name."); return; }
+    saveData(BRANCHES_KEY, [...branchNames(), name]); input.value = ""; renderBranches(); showToast("Branch added.");
+  });
   let selectedEmployee = null;
+  let dailyRateCustomized = false;
+
+  function applyPositionRate() {
+    if (dailyRateCustomized || !position.value) return;
+    dailyRateInput.value = suggestedDailyRate(position.value).toFixed(2);
+  }
+
+  position.addEventListener("change", () => {
+    dailyRateCustomized = false;
+    applyPositionRate();
+  });
+  employmentType.addEventListener("change", applyPositionRate);
+  dailyRateInput.addEventListener("input", () => {
+    dailyRateCustomized = true;
+  });
 
   const openProfile = (employee = null) => {
     selectedEmployee = employee;
     employeeForm.reset();
-    const allBranches = [...new Set([...DEFAULT_BRANCHES, ...employees.map((record) => record.branch).filter(Boolean)])];
+    const allBranches = [...new Set([...branchNames(), ...employees.map((record) => record.branch).filter(Boolean)])];
     branch.replaceChildren(new Option("Select branch", ""), ...allBranches.map((name) => new Option(name, name)));
     for (const [control, value] of [[position, employee?.role], [employmentType, employee?.employmentType]]) {
       if (value && ![...control.options].some((option) => option.value === value)) {
@@ -259,6 +322,9 @@ function initEmployeesPage() {
     }
     branch.value = employee?.branch || DEFAULT_BRANCHES[0];
     dailyRateInput.value = employee?.dailyRate ?? DEFAULT_DAILY_RATE;
+    hireDateInput.value = employee?.hireDate ?? "";
+    dailyRateCustomized = Boolean(employee?.dailyRate && Number(employee.dailyRate) >= CEBU_CLASS_A_MIN_DAILY_RATE);
+    if (!dailyRateCustomized && employee) applyPositionRate();
     saveError.hidden = true;
     basics.hidden = basics.disabled = Boolean(employee);
     const hasDuplicate = employee && employeeIdInUse(employee.id, employees, employees.indexOf(employee));
@@ -278,6 +344,7 @@ function initEmployeesPage() {
   };
 
   renderEmployees(profileInputs, openProfile);
+  renderBranches();
 
   const closeModal = () => {
     modal.close();
@@ -346,6 +413,19 @@ function initEmployeesPage() {
     const lastName = document.getElementById("last_name").value.trim();
     const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
     const status = document.getElementById("status").value;
+    const hireDateValue = hireDateInput.value;
+    if (hireDateValue && hireDateValue > bakeryToday()) {
+      saveError.textContent = "Hire date cannot be in the future.";
+      saveError.hidden = false;
+      hireDateInput.focus();
+      return;
+    }
+    if (document.getElementById("login_pin").value.length < 4) {
+      saveError.textContent = "Set an employee portal PIN with at least 4 characters.";
+      saveError.hidden = false;
+      document.getElementById("login_pin").focus();
+      return;
+    }
 
     if (!empId || !firstName || !lastName) {
       saveError.textContent = "Enter the employee ID, first name, and last name.";
@@ -369,7 +449,6 @@ function initEmployeesPage() {
       lastName,
       workEmail: document.getElementById("work_email").value.trim(),
       phone: document.getElementById("phone").value.trim(),
-      hireDate: document.getElementById("hire_date").value,
       ...jobDetails(),
       status
     };

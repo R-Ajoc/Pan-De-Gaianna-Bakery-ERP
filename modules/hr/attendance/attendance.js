@@ -23,7 +23,7 @@ function scheduleEmployeeRole(employee) {
     return "Baker";
   }
 
-  return DEFAULT_POSITIONS.includes(role) ? role : "";
+  return role;
 }
 
 function initAttendanceWorkspace() {
@@ -35,6 +35,7 @@ function initAttendanceWorkspace() {
   const branchFilter = byId("schedule-branch");
   const dailyBranchFilter = byId("attendance-branch");
   const search = byId("schedule-search");
+  const employmentFilter = byId("schedule-employment-type");
   const dateInput = byId("attendance-date");
   const undated = byId("attendance-undated");
   const dialog = byId("shift-dialog");
@@ -56,20 +57,28 @@ function initAttendanceWorkspace() {
   let requests = leaves;
   let attendanceRecords = attendance;
 
-  for (const role of DEFAULT_POSITIONS) {
-  position.add(new Option(role, role));
-}
-  const allBranches = [
-  ...new Set([
-    ...DEFAULT_BRANCHES,
-    ...employees.map((employee) => employee.branch).filter(Boolean)
-  ])
-].sort();
+  function refreshEmployeeFilters() {
+    const selectedPosition = position.value;
+    const positions = [...new Set([
+      ...DEFAULT_POSITIONS,
+      ...employees.map(scheduleEmployeeRole).filter(Boolean)
+    ])].sort();
+    position.replaceChildren(new Option("All Positions", ""), ...positions.map((role) => new Option(role, role)));
+    position.value = positions.includes(selectedPosition) ? selectedPosition : "";
 
-for (const branch of allBranches) {
-  branchFilter.add(new Option(branch, "branch:" + branch));
-  dailyBranchFilter.add(new Option(branch, "branch:" + branch));
-}
+    const branches = [...new Set([
+      ...branchNames(),
+      ...employees.map((employee) => employee.branch).filter(Boolean)
+    ])].sort();
+    for (const [select, label] of [[branchFilter, "All Branches"], [dailyBranchFilter, "All Branches"]]) {
+      const selectedBranch = select.value;
+      select.replaceChildren(new Option(label, ""), new Option("Unassigned", "unassigned"),
+        ...branches.map((branch) => new Option(branch, "branch:" + branch)));
+      select.value = [...select.options].some((option) => option.value === selectedBranch) ? selectedBranch : "";
+    }
+  }
+
+  refreshEmployeeFilters();
   dateInput.value = today;
 
   function openShift(employee, date, current = "") {
@@ -132,6 +141,7 @@ for (const branch of allBranches) {
       const identity = `${employee.name} ${scheduleEmployeeName(employee)} ${employee.id}`.toLowerCase().replaceAll(",", "");
       const branch = employee.branch ? "branch:" + employee.branch : "unassigned";
       return (!position.value || scheduleEmployeeRole(employee) === position.value)
+        && (!employmentFilter.value || employee.employmentType === employmentFilter.value)
         && (!branchFilter.value || branch === branchFilter.value)
         && terms.every((term) => identity.includes(term));
     });
@@ -231,6 +241,7 @@ function renderDaily() {
   search.addEventListener("input", renderWeek);
   position.addEventListener("change", renderWeek);
   branchFilter.addEventListener("change", renderWeek);
+  employmentFilter.addEventListener("change", renderWeek);
   dailyBranchFilter.addEventListener("change", renderDaily);
   dateInput.addEventListener("change", () => { undated.checked = false; renderDaily(); });
   undated.addEventListener("change", renderDaily);
@@ -270,6 +281,26 @@ function renderDaily() {
     const typedKey = typed.toLowerCase();
     const standard = SHIFT_OPTIONS.find(([value, label]) => [value, label].some((text) => text.toLowerCase() === typedKey));
     const shift = standard ? standard[0] : typed;
+    if (shift && shift !== "Rest Day") {
+      const hours = (() => {
+        const match = shift.match(/(\d{1,2})(?::\d{2})?\s*(AM|PM)\s*(?:-|–|to)\s*(\d{1,2})(?::\d{2})?\s*(AM|PM)/i);
+        if (!match) return null;
+        const hour = (n, meridiem) => (Number(n) % 12) + (/PM/i.test(meridiem) ? 12 : 0);
+        let duration = hour(match[3], match[4]) - hour(match[1], match[2]);
+        return duration <= 0 ? duration + 24 : duration;
+      })();
+      const expected = employee.employmentType === "Full-time" ? 8 : employee.employmentType === "Part-time" ? 4 : null;
+      if (expected && hours !== expected) {
+        saveError.textContent = `${employee.employmentType} employees need a ${expected}-hour shift. Include start and end times, such as 4 AM–${expected === 8 ? "12 PM" : "8 AM"}.`;
+        saveError.hidden = false;
+        return;
+      }
+      if (employee.employmentType && !hours) {
+        saveError.textContent = "Enter the shift start and end times so the hours can be checked (for example, 4 AM–12 PM).";
+        saveError.hidden = false;
+        return;
+      }
+    }
     const next = loadData(SHIFT_SCHEDULE_KEY, assignments);
     for (const day of days) {
       const key = assignmentKey(employee, day);
@@ -298,6 +329,11 @@ function renderDaily() {
     if (event.key === SHIFT_SCHEDULE_KEY) assignments = loadData(SHIFT_SCHEDULE_KEY, {});
     else if (event.key === STORAGE_KEYS.leaves) requests = loadLeaveRequests();
     else if (event.key === STORAGE_KEYS.attendance) attendanceRecords = loadData(STORAGE_KEYS.attendance, DEFAULT_ATTENDANCE);
+    else if (event.key === STORAGE_KEYS.employees) {
+      const updatedEmployees = loadData(STORAGE_KEYS.employees, DEFAULT_EMPLOYEES);
+      employees.splice(0, employees.length, ...updatedEmployees);
+      refreshEmployeeFilters();
+    }
     else return;
     renderWeek();
     renderDaily();
