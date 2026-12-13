@@ -1,6 +1,6 @@
 import { initializeLayout } from './purchasing-layout.js';
 import {
-  demoManager, loadInventoryAlerts, loadOrders, loadRequisitions, saveProcurement, escapeHtml,
+  demoManager, loadInventoryAlerts, loadOrders, loadRequisitions, saveProcurement, escapeHtml, manilaDate,
 } from './procurement-store.js';
 import { createTablePagination } from './table-pagination.js';
 import { syncShortagesToPurchasing, markShortageArranged } from '../../../integration/services/operations-handoffs.js';
@@ -114,7 +114,8 @@ function statusClass(status) {
 }
 
 function nextId(prefix, records) {
-  const next = Math.max(0, ...records.map(record => Number(record.id.split('-').pop()) || 0)) + 1;
+  const used = prefix === 'REQ' ? [...records, ...orders.filter(order => order.requisitionId).map(order => ({ id: order.requisitionId }))] : records;
+  const next = Math.max(0, ...used.map(record => Number(record.id.split('-').pop()) || 0)) + 1;
   return `${prefix}-${new Date().getFullYear()}-${String(next).padStart(3, '0')}`;
 }
 
@@ -343,7 +344,7 @@ function openPOModal(requisition) {
       <div class="field"><label>Vendor type *</label><select id="poVendorType"><option>Maxim Order</option><option>Local Store</option></select></div>
       <div class="field" id="localCategoryField" hidden><label>Local store type *</label><select id="poVendorCategory"><option value="">Select type</option><option>Nearby Store</option><option>Public Market</option><option>Other Local Store</option></select></div>
       <div class="field"><label>Vendor / store name *</label><input id="poVendorName" placeholder="Type the name shown on the order or receipt" required></div>
-      <div class="field"><label>PO date *</label><input id="poDate" type="date" value="${new Date().toISOString().slice(0, 10)}" required></div>
+      <div class="field"><label>PO date *</label><input id="poDate" type="date" value="${manilaDate()}" required></div>
       <div class="field"><label>Expected delivery</label><input id="poExpected" type="date"></div>
       <div class="field full"><label>Notes</label><textarea id="poNotes" rows="2">${escapeHtml(requisition.reason || '')}</textarea></div>
     </div>

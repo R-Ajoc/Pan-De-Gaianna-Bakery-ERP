@@ -9,6 +9,12 @@ export const demoManager = Object.freeze({
 });
 
 const clone = value => JSON.parse(JSON.stringify(value));
+
+// Calendar date in the Philippines (YYYY-MM-DD). toISOString() gives the UTC date, which is still
+// "yesterday" before 8:00 AM Manila time.
+export function manilaDate(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+}
 const storageKey = (branchId = demoManager.branchId) => `gis_purchasing_${branchId}`;
 const sampleStatusSeedKey = `gis_purchasing_status_samples_v1_${demoManager.branchId}`;
 const sampleStatusOrderIds = new Set(['PO-2026-003', 'PO-2026-004', 'PO-2026-005', 'PO-2026-006']);

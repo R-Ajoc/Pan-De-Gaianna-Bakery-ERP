@@ -1,6 +1,6 @@
 import { initializeLayout } from './purchasing-layout.js';
 import {
-  demoManager, loadOrders, loadRequisitions, saveProcurement, orderTotal, money, escapeHtml,
+  demoManager, loadOrders, loadRequisitions, saveProcurement, orderTotal, money, escapeHtml, manilaDate,
 } from './procurement-store.js';
 import { createTablePagination } from './table-pagination.js';
 import { recordPurchaseReceipt } from '../../../integration/services/inventory-ledger.js';
@@ -88,7 +88,7 @@ function nextServiceOrderId() {
 }
 
 function openServiceOrderModal() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = manilaDate();
   const period = today.slice(0, 7);
   openModal('Create Service Purchase Order', `
     <p class="muted">Submit an electricity or water bill to Finance. Payment must wait for Finance approval.</p>
@@ -195,7 +195,7 @@ function openReceiveModal(order) {
   openModal(`Confirm receipt · ${order.id}`, `
     <p class="muted">Attach the Maxim Acknowledgement Receipt or store invoice. Confirming receipt records this purchase for Inventory and Finance.</p>
     <div class="form-grid" style="margin-top:14px">
-      <div class="field"><label>Received date *</label><input id="receivedDate" type="date" value="${new Date().toISOString().slice(0, 10)}" required></div>
+      <div class="field"><label>Received date *</label><input id="receivedDate" type="date" value="${manilaDate()}" required></div>
       <div class="field"><label>Purchase invoice / acknowledgement receipt *</label><input id="invoiceFile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required></div>
       <div class="field full"><label>Discrepancy notes</label><textarea id="discrepancyNotes" rows="2" placeholder="Optional"></textarea></div>
     </div>`,
