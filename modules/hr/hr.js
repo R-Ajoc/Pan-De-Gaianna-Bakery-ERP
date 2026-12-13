@@ -1,3 +1,8 @@
+// HR Staff and the Manager (System Admin can open everything). The Employee Portal stays open: staff
+// without an ERP account sign in there with their employee ID and PIN.
+if (!location.pathname.endsWith('/employee-portal.html')) {
+  import('/core/auth/route-guard.js').then(({ requireRoleAccess }) => requireRoleAccess(['ROL-03', 'ROL-02'])).catch(() => {});
+}
 const STORAGE_KEYS = {
   employees: "pdg_hr_employees_v1",
   attendance: "pdg_hr_attendance_v1",

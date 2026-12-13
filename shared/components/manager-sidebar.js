@@ -1,5 +1,6 @@
 // Shared sidebar for the Manager account (Overview + Inventory + Purchasing).
 import { clearSession } from '../../core/auth/session.js';
+import { requireRoleAccess } from '../../core/auth/route-guard.js';
 import { getLoginUrl } from '../../core/navigation/routes.js';
 // Links are resolved from this file's location, so the sidebar works from any module/page depth.
 
@@ -55,6 +56,8 @@ export const navigationGroups = [
 const url = href => new URL(href, modulesRoot).href;
 
 export function renderManagerSidebar(activeId, target = '#manager-sidebar') {
+  // Inventory and Purchasing are the Manager's workspace (System Admin can open everything).
+  if (!requireRoleAccess(['ROL-02'])) return;
   const el = document.querySelector(target);
   if (!el) return;
   el.innerHTML = `

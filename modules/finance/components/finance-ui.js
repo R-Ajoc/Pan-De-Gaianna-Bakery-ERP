@@ -1,3 +1,4 @@
+import { requireRoleAccess } from '../../../core/auth/route-guard.js';
 import { icon } from './icons.js';
 import { loadSampleData, removeSampleData } from '../data/sample-data.js';
 
@@ -45,6 +46,8 @@ const nameKey = 'pan-de-gaianna.finance.user';
 const initials = name => name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('') || '?';
 
 export function initPage(current) {
+  // Finance Staff and the Manager (System Admin can open everything).
+  requireRoleAccess(['ROL-04', 'ROL-02']);
   const title = pages.find(([slug]) => slug === current)?.[1] || 'Finance';
   find('#finance-sidebar').innerHTML = `
     <a class="brand" href="../approvals/approvals.html" aria-label="Pan De Gaianna Finance home">
