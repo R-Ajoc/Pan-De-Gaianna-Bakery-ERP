@@ -640,9 +640,38 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         method: 'Mash bananas, mix wet ingredients, fold in dry ingredients, pour into loaf pans.', proofing: 'No proofing needed.', temperature: '175 °C', duration: '50 minutes', cooling: 'Cool in pan 15 minutes before unmoulding.' },
     ];
     const RECIPE_KEY = 'pdg.inventory.recipeRequests.v1';
+    // Integration: requests come from Operations. When the Manager approves a brand-new recipe,
+    // Operations sends a 'new-product' request (pan-de-gaianna.operations.handoffs.v2) with the
+    // approved recipe (pan-de-gaianna.operations.recipe-workflow.v1). RECIPE_SEED above is the old mock.
+    function operationsRequests() {
+      const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } };
+      const handoffs = read('pan-de-gaianna.operations.handoffs.v2');
+      const approved = read('pan-de-gaianna.operations.recipe-workflow.v1')?.approved || {};
+      const responses = read('pan-de-gaianna.operations.receiver.v2')?.responses || {};
+      return (Array.isArray(handoffs) ? handoffs : []).filter((h) => h.kind === 'new-product' && h.payload?.product).map((h) => {
+        const recipe = approved[h.payload.recipeReference] || {};
+        const steps = recipe.instructions || {};
+        const review = handoffs.find((x) => x.kind === 'recipe-review' && x.source === h.payload.recipeReference);
+        const by = typeof review?.submittedBy === 'string' ? review.submittedBy : review?.submittedBy?.name || review?.submittedBy?.fullName || 'Baker';
+        return {
+          id: h.payload.recipeReference, handoffReference: h.reference, operationsProductId: h.payload.product.id,
+          // Already answered (by this page or the receiving desk)? Keep that answer.
+          status: responses[h.reference] ? (responses[h.reference].decision === 'Returned by Inventory' ? 'Returned' : 'Approved') : 'Pending',
+          by, at: h.submittedAt ? new Date(h.submittedAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }) : '',
+          name: h.payload.product.name, batchYield: recipe.yieldQuantity ?? '—', outputUnit: recipe.yieldUnit || '',
+          ingredients: (recipe.ingredients || []).map((i) => ({ name: i.name, qty: i.quantity, unit: i.unit })),
+          method: steps.mixing, proofing: steps.proofing, temperature: steps.bakingTemperature, duration: steps.bakingDuration, cooling: steps.finishing,
+        };
+      });
+    }
     function loadRecipes() {
-      try { const v = JSON.parse(localStorage.getItem(RECIPE_KEY)); if (Array.isArray(v)) return v; } catch (_) {}
-      return structuredClone(RECIPE_SEED);
+      let saved = [];
+      try { const v = JSON.parse(localStorage.getItem(RECIPE_KEY)); if (Array.isArray(v)) saved = v; } catch (_) {}
+      saved = saved.filter((r) => r.handoffReference); // decisions already made on real requests
+      for (const request of operationsRequests()) {
+        if (!saved.some((r) => r.handoffReference === request.handoffReference)) saved.unshift(request);
+      }
+      return saved;
     }
     let recipes = loadRecipes();
     let reviewingId = null;
@@ -708,6 +737,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       if (!approve) {
         if (!remarks) return fail('Add a remark so the baker knows what to change.');
         r.status = 'Returned';
+        window.pdgIntegration?.returned(r, remarks);
       } else {
         let product = findByName(r.name);
         if (!product) {
@@ -722,8 +752,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         }
         const { id, name, batchYield, outputUnit, ingredients, method, proofing, temperature, duration, cooling } = r;
         product.recipe = { id, name, batchYield, outputUnit, ingredients, method, proofing, temperature, duration, cooling };
+        if (r.operationsProductId) product.operationsId = r.operationsProductId;
         saved = saveProducts();
         r.status = 'Approved';
+        r.sku = product.sku;
+        window.pdgIntegration?.registered(r, product); // tell Operations and the master product list
       }
       r.remarks = remarks;
       saved = saveRecipes() && saved;
@@ -742,13 +775,30 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') showModal($('recipe-modal'), false); });
     $('reset-demo').addEventListener('click', () => {
       // Resets the request queue only; products already saved stay in the database.
-      recipes = structuredClone(RECIPE_SEED);
-      saveRecipes();
+      // Clears decisions and reloads the requests Operations has sent.
+      try { localStorage.removeItem(RECIPE_KEY); } catch (_) {}
+      recipes = loadRecipes();
       renderRecipeRequests();
     });
 
     render();
     renderRecipeRequests();
+  </script>
+  <script type="module">
+    // Integration hooks used by decideRecipe() above.
+    import { registerProductInDatabase } from '../../../integration/services/products.js';
+    import { receiveHandoff } from '../../operations/data/mock-receiver.js';
+    window.pdgIntegration = {
+      registered(request, product) {
+        if (!request.handoffReference) return;
+        registerProductInDatabase({ operationsId: request.operationsProductId, name: product.name, inventorySku: product.sku, category: product.category });
+        try { receiveHandoff(request.handoffReference, 'register', product.sku); } catch (error) { console.warn('[integration] Operations not updated', error); }
+      },
+      returned(request, remarks) {
+        if (!request.handoffReference) return;
+        try { receiveHandoff(request.handoffReference, 'return', remarks); } catch (error) { console.warn('[integration] Operations not updated', error); }
+      },
+    };
   </script>
 </body>
 </html>

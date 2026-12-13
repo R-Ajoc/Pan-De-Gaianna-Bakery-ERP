@@ -82,8 +82,12 @@ export function receiveHandoff(reference, action, reason='') {
     state.issues[order.reference] = {reference:`ISS-${orderNumber(order.reference)}`, issuedAt:at};
     response.decision = 'Materials issued';
   } else if (handoff.kind === 'new-product') {
-    if (action !== 'acknowledge') throw new Error('Choose product registration.');
-    response.decision = 'Product registered (mock)';
+    // Integration: Inventory's Products Database registers ('register', reason = its SKU) or returns
+    // ('return', reason = remarks) the product; 'acknowledge' is the original mock action.
+    if (action === 'register') { response.decision = 'Product registered'; response.reference = reason || response.reference; }
+    else if (action === 'return') { if (!reason.trim()) throw new Error('A reason is required.'); response.decision = 'Returned by Inventory'; response.reason = reason.trim(); }
+    else if (action === 'acknowledge') response.decision = 'Product registered (mock)';
+    else throw new Error('Choose product registration.');
   } else if (handoff.kind === 'cancellation-review') {
     if (!['approve','reject'].includes(action)) throw new Error('Choose a cancellation decision.');
     const order = getProductionOrders().find(item => item.reference === handoff.source);
