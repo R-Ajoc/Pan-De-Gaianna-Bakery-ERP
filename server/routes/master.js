@@ -90,3 +90,39 @@ function buildIdMap() {
   return map;
 }
 masterRouter.get('/id-map.json', (_req, res) => res.json(buildIdMap()));
+
+// POST /api/db/products {operationsId, name, inventorySku?, category?, sellingUnit?}
+// Registers a product created by an approved Operations recipe in the master list and links the
+// module IDs to it. Idempotent. If Inventory links the recipe to a product it already had, the
+// Operations ID moves to that product and the placeholder made at approval time is removed.
+masterRouter.post('/products', express.json({ limit: '10kb' }), (req, res) => {
+  const { operationsId, name, inventorySku, category, sellingUnit } = req.body || {};
+  if (!/^PRDCT-\d+$/.test(String(operationsId)) || !String(name || '').trim()) return res.status(400).json({ ok: false, message: 'operationsId and name are required.' });
+  const find = db.prepare("SELECT canonical_id AS id FROM id_crosswalk WHERE entity = 'product' AND module = ? AND local_id = ?");
+  const link = db.prepare(`INSERT INTO id_crosswalk (entity, module, local_id, canonical_id, match_type, confirmed)
+    VALUES ('product', ?, ?, ?, 'assigned', 1) ON CONFLICT(entity, module, local_id) DO UPDATE SET canonical_id = excluded.canonical_id`);
+  const sku = inventorySku ? String(inventorySku).toUpperCase() : null;
+  const fromOperations = find.get('operations', operationsId)?.id;
+  const fromInventory = sku ? find.get('inventory', sku)?.id : null;
+  db.exec('BEGIN');
+  try {
+    let canonicalId = fromInventory || fromOperations;
+    if (!canonicalId) {
+      const max = db.prepare("SELECT MAX(CAST(substr(id, 5) AS INTEGER)) AS n FROM products WHERE id LIKE 'PRD-%'").get().n || 0;
+      canonicalId = `PRD-${String(max + 1).padStart(3, '0')}`;
+      db.prepare("INSERT INTO products (id, name, category, selling_unit, price_centavos, source, active) VALUES (?, ?, ?, ?, NULL, 'baked', 1)")
+        .run(canonicalId, name.trim(), category || null, sellingUnit || null);
+    }
+    link.run('operations', operationsId, canonicalId);
+    if (sku) link.run('inventory', sku, canonicalId);
+    if (fromOperations && fromOperations !== canonicalId
+      && !db.prepare("SELECT 1 FROM id_crosswalk WHERE entity = 'product' AND canonical_id = ?").get(fromOperations)) {
+      db.prepare('DELETE FROM products WHERE id = ?').run(fromOperations);
+    }
+    db.exec('COMMIT');
+    res.json({ ok: true, canonicalId });
+  } catch (error) {
+    db.exec('ROLLBACK');
+    res.status(500).json({ ok: false, message: error.message });
+  }
+});

@@ -21,8 +21,16 @@ CREATE TABLE IF NOT EXISTS branches (
 );
 
 CREATE TABLE IF NOT EXISTS roles (
-  id   TEXT PRIMARY KEY,                -- ROL-01
-  name TEXT NOT NULL UNIQUE
+  id             TEXT PRIMARY KEY,      -- ROL-01
+  name           TEXT NOT NULL UNIQUE,
+  responsibility TEXT
+);
+
+CREATE TABLE IF NOT EXISTS role_permissions (
+  role_id TEXT NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
+  module  TEXT NOT NULL,                -- Dashboard | Sales | Inventory | … (Admin → Roles & Permissions)
+  actions TEXT NOT NULL,                -- JSON array: ["View","Add","Edit","Delete","Print"]
+  PRIMARY KEY (role_id, module)
 );
 
 CREATE TABLE IF NOT EXISTS employees (
@@ -39,7 +47,8 @@ CREATE TABLE IF NOT EXISTS users (
   employee_id   TEXT NOT NULL UNIQUE REFERENCES employees(id),
   role_id       TEXT NOT NULL REFERENCES roles(id),
   password_hash TEXT NOT NULL,          -- scrypt$salt$hash, never plaintext
-  status        TEXT NOT NULL
+  status        TEXT NOT NULL,
+  last_login    TEXT
 );
 
 CREATE TABLE IF NOT EXISTS products (

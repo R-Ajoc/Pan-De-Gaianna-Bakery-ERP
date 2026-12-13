@@ -14,6 +14,10 @@ mkdirSync(dirname(dbPath), { recursive: true });
 export const db = new DatabaseSync(dbPath);
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
 db.exec(readFileSync(join(here, 'schema.sql'), 'utf8'));
+// Columns added after the first release: add them to databases created before.
+for (const [table, column, type] of [['roles', 'responsibility', 'TEXT'], ['users', 'last_login', 'TEXT']]) {
+  if (!db.prepare(`PRAGMA table_info(${table})`).all().some(c => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+}
 
 // Rebuilds master data and the ID crosswalk from the modules' seed files.
 export const reseedMaster = () => seedMaster(db, repoRoot);

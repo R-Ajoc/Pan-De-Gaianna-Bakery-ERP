@@ -4,6 +4,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { kvRouter } from './routes/kv.js';
 import { masterRouter } from './routes/master.js';
+import { authRouter } from './routes/auth.js';
+import { adminRouter } from './routes/admin.js';
 import { dbPath, ensureMasterData } from './db.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -13,7 +15,11 @@ const app = express();
 app.disable('x-powered-by');
 app.use('/api/kv', kvRouter);
 app.use('/api/db', masterRouter);
+app.use('/api/auth', authRouter);
+app.use('/api/admin', adminRouter);
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+// Pages without an icon make the browser ask for /favicon.ico; answer quietly instead of a 404.
+app.get('/favicon.ico', (_req, res) => res.status(204).end());
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 
 // Never serve backend code, the database file or dependencies as static files.
