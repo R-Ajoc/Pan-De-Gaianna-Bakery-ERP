@@ -23,10 +23,13 @@ flowchart LR
 | Purchasing → Inventory | **Attach invoice & receive** (`shared/components/purchasing/purchase-orders.js` → `recordPurchaseReceipt`) | PO items are matched to ingredients by name through the crosswalk and added to the ledger. **Assumption:** 1 sack = 25 kg (`integration/services/units.js`). |
 | Operations → Sales | Inventory **confirms finished-goods receipt** (`modules/operations/data/mock-receiver.js` → `addFinishedGoodsToSales`) | Accepted quantity becomes a Sales stock movement (`movementType: 'production-receipt'`) on the matching Sales product, e.g. Star bread `PRD-065`. |
 | Sales → Inventory | POS sale (Sales' own code, unchanged) | Inventory's **Product Stock** page now reads the same live stock Sales sells from (`modules/sales/pos/pos-stock.js`). |
+| Inventory → Operations (availability) | Every Operations stock view and **Start production** (`branchInventorySnapshot` → `trackedStock`) | For ingredients Inventory tracks, Operations uses Inventory's real stock. A batch short of a tracked ingredient shows **On hold** until a purchase is received. Untracked ingredients (water, salt…) keep Operations' own planning figures. |
+| Operations → Inventory (returns) | Inventory confirms an **unused-material return** or a **cancelled batch's** returned materials (`mock-receiver.js` → `recordMaterialReturn`) | The returned quantities go back into the ledger. |
+| Inventory → Operations (restock) | Manager approves a restock request on **Product Stock** (`integration/services/restock-requests.js`) | The request becomes an Operations demand (`DEM-###`) under "Sales requests awaiting planning", ready for **Create plan**. Products Operations has no approved recipe for are refused with a message. |
 
-Inventory's **Ingredient Stock** and **Product Stock** pages render live data instead of hard-coded rows. Every movement is applied once (idempotent by reference), so reloading or re-clicking never double-counts.
+All six Inventory pages render live data instead of hard-coded rows: **Ingredient Stock**, **Ingredients Database** (add/edit/remove saved to the ledger; known names get their shared `ING-###` ID), **Product Stock**, **Reorder** (each low item's stage: sent → requisition → PO → purchase saved), **Batch Deduction** (Operations batches with before → after per ingredient, and blocked batches) and the existing Products Database. Every movement is applied once (idempotent by reference), so reloading or re-clicking never double-counts.
 
-**Still not connected:** Inventory's product stock requests (`pdg.operations.productionRequests.v1`) are not read by Operations. Operations still checks availability against its own simulated stock before starting a batch (the ledger is updated in addition, not instead). Inventory's Reorder, Ingredients DB and Batch Deduction pages are still static.
+**Not connected:** Operations' availability check for ingredients Inventory does not track still uses Operations' own figures. Inventory's sample stock requests were changed from retired products (Classic Pandesal, Monay…) to products Operations bakes (Star bread, Choco lanay, Ensaymada, Torta).
 
 ---
 
