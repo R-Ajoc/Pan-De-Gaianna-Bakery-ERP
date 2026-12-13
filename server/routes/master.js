@@ -1,6 +1,7 @@
 // Read-only API over the master data, the ID crosswalk and the database tables.
 import express from 'express';
 import { db } from '../db.js';
+import { ingredientAliases } from '../seed/aliases.js';
 
 export const masterRouter = express.Router();
 const noStore = (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); };
@@ -67,4 +68,24 @@ masterRouter.get('/resolve', (req, res) => {
         .all(entity, canonical_id),
     })),
   });
+});
+
+// GET /api/db/id-map.js: the crosswalk as an ES module, so browser modules can translate IDs
+// without a request per lookup: import('/api/db/id-map.js').then(m => m.default).
+masterRouter.get('/id-map.js', (_req, res) => {
+  const map = { product: {}, ingredient: {}, branch: {}, employee: {}, ingredientByName: {}, products: {}, ingredients: {} };
+  for (const row of db.prepare('SELECT entity, module, local_id, canonical_id FROM id_crosswalk').all()) {
+    (map[row.entity][row.module] ||= {})[row.local_id] = row.canonical_id;
+    if (row.entity === 'ingredient' && row.module !== 'inventory') map.ingredientByName[row.local_id.split('|')[0].toLowerCase()] = row.canonical_id;
+  }
+  for (const p of db.prepare('SELECT id, name, selling_unit FROM products').all()) map.products[p.id] = { name: p.name, unit: p.selling_unit };
+  for (const i of db.prepare('SELECT id, name, unit FROM ingredients').all()) {
+    map.ingredients[i.id] = { name: i.name, unit: i.unit };
+    map.ingredientByName[i.name.toLowerCase()] = i.id;
+  }
+  for (const [alias, canonical] of Object.entries(ingredientAliases)) {
+    const id = map.ingredientByName[canonical.toLowerCase()];
+    if (id) map.ingredientByName[alias.toLowerCase()] = id;
+  }
+  res.type('application/javascript').send(`export default ${JSON.stringify(map)};\n`);
 });

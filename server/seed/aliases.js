@@ -36,6 +36,9 @@ export const ingredientAliases = {
   'Powdered sugar': 'Confectioners’ / powdered sugar',
   'Milk powder': 'Powdered skim milk',
   'Brown sugar': 'Light brown sugar',
+  // Names used on Purchasing's sample purchase orders.
+  'White sugar': 'Refined white sugar',
+  'Cooking oil': 'Vegetable oil',
 };
 
 // HR's sample employees reuse IDs that the login list gives to other people
