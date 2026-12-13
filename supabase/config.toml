@@ -1,0 +1,10 @@
+project_id = "pan-de-gaianna-bakery-erp"
+
+[db.seed]
+enabled = true
+sql_paths = [
+  "./seeds/001_master_data.sql",
+  "./seeds/002_local_auth.sql",
+  "./seeds/003_demo_transactions.sql"
+]
+
