@@ -28,7 +28,6 @@ export const navigationGroups = [
     label: 'Overview',
     items: [
       { id: 'manager-dashboard', label: 'Manager Dashboard', href: 'manager/dashboard/dashboard.html', icon: 'dashboard' },
-      { id: 'approvals-desk', label: 'Approvals Desk', href: 'operations/mock-receiver/mock-receiver.html', icon: 'orders' },
     ],
   },
   {
