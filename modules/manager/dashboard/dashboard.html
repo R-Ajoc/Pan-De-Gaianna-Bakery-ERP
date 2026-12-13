@@ -43,6 +43,15 @@
     a.go { color: var(--cinnamon); text-decoration: none; font-weight: 500; white-space: nowrap; }
     a.go:hover { text-decoration: underline; }
     .empty { color: var(--muted); padding: 8px 0; }
+    .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .btn { border: 1px solid var(--border); background: var(--white); color: var(--text); border-radius: 8px; padding: 6px 12px; font: 500 13px Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+    .btn.primary { background: var(--espresso); border-color: var(--espresso); color: var(--cream); }
+    .btn.danger { color: var(--danger); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .reason { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font: inherit; width: 170px; }
+    .feedback { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+    .feedback.ok { background: var(--success-bg); color: var(--success); }
+    .feedback.err { background: var(--danger-bg); color: var(--danger); }
     .flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
     .flow div { background: var(--cream); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
     .flow strong { display: block; font: 600 20px/1.2 Poppins, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
@@ -73,6 +82,7 @@
       <div class="stack">
         <section class="card" aria-labelledby="decisions-heading">
           <div class="card-head"><h2 id="decisions-heading">Needs your decision</h2><span class="count" id="decisions-count">0</span></div>
+          <p class="feedback" id="decision-feedback" hidden></p>
           <ul class="list" id="decisions"></ul>
         </section>
         <section class="card" aria-labelledby="attention-heading">
@@ -105,6 +115,9 @@
     import { readHandoffs } from '../../operations/data/handoff-store.js';
     import { readReceiverState } from '../../operations/data/mock-receiver-state.js';
     import { recipeWorkflowKey } from '../../operations/data/recipe-seeds.js';
+    import { getPlanningSnapshot, checkPlanMaterials, planDemand } from '../../operations/data/planning-store.js';
+    import { reviewPlan, releasePlan, receiveHandoff } from '../../operations/data/mock-receiver.js';
+    import { availabilityOf, recipeFor } from '../../operations/data/planning-model.js';
     import { ensureLedger, readLedger, stockStatus } from '../../../integration/services/inventory-ledger.js';
     import { pendingPurchaseOrders } from '../../finance/data/purchasing-link.js';
     import { pendingPayrolls } from '../../finance/data/payroll-link.js';
@@ -168,11 +181,32 @@
       const inventoryRecipes = json('pdg.inventory.recipeRequests.v1', []);
       const newProducts = safe('new products', () => readHandoffs(), []).filter((h) => h.kind === 'new-product' && !receiver.responses?.[h.reference]
         && !(Array.isArray(inventoryRecipes) && inventoryRecipes.some((r) => r.handoffReference === h.reference && r.status !== 'Pending')));
+      // Each decision carries its own buttons; they call the same Operations functions the old desk used.
+      decisionActions = [];
+      const act = (label, run, style = '', disabled = false) => { decisionActions.push(run); return { label, index: decisionActions.length - 1, style, disabled }; };
+      const decision = (title, detail, tag, tone, buttons = [], reason = false, href = null, linkText = 'Open') => `<li><div><div class="item-title">${esc(title)}</div>${detail ? `<div class="item-detail">${esc(detail)}</div>` : ''}</div>
+        <div class="actions">${tag ? `<span class="tag ${tone}">${esc(tag)}</span>` : ''}${reason ? '<input class="reason" placeholder="Reason (needed to reject)" aria-label="Reason">' : ''}
+        ${buttons.map((b) => `<button type="button" class="btn ${b.style}" data-act="${b.index}" ${b.disabled ? 'disabled' : ''}>${esc(b.label)}</button>`).join('')}
+        ${href ? `<a class="go" href="${href}">${esc(linkText)}</a>` : ''}</div></li>`;
+      const planning = safe('planning', () => getPlanningSnapshot(), { plans: [], demands: [] });
+      const released = (plan) => orders.some((o) => o.planReference === plan.reference) || (receiver.releases || []).some((o) => o.planReference === plan.reference);
+      const targetsText = (plan) => plan.targets.map((t) => `${(t.recipeSnapshot || recipeFor(t.recipeReference))?.productName || t.recipeReference} × ${t.quantity}`).join(', ');
       const decisions = [
-        ...managerItems.map((h) => li(h.kind === 'recipe-review' ? `Recipe approval: ${h.payload?.recipe?.name || h.source}` : `Cancellation review: ${h.source}`,
-          `From Operations · ${time(h.submittedAt)}`, h.reference, 'warning', DESK, 'Review')),
-        ...newProducts.map((h) => li(`Register new product: ${h.payload.product.name}`, `${h.payload.product.id} from an approved recipe`, 'Inventory', 'info', '../../inventory/ProductsDB/ProductsDB.html', 'Register')),
-        ...restockPending.map((r) => li(`Restock request ${r.id}`, `${r.qty} requested by ${r.by}`, 'Product stock', 'info', '../../inventory/ProductStock/ProductStock.html', 'Review')),
+        ...managerItems.map((h) => h.kind === 'recipe-review'
+          ? decision(`Recipe approval: ${h.payload?.recipe?.name || h.source}`, `From Operations · ${time(h.submittedAt)}`, h.reference, 'warning',
+              [act('Approve', () => receiveHandoff(h.reference, 'approve'), 'primary'), act('Reject', (reason) => receiveHandoff(h.reference, 'reject', reason), 'danger')], true)
+          : decision(`${h.kind === 'cancellation-review' ? 'Cancellation review' : 'Shortage review'}: ${h.source}`, `From Operations · ${time(h.submittedAt)}`, h.reference, 'warning',
+              [act('Approve', () => receiveHandoff(h.reference, 'approve'), 'primary'), act('Reject', () => receiveHandoff(h.reference, 'reject'), 'danger')])),
+        ...planning.plans.filter((p) => ['Draft', 'Awaiting approval'].includes(p.planningStatus)).map((p) => decision(`Production plan ${p.reference}`,
+          `${targetsText(p)} · ${p.date} ${p.startTime} · stock: ${p.materialsChecked ? availabilityOf(p) : 'not checked'}`, p.planningStatus, 'info',
+          [act('Check stock', () => checkPlanMaterials(p.reference)), act('Approve', () => reviewPlan(p.reference, 'Confirmed'), 'primary', !p.materialsChecked), act('Reject', () => reviewPlan(p.reference, 'Rejected'), 'danger')])),
+        ...planning.plans.filter((p) => p.planningStatus === 'Confirmed' && !released(p)).map((p) => decision(`Release plan ${p.reference} to production`,
+          `${targetsText(p)} · ${p.date} ${p.startTime}`, 'Approved', 'success', [act('Release', () => releasePlan(p.reference), 'primary')])),
+        ...planning.demands.filter((d) => d.additionalRequired > 0).map((d) => decision(`Plan production for ${d.reference}`,
+          `${d.customer} · ${d.additionalRequired} ${d.unit} of ${recipeFor(d.recipeReference)?.productName || d.recipeReference} by ${d.requiredDate}`, 'Request', 'info',
+          [act('Create plan', () => planDemand(d.reference), 'primary')])),
+        ...newProducts.map((h) => decision(`Register new product: ${h.payload.product.name}`, `${h.payload.product.id} from an approved recipe`, 'Inventory', 'info', [], false, '../../inventory/ProductsDB/ProductsDB.html', 'Register')),
+        ...restockPending.map((r) => decision(`Restock request ${r.id}`, `${r.qty} requested by ${r.by}`, 'Product stock', 'info', [], false, '../../inventory/ProductStock/ProductStock.html', 'Review')),
       ];
       $('decisions').innerHTML = decisions.join('') || '<li class="empty">Nothing is waiting for you.</li>';
       $('decisions-count').textContent = String(decisions.length);
@@ -205,6 +239,23 @@
         || '<li class="empty">No stock movements yet. Start a batch or receive a purchase order.</li>';
     }
 
+    let decisionActions = [];
+    $('decisions').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-act]');
+      if (!button) return;
+      const reason = button.closest('li').querySelector('.reason')?.value.trim() || '';
+      const feedback = $('decision-feedback');
+      try {
+        decisionActions[Number(button.dataset.act)](reason);
+        feedback.textContent = 'Saved.';
+        feedback.className = 'feedback ok';
+      } catch (error) {
+        feedback.textContent = error.message;
+        feedback.className = 'feedback err';
+      }
+      feedback.hidden = false;
+      render();
+    });
     window.addEventListener('storage', () => render());
     render();
   </script>
