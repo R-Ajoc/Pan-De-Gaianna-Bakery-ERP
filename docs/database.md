@@ -15,6 +15,7 @@ erDiagram
   branches ||--o{ employees : "works at"
   roles ||--o{ employees : "has role"
   roles ||--o{ users : "grants"
+  roles ||--o{ role_permissions : "allows"
   employees ||--o| users : "logs in as"
   products ||--o{ id_crosswalk : "known in modules as"
   ingredients ||--o{ id_crosswalk : "known in modules as"
@@ -22,9 +23,10 @@ erDiagram
   employees ||--o{ id_crosswalk : "known in modules as"
 
   branches { TEXT id PK "BR-001" TEXT name }
-  roles { TEXT id PK "ROL-01" TEXT name }
+  roles { TEXT id PK "ROL-01" TEXT name TEXT responsibility }
+  role_permissions { TEXT role_id PK TEXT module PK TEXT actions "JSON" }
   employees { TEXT id PK "EMP-001" TEXT full_name TEXT position TEXT role_id FK TEXT branch_id FK TEXT status }
-  users { TEXT username PK TEXT employee_id FK TEXT role_id FK TEXT password_hash "scrypt" TEXT status }
+  users { TEXT username PK TEXT employee_id FK TEXT role_id FK TEXT password_hash "scrypt" TEXT status TEXT last_login }
   products { TEXT id PK "PRD-###" TEXT name TEXT category TEXT selling_unit INTEGER price_centavos TEXT source INTEGER active }
   ingredients { TEXT id PK "ING-###" TEXT name TEXT unit }
   id_crosswalk { TEXT entity PK TEXT module PK TEXT local_id PK TEXT canonical_id TEXT match_type INTEGER confirmed }
@@ -65,3 +67,10 @@ Rows with `confirmed = 0` show as "check" in the viewer. The owning group should
 | `GET /api/db/tables/:name?q=text` | Rows of one table, optionally filtered (no password hashes) |
 | `GET /api/db/resolve?id=PRDCT-008[&entity=product][&module=operations]` | The shared record behind any module's ID, plus its ID in every module |
 | `GET /api/kv`, `PUT/DELETE /api/kv/:key`, `GET /api/kv/summary` | Module data used by the storage bridge |
+| `GET /api/db/id-map.json` | The whole crosswalk, used by `integration/services/` |
+| `POST /api/db/products` | Registers a product created by an approved Operations recipe (and Inventory's SKU for it) |
+| `POST /api/auth/login`, `POST /api/auth/session` | Sign-in and session check against `users` (scrypt hashes) |
+| `GET/PUT/DELETE /api/admin/accounts[/:employeeId]` | Admin → User Accounts (create needs a password of 8+ characters) |
+| `GET/POST /api/admin/roles`, `GET /api/admin/permissions`, `PUT /api/admin/permissions/:roleId` | Admin → Roles & Permissions |
+
+The Admin API has no server-side permission check yet: pages are protected by the sign-in route guard only. Acceptable for a localhost demo; add a session token before exposing the server to a network.

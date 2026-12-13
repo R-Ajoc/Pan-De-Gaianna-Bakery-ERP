@@ -11,7 +11,18 @@ npm install
 npm start
 ```
 
-Open <http://localhost:8123/> and sign in with an account from `data/Credentials.js`.
+Open <http://localhost:8123/> and sign in. Accounts live in the database (seeded from `data/Credentials.js`, passwords stored hashed) and are managed in **Admin → User Accounts**.
+
+| Role | Username | Lands on |
+|---|---|---|
+| System Admin | carlo.d@gmail.com | Admin (can open every module) |
+| Manager | mia.santos@gmail.com | Manager Dashboard, Inventory, Purchasing, Approvals Desk |
+| Baker | ana.m@gmail.com | Operations |
+| Cashier | paolo.r@gmail.com | Sales |
+| Finance Staff | ben.r@gmail.com | Finance |
+| HR Staff | joy.v@gmail.com | HR |
+
+Demo passwords are in `data/Credentials.js`.
 
 | Command | What it does |
 |---|---|
