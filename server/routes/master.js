@@ -70,9 +70,9 @@ masterRouter.get('/resolve', (req, res) => {
   });
 });
 
-// GET /api/db/id-map.js: the crosswalk as an ES module, so browser modules can translate IDs
-// without a request per lookup: import('/api/db/id-map.js').then(m => m.default).
-masterRouter.get('/id-map.js', (_req, res) => {
+// GET /api/db/id-map.json: the whole crosswalk in one response, so browser modules can translate
+// IDs without a request per lookup (integration/services/id-map.js).
+function buildIdMap() {
   const map = { product: {}, ingredient: {}, branch: {}, employee: {}, ingredientByName: {}, products: {}, ingredients: {} };
   for (const row of db.prepare('SELECT entity, module, local_id, canonical_id FROM id_crosswalk').all()) {
     (map[row.entity][row.module] ||= {})[row.local_id] = row.canonical_id;
@@ -87,5 +87,6 @@ masterRouter.get('/id-map.js', (_req, res) => {
     const id = map.ingredientByName[canonical.toLowerCase()];
     if (id) map.ingredientByName[alias.toLowerCase()] = id;
   }
-  res.type('application/javascript').send(`export default ${JSON.stringify(map)};\n`);
-});
+  return map;
+}
+masterRouter.get('/id-map.json', (_req, res) => res.json(buildIdMap()));

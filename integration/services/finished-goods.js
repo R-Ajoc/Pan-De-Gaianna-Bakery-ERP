@@ -1,7 +1,7 @@
 // Finished goods: bread that Operations produced and Inventory received goes onto Sales' shelf stock.
 // Sales computes availability from its own stock movements (modules/sales/pos/pos-stock.js), so a
 // received batch is recorded there as an "in" movement.
-import { loadIdMap, integrationAvailable } from './id-map.js';
+import { getIdMap, integrationAvailable } from './id-map.js';
 import { productCatalog } from '../../modules/operations/data/product-catalog.js';
 import { salesStorageKey } from '../../modules/sales/data/sales-store.js';
 import { isValidSalesData } from '../../modules/sales/data/sales-model.js';
@@ -10,8 +10,8 @@ import { emptySalesData } from '../../modules/sales/data/sales-seed.js';
 // handoff: the Operations finished-goods submission {reference, payload: {product, quantity, unit, batch}}.
 export function addFinishedGoodsToSales(handoff, receiptReference) {
   if (!integrationAvailable()) return;
-  Promise.resolve().then(async () => {
-    const idMap = await loadIdMap();
+  try {
+    const idMap = getIdMap();
     if (!idMap) return;
     const { product, quantity, batch } = handoff.payload;
     const operationsId = productCatalog.find(item => item.name.toLowerCase() === String(product).toLowerCase())?.id;
@@ -32,5 +32,7 @@ export function addFinishedGoodsToSales(handoff, receiptReference) {
     });
     if (!isValidSalesData(data)) { console.warn('[integration] Finished-goods movement rejected by Sales validation.'); return; }
     globalThis.localStorage.setItem(salesStorageKey, JSON.stringify(data));
-  }).catch(error => console.warn('[integration] finished goods to Sales failed', error));
+  } catch (error) {
+    console.warn('[integration] finished goods to Sales failed', error);
+  }
 }

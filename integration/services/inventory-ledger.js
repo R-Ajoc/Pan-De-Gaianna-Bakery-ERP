@@ -1,7 +1,7 @@
 // Inventory ingredient ledger: the shared, persisted ingredient stock that connects
 // Operations (production uses ingredients), Purchasing (received orders add stock and
 // low stock creates alerts) and Inventory's Ingredient Stock page.
-import { loadIdMap, integrationAvailable } from './id-map.js';
+import { getIdMap, integrationAvailable } from './id-map.js';
 import { convert, normalizeUnit } from './units.js';
 import { seedAlerts } from '../../shared/components/purchasing/sample-purchasing.js';
 import { demoManager } from '../../shared/components/purchasing/procurement-store.js';
@@ -9,15 +9,15 @@ import { demoManager } from '../../shared/components/purchasing/procurement-stor
 export const ledgerKey = 'pdg.inventory.ingredient-ledger.v1';
 export const alertsKey = 'gis_inventory_alerts'; // read by Purchasing → Requisitions
 
-// Starting stock: the figures Inventory's Ingredient Stock page showed as static rows.
+// Starting stock: the figures Inventory's Ingredient Stock and Ingredients Database pages showed as static rows.
 const seedItems = [
-  { id: 'ING-001', name: 'Bread flour', unit: 'kg', onHand: 15.0, capacity: 50, reorderLevel: 23.0, location: 'Dry storage · Bin A1' },
-  { id: 'ING-004', name: 'Unsalted butter', unit: 'kg', onHand: 1.0, capacity: 15, reorderLevel: 3.5, location: 'Cold chiller · Rack 2' },
-  { id: 'ING-007', name: 'Instant dry yeast', unit: 'kg', onHand: 0.8, capacity: 5, reorderLevel: 1.2, location: 'Dry storage · Shelf B3' },
-  { id: 'ING-002', name: 'Refined white sugar', unit: 'kg', onHand: 34.5, capacity: 40, reorderLevel: 12.0, location: 'Dry storage · Bin A4' },
-  { id: 'ING-005', name: 'Evaporated milk', unit: 'L', onHand: 28.0, capacity: 36, reorderLevel: 10.0, location: 'Pantry · Shelf C1' },
-  { id: 'ING-009', name: 'Grated cheddar cheese', unit: 'kg', onHand: 11.5, capacity: 16, reorderLevel: 4.0, location: 'Cold chiller · Rack 1' },
-  { id: 'ING-011', name: 'Desiccated coconut', unit: 'kg', onHand: 1.5, capacity: 12, reorderLevel: 4.0, location: 'Dry storage · Bin C2' },
+  { id: 'ING-001', name: 'Bread flour', unit: 'kg', onHand: 15.0, capacity: 50, reorderLevel: 23.0, location: 'Dry storage · Bin A1', category: 'Dry', supplier: 'Manila Mills Co.' },
+  { id: 'ING-004', name: 'Unsalted butter', unit: 'kg', onHand: 1.0, capacity: 15, reorderLevel: 3.5, location: 'Cold chiller · Rack 2', category: 'Dairy', supplier: 'Golden Dairy Supply' },
+  { id: 'ING-007', name: 'Instant dry yeast', unit: 'kg', onHand: 0.8, capacity: 5, reorderLevel: 1.2, location: 'Dry storage · Shelf B3', category: 'Leavening', supplier: "Baker's Choice PH" },
+  { id: 'ING-002', name: 'Refined white sugar', unit: 'kg', onHand: 34.5, capacity: 40, reorderLevel: 12.0, location: 'Dry storage · Bin A4', category: 'Sweetener', supplier: 'Luzon Pantry Trade' },
+  { id: 'ING-005', name: 'Evaporated milk', unit: 'L', onHand: 28.0, capacity: 36, reorderLevel: 10.0, location: 'Pantry · Shelf C1', category: 'Dairy', supplier: 'Golden Dairy Supply' },
+  { id: 'ING-009', name: 'Grated cheddar cheese', unit: 'kg', onHand: 11.5, capacity: 16, reorderLevel: 4.0, location: 'Cold chiller · Rack 1', category: 'Dairy', supplier: null },
+  { id: 'ING-011', name: 'Desiccated coconut', unit: 'kg', onHand: 1.5, capacity: 12, reorderLevel: 4.0, location: 'Dry storage · Bin C2', category: 'Dry', supplier: 'Luzon Pantry Trade' },
 ];
 
 const round = value => Number(value.toFixed(3));
@@ -38,6 +38,38 @@ export function readLedger() {
 
 function writeLedger(ledger) {
   storage()?.setItem(ledgerKey, JSON.stringify(ledger));
+}
+
+// Ingredients Database: add or edit an ingredient Inventory tracks (stock is kept as it is).
+export function saveIngredient({ id, name, unit, reorderLevel, supplier, category, location }) {
+  const ledger = readLedger();
+  const current = ledger.items[id];
+  ledger.items[id] = {
+    ...(current || { id, onHand: 0, capacity: null }),
+    name, unit, reorderLevel, supplier: supplier || null,
+    category: category || current?.category || 'Dry', location: location || current?.location || 'Dry storage',
+  };
+  syncAlerts(ledger);
+  writeLedger(ledger);
+  return ledger.items[id];
+}
+
+// Ingredients Database: stop tracking an ingredient. Its movement history is kept.
+export function removeIngredient(id) {
+  const ledger = readLedger();
+  delete ledger.items[id];
+  delete ledger.openAlerts[id];
+  writeLedger(ledger);
+}
+
+// The canonical ingredient ID for a name (from the database's crosswalk), or null.
+export function ingredientIdForName(name) {
+  return getIdMap()?.ingredientByName[String(name).trim().toLowerCase()] || null;
+}
+
+// Ingredient IDs used by Operations recipes (from the crosswalk).
+export function ingredientIdsInRecipes() {
+  return new Set(Object.values(getIdMap()?.ingredient.operations || {}));
 }
 
 // healthy | low (at or below reorder level) | critical (at or below half the reorder level)
@@ -65,7 +97,7 @@ function applyMovements(lines, { source, reference, at = manilaIso() }) {
     const quantity = convert(line.quantity, line.unit, item.unit);
     if (quantity == null) { skipped.push({ ...line, reason: `cannot convert ${line.unit} to ${item.unit}` }); continue; }
     item.onHand = round(Math.max(0, item.onHand + (line.direction === 'in' ? quantity : -quantity)));
-    ledger.movements.push({ id, ingredientId: item.id, direction: line.direction, quantity: round(quantity), unit: item.unit, source, reference, at });
+    ledger.movements.push({ id, ingredientId: item.id, direction: line.direction, quantity: round(quantity), unit: item.unit, balanceAfter: item.onHand, source, reference, at });
     applied.push({ ...line, ingredientId: item.id, quantity: round(quantity), unit: item.unit });
   }
   syncAlerts(ledger);
@@ -121,28 +153,51 @@ export function ensureLedger() {
   return ledger;
 }
 
-function runLater(label, task) {
+// Runs an integration step right away; a failure is logged and never breaks the calling module.
+function runNow(label, task) {
   if (!integrationAvailable()) return;
-  Promise.resolve().then(task).catch(error => console.warn(`[integration] ${label} failed`, error));
+  try { task(getIdMap()); } catch (error) { console.warn(`[integration] ${label} failed`, error); }
+}
+const operationsIngredientId = (idMap, name, unit) =>
+  idMap?.ingredient.operations?.[`${name}|${unit}`] || idMap?.ingredientByName[String(name).toLowerCase()];
+
+// Real Inventory stock of an Operations ingredient, in the unit Operations asked for.
+// null when Inventory does not track it (Operations then uses its own planning figures).
+export function trackedStock(name, unit) {
+  if (!integrationAvailable()) return null;
+  const id = operationsIngredientId(getIdMap(), name, unit);
+  const item = id && readLedger().items[id];
+  if (!item) return null;
+  return convert(item.onHand, item.unit, unit);
 }
 
 // Operations started a batch: deduct the ingredients it used (record from batch-inventory-adapter.processBatch).
 export function recordProductionUsage(record) {
-  runLater('production usage', async () => {
-    const idMap = await loadIdMap();
+  runNow('production usage', idMap => {
     if (!idMap) return;
     const lines = record.materials.filter(line => line.deductedNow > 0).map(line => ({
-      ingredientId: idMap.ingredient.operations?.[`${line.name}|${line.unit}`] || idMap.ingredientByName[line.name.toLowerCase()],
+      ingredientId: operationsIngredientId(idMap, line.name, line.unit),
       name: line.name, unit: line.unit, quantity: line.deductedNow, direction: 'out',
     })).filter(line => line.ingredientId);
     applyMovements(lines, { source: 'Operations batch', reference: record.reference, at: record.processedAt });
   });
 }
 
+// Inventory received unused or cancelled-batch materials back from Operations.
+// lines: [{ name, unit, quantity }] in Operations units.
+export function recordMaterialReturn(lines, reference) {
+  runNow('material return', idMap => {
+    if (!idMap) return;
+    applyMovements(lines.filter(line => line.quantity > 0).map(line => ({
+      ingredientId: operationsIngredientId(idMap, line.name, line.unit),
+      name: line.name, unit: line.unit, quantity: line.quantity, direction: 'in',
+    })).filter(line => line.ingredientId), { source: 'Operations return', reference });
+  });
+}
+
 // Purchasing confirmed a purchase order as received: add the goods to Inventory.
 export function recordPurchaseReceipt(order) {
-  runLater('purchase receipt', async () => {
-    const idMap = await loadIdMap();
+  runNow('purchase receipt', idMap => {
     if (!idMap || !Array.isArray(order.items)) return;
     const lines = order.items.map(item => ({
       ingredientId: idMap.ingredientByName[String(item.name).toLowerCase()],
