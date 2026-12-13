@@ -196,6 +196,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </div>
         </section>
 
+        <!-- Integration: Operations submissions that Inventory must answer (formerly the Operations mock receiving desk) -->
+        <section aria-labelledby="inbox-heading" class="bg-surface-container-lowest border border-outline rounded-md shadow-sm overflow-hidden">
+          <div class="px-xl py-lg border-b border-outline flex items-center justify-between gap-md">
+            <div class="flex items-center gap-md">
+              <h2 id="inbox-heading" data-design-text-token="card-heading" class="font-card text-card-heading text-on-surface">Waiting for Inventory</h2>
+              <span id="inbox-count" class="inline-flex items-center px-sm py-xs rounded bg-warning-container text-on-warning-container font-label text-badge-label tabular-nums">0</span>
+            </div>
+            <span class="font-caption text-caption text-secondary font-medium">Production reports, finished goods and returns sent by Operations</span>
+          </div>
+          <p id="inbox-feedback" class="hidden px-xl pt-md font-caption text-caption" role="status"></p>
+          <ul id="inbox-list" class="divide-y divide-outline-variant"></ul>
+        </section>
+
         <!-- Main Grid: Batch Log (8 cols) + Latest Deduction Breakdown (4 cols) -->
         <div class="grid grid-cols-12 gap-xl items-start">
           <section class="col-span-8 bg-surface-container-lowest border border-outline rounded-md shadow-sm overflow-hidden">
@@ -381,6 +394,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     // ingredient movements they caused in Inventory's ledger (integration/services/inventory-ledger.js).
     import { getProductionOrders } from '../../operations/data/production-orders-store.js';
     import { ensureLedger, readLedger, ledgerKey, trackedStock } from '../../../integration/services/inventory-ledger.js';
+    import { inventoryInbox, answerInventory, describeSubmission } from '../../../integration/services/operations-handoffs.js';
 
     const $ = (id) => document.getElementById(id);
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -447,6 +461,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </tr>`;
       }).join('') || '<tr><td colspan="5" class="px-xl py-lg font-body text-body-md text-on-surface-variant">No production batches yet.</td></tr>';
       renderDetail(rows, ledger);
+      renderInbox();
     }
 
     function renderDetail(rows, ledger) {
@@ -478,6 +493,34 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       $('detail-lines').innerHTML = lines.join('') + (kind === 'deducted' && skipped.length
         ? `<p class="font-caption text-caption text-on-surface-variant">Not tracked by Inventory: ${skipped.map((l) => esc(l.name)).join(', ')}.</p>` : '');
     }
+
+    const ACTION_LABEL = { 'production-report': 'Acknowledge report', 'finished-goods': 'Confirm receipt', 'unused-return': 'Confirm return', 'material-request': 'Issue ingredients', 'cancelled-return': 'Confirm return' };
+    let inbox = [];
+    function renderInbox() {
+      inbox = [];
+      try { inbox = inventoryInbox(); } catch (error) { console.warn('Operations submissions unavailable', error); }
+      $('inbox-count').textContent = String(inbox.length);
+      $('inbox-list').innerHTML = inbox.length ? inbox.map((item, index) => `<li class="px-xl py-md flex items-center justify-between gap-md">
+          <div><p class="font-body text-body-md font-medium text-on-surface">${esc(item.label)} · ${esc(item.reference)}</p>
+          <p class="font-caption text-caption text-on-surface-variant">${esc(describeSubmission(item))}</p></div>
+          <button type="button" data-inbox="${index}" class="px-md py-xs rounded bg-primary text-on-primary font-label text-button-label hover:bg-sidebar-hover whitespace-nowrap">${ACTION_LABEL[item.kind]}</button>
+        </li>`).join('') : '<li class="px-xl py-md font-body text-body-md text-on-surface-variant">Nothing is waiting. Submissions from Operations appear here.</li>';
+    }
+    $('inbox-list').addEventListener('click', (e) => {
+      const button = e.target.closest('[data-inbox]');
+      if (!button) return;
+      const item = inbox[Number(button.dataset.inbox)];
+      const feedback = $('inbox-feedback');
+      try {
+        answerInventory(item);
+        feedback.textContent = `${item.label} ${item.reference}: done.${item.kind === 'finished-goods' ? ' The goods are now in Sales stock.' : ''}`;
+        feedback.className = 'px-xl pt-md font-caption text-caption text-success';
+      } catch (error) {
+        feedback.textContent = error.message;
+        feedback.className = 'px-xl pt-md font-caption text-caption text-danger';
+      }
+      render();
+    });
 
     $('guard-note').textContent = 'Zero-floor guard: Operations checks Inventory\u2019s real stock before a batch starts. Batches short of a tracked ingredient stay on hold, so stock never goes negative.';
     $('batch-rows').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-order]'); if (tr) { selected = tr.dataset.order; render(); } });
