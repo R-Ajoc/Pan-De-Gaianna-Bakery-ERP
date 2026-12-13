@@ -3,6 +3,7 @@ import {
   demoManager, loadOrders, loadRequisitions, saveProcurement, orderTotal, money, escapeHtml,
 } from './procurement-store.js';
 import { createTablePagination } from './table-pagination.js';
+import { recordPurchaseReceipt } from '../../../integration/services/inventory-ledger.js';
 
 initializeLayout('purchase-orders', 'Purchase Orders');
 
@@ -232,6 +233,7 @@ async function confirmReceipt(order) {
       status: 'Received',
     };
     if (!persist(orders.map(item => item.id === order.id ? updatedOrder : item))) return;
+    recordPurchaseReceipt(updatedOrder); // Integration: received goods are added to Inventory stock
     closeModal();
     renderOrders();
     toast(`${order.id} confirmed received with invoice attached.`);
