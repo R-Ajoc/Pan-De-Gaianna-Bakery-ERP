@@ -4,7 +4,7 @@ import { readState as read, writeState as write, nextReference, cents, sameName,
 import { cashBalances } from './cash.js';
 import { incomeStatement, cashFlow, monthRange } from './reports.js';
 export { financeStorageKey, today } from './state.js';
-export const expenseCategories = Object.freeze(['Ingredients', 'Packaging', 'Utilities', 'Salaries', 'Rent', 'Equipment', 'Maintenance', 'Transportation', 'Other']);
+export const expenseCategories = Object.freeze(['Ingredients', 'Utilities', 'Salaries', 'Rent', 'Equipment', 'Maintenance', 'Transportation', 'Other']);
 export const budgetDecisions = Object.freeze(['Approve', 'Reject', 'Request revision']);
 export const reportDecisions = Object.freeze(['Confirm', 'Return']);
 const editable = ['Draft', 'Revision requested'];
@@ -90,7 +90,7 @@ export function reviewBudget(reference, decision, approver, text = '') {
   return budget;
 }
 
-// Step 4: transactions only on an approved budget, within each line's approved amount.
+// Step 4: transactions only on an approved budget, within each line's approved amount and the cash on hand.
 export function recordTransaction(reference, {type, lineId, amount, date, description, receipt, accountId, by}, state = read(), save = true) {
   by = requireName(by);
   const budget = find(state, reference);
@@ -109,9 +109,11 @@ export function recordTransaction(reference, {type, lineId, amount, date, descri
     if (!line) throw new Error('Choose the approved expense this payment is for.');
     const spent = activeTransactions(budget).filter(item => item.type === 'Payment' && item.lineId === lineId).reduce((sum, item) => sum + item.amount, 0);
     if (cents(spent + amount) > line.amount) throw new Error(`This payment exceeds the approved amount for ${line.description}. Request a budget increase first.`);
+    const account = cashBalances(state).find(item => item.id === accountId);
+    if (cents(amount) > account.balance) throw new Error(`${account.name} has ${account.balance.toFixed(2)}, which is not enough for this ${cents(amount).toFixed(2)} payment.`);
   } else lineId = null;
   const transaction = {reference: nextReference(state.budgets.flatMap(item => item.transactions.map(t => t.reference)), 'TXN'),
-    type, lineId, amount: cents(amount), date, description, receipt, accountId, cleared: false, recordedBy: by, recordedAt: new Date().toISOString(), voided: null};
+    type, lineId, amount: cents(amount), date, description, receipt, accountId, recordedBy: by, recordedAt: new Date().toISOString(), voided: null};
   budget.transactions.push(transaction);
   log(budget, `${type} recorded · ${transaction.reference}`, by);
   if (save) write(state);
@@ -223,7 +225,6 @@ export function financeKpis(budgets = listBudgets(), on = today()) {
     percentUsed: approvedBudget ? actualSpend / approvedBudget : 0,
     varianceByCategory: Object.values(byCategory).map(row => ({...row, variance: cents(row.approved - row.spent)})),
     cashOnHand: cents(balances.filter(item => item.type === 'Cash').reduce((total, item) => total + item.balance, 0)),
-    bankBalance: cents(balances.filter(item => item.type === 'Bank').reduce((total, item) => total + item.balance, 0)),
     collectionsThisPeriod: cashFlow(month.from, month.to).inflows,
     netIncomeThisPeriod: income.netIncome,
     pendingApprovals: budgets.filter(item => ['Pending approval', 'Increase pending', 'Report submitted'].includes(item.status)).length,

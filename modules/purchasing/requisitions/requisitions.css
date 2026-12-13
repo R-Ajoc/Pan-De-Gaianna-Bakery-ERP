@@ -1,0 +1,36 @@
+.purchasing-app .requisition-register {
+  margin-top: 18px;
+}
+
+.purchasing-app .panel-sub {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.purchasing-app .requisition-items {
+  margin-top: 15px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.purchasing-app .requisition-items table th,
+.purchasing-app .requisition-items table td {
+  padding: 8px;
+}
+
+.purchasing-app .requisition-items input,
+.purchasing-app .requisition-items select {
+  width: 100%;
+  min-width: 72px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+.purchasing-app .table-actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}

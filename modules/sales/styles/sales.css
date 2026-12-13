@@ -9,7 +9,8 @@
 .sales-app .pagination-controls[hidden]{display:none}.sales-app .pagination-controls .pagination-arrow{min-width:36px;min-height:34px;padding:3px 9px;font-size:20px;line-height:1}
 .sales-app .pagination-controls .pagination-arrow:disabled{opacity:.45;cursor:not-allowed}.sales-app .pagination-label{min-width:100px;color:var(--muted);font-size:12px;text-align:center}
 .sales-app .sidebar-bottom{margin-top:auto;padding:28px 12px 0;color:#c0a995;font-size:12px}
-.sales-app .logout-button{display:flex;align-items:center;gap:13px;width:100%;padding:14px 0;border:0;border-top:1px solid #624a38;background:transparent;color:#c0a995;font:500 13px var(--body-font);text-align:left;cursor:not-allowed}
+.sales-app .logout-button{display:flex;align-items:center;gap:13px;width:100%;padding:14px 0;border:0;border-top:1px solid #624a38;background:transparent;color:#c0a995;font:500 13px var(--body-font);text-align:left;cursor:pointer}
+.sales-app .logout-button:hover{color:#fff}
 .sales-app .logout-button .icon{width:18px;height:18px}
 .sales-app .logout-button:disabled{opacity:.8}
 @media(max-width:700px){.sales-app .sidebar-bottom{padding:10px 0 0}.sales-app .logout-button{padding:10px 0 0}}

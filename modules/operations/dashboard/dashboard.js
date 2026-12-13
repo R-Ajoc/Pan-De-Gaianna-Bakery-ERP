@@ -1,5 +1,5 @@
 import { initializeLayout } from '../components/operations-layout.js';
-import { sampleBaker } from '../components/operations-header.js';
+import { currentBaker } from '../components/operations-header.js';
 import { icon } from '../components/icons.js';
 import { sampleBatches, sampleShortages } from '../data/sample-production.js';
 import { formatPlanTime } from '../production-plans/plan-list.js';
@@ -16,7 +16,7 @@ function updateDate() {
 }
 updateDate();
 setInterval(updateDate, 60000);
-document.querySelector('#welcome-name').textContent = sampleBaker.firstName;
+document.querySelector('#welcome-name').textContent = currentBaker().firstName;
 
 const statuses = [
   { status: 'Ready', label: 'Ready for production', symbol: 'orders', tone: 'info' },

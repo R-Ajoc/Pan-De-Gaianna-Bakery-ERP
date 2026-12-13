@@ -1,0 +1,106 @@
+import { seedAlerts, seedOrders } from './sample-purchasing.js';
+
+export const demoManager = Object.freeze({
+  id: 'manager-demo-001',
+  fullName: 'Bakery Manager',
+  initials: 'BM',
+  branchId: 'branch-pan-de-gaianna-main',
+  branchName: 'Pan De Gianna Bakery',
+});
+
+const clone = value => JSON.parse(JSON.stringify(value));
+const storageKey = (branchId = demoManager.branchId) => `gis_purchasing_${branchId}`;
+
+function readArray(key, fallback = []) {
+  const raw = localStorage.getItem(key);
+  if (!raw) return clone(fallback);
+  const value = JSON.parse(raw);
+  if (!Array.isArray(value)) throw new TypeError(`Expected an array in local storage key "${key}".`);
+  return value;
+}
+
+function migrateLegacyOrders() {
+  const legacyOrders = readArray('gis_orders');
+  if (!legacyOrders.length) return null;
+
+  const legacySuppliers = readArray('gis_suppliers');
+  return legacyOrders.map(order => ({
+    ...order,
+    branchId: demoManager.branchId,
+    branchName: demoManager.branchName,
+    requisitionId: order.requisitionId || '',
+    procurementType: 'Spot Purchasing',
+    vendorType: 'Local Store',
+    vendorCategory: 'Other Local Store',
+    vendorName: legacySuppliers.find(supplier => supplier.id === Number(order.supplierId))?.name || 'Legacy vendor',
+    financeStatus: order.status === 'Pending' ? 'Pending' : 'Approved',
+    status: order.status === 'Pending' ? 'Pending Finance' : order.status,
+    invoice: order.invoice || null,
+  }));
+}
+
+function loadState(branchId = demoManager.branchId) {
+  const key = storageKey(branchId);
+  const raw = localStorage.getItem(key);
+  if (raw) {
+    const state = JSON.parse(raw);
+    if (!state || !Array.isArray(state.orders) || !Array.isArray(state.requisitions)) {
+      throw new TypeError(`Expected orders and requisitions in local storage key "${key}".`);
+    }
+    return {
+      orders: state.orders.filter(order => order.branchId === branchId),
+      requisitions: state.requisitions.filter(requisition => requisition.branchId === branchId),
+    };
+  }
+
+  const migrated = branchId === demoManager.branchId ? migrateLegacyOrders() : null;
+  const orders = migrated || clone(seedOrders).filter(order => order.branchId === branchId);
+  const state = { orders, requisitions: [] };
+  localStorage.setItem(key, JSON.stringify(state));
+  return state;
+}
+
+export function loadOrders(branchId = demoManager.branchId) {
+  return loadState(branchId).orders;
+}
+
+export function loadRequisitions(branchId = demoManager.branchId) {
+  return loadState(branchId).requisitions;
+}
+
+export function loadInventoryAlerts(branchId = demoManager.branchId) {
+  const alerts = readArray('gis_inventory_alerts', seedAlerts);
+  return alerts.filter(alert => alert.branchId === branchId);
+}
+
+export function saveProcurement(orders, requisitions, branchId = demoManager.branchId) {
+  if (orders.some(order => order.branchId !== branchId)
+    || requisitions.some(requisition => requisition.branchId !== branchId)) {
+    throw new Error('Cannot save purchasing records for a different branch.');
+  }
+  localStorage.setItem(storageKey(branchId), JSON.stringify({ orders, requisitions }));
+}
+
+export function orderTotal(order) {
+  return order.items.reduce((sum, item) => sum + item.qty * item.price, 0);
+}
+
+export function money(value) {
+  return `₱${Number(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+export function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[character]);
+}
+
+export function downloadBlob(data, name, type) {
+  const blob = new Blob([data], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}

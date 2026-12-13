@@ -1,5 +1,5 @@
 import { businessDate, isValidSalesData } from './sales-model.js';
-import { demoCashier } from './sales-seed.js';
+import { currentCashier } from './sales-seed.js';
 import { saveSalesData, salesStorageNotice } from './sales-store.js';
 import { getPosSnapshot } from '../pos/pos-stock.js';
 import { calculatePreOrderPayment, normalizeCustomer, normalizePreOrderItems, parsePickupSchedule, PreOrderValidationError } from '../pre-orders/pre-order-model.js';
@@ -63,7 +63,8 @@ export function confirmPreOrder(request) {
   const reference = uniqueRef('PRE', date, refs);
   const paymentReference = uniqueRef('PAY', date, refs);
   const acknowledgmentReference = uniqueRef('ACK', date, refs);
-  const cashier = { id: demoCashier.id, displayName: demoCashier.fullName };
+  const actor = currentCashier();
+  const cashier = { id: actor.id, displayName: actor.fullName };
   const preOrder = {
     id: uniqueId('pre', ids), reference, requestId: request.requestId, requestFingerprint,
     customer: checked.customer.customer, notes: checked.customer.notes,

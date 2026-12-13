@@ -1,6 +1,7 @@
 import { icon } from './icons.js';
-import { demoCashier } from '../data/sales-seed.js';
+import { currentCashier } from '../data/sales-seed.js';
 
 export function renderHeader(pageTitle) {
-  document.querySelector('#sales-header').innerHTML = `<div class="breadcrumb"><span>Sales</span>${icon('chevron')}<span class="breadcrumb-current">${pageTitle}</span></div><div class="profile"><span class="avatar" aria-hidden="true">${demoCashier.initials}</span><span><strong>${demoCashier.fullName}</strong><small>${demoCashier.role}</small></span></div>`;
+  const cashier = currentCashier();
+  document.querySelector('#sales-header').innerHTML = `<div class="breadcrumb"><span>Sales</span>${icon('chevron')}<span class="breadcrumb-current">${pageTitle}</span></div><div class="profile"><span class="avatar" aria-hidden="true">${cashier.initials}</span><span><strong>${cashier.fullName}</strong><small>${cashier.role}</small></span></div>`;
 }

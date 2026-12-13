@@ -1,5 +1,21 @@
+import { getCurrentUser } from '../../../core/auth/session.js';
+
 // Local fixtures only. These initial quantities are demo units, not verified bakery inventory.
 export const demoCashier = Object.freeze({ id: 'CASHIER-DEMO-001', firstName: 'Mia', fullName: 'Mia Santos (Demo)', initials: 'MS', role: 'Cashier · Demo' });
+
+export function currentCashier() {
+  const user = getCurrentUser();
+  if (!user) return demoCashier;
+  const names = user.fullName.split(/\s+/).filter(Boolean);
+  return Object.freeze({
+    id: user.employeeId,
+    employeeId: user.employeeId,
+    firstName: names[0] || user.fullName,
+    fullName: user.fullName,
+    initials: names.slice(0, 2).map(name => name[0]).join('').toUpperCase(),
+    role: user.role,
+  });
+}
 
 const freezeProduct = product => Object.freeze(product);
 

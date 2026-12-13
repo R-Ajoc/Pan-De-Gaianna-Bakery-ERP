@@ -1,4 +1,6 @@
 import { icon } from './icons.js';
+import { clearSession } from '../../../core/auth/session.js';
+import { getLoginUrl } from '../../../core/navigation/routes.js';
 
 export const navigation = [
   { id: 'dashboard', label: 'Dashboard', path: 'dashboard', icon: 'dashboard' },
@@ -21,8 +23,12 @@ export function renderSidebar(activePage) {
       </a>`).join('')}
     </nav>
     <div class="sidebar-bottom">
-      <button class="logout-button" type="button" disabled title="Logout will be available when authentication is connected.">
+      <button class="logout-button" type="button">
         ${icon('logout')}<span>Logout</span>
       </button>
     </div>`;
+  document.querySelector('#operations-sidebar .logout-button').addEventListener('click', () => {
+    clearSession();
+    window.location.replace(getLoginUrl('signed-out'));
+  });
 }

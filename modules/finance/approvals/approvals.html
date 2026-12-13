@@ -22,7 +22,13 @@
       </div>
     </div>
     <p id="feedback" class="feedback" role="status" hidden></p>
-    <section class="panel"><h2>Budget proposals awaiting approval</h2><div id="budget-queue"></div></section>
+    <div class="report-tabs" id="approval-tabs" role="tablist" aria-label="Approvals"></div>
+    <section class="panel report-panel" id="panel-po" role="tabpanel" tabindex="0"><h2>Purchase orders from Purchasing</h2><div id="po-queue"></div></section>
+    <section class="panel report-panel" id="panel-payroll" role="tabpanel" tabindex="0" hidden><h2>Payroll from HR</h2><div id="payroll-queue"></div></section>
+    <dialog id="payroll-detail" class="detail-dialog" aria-labelledby="payroll-detail-title">
+      <div class="panel-head"><h2 id="payroll-detail-title">Payroll details</h2><button id="payroll-detail-close" class="button secondary small" type="button">Close</button></div>
+      <div id="payroll-detail-body"></div>
+    </dialog>
   </main>
     <noscript><p class="noscript-notice">Enable JavaScript to load the Finance navigation and page content.</p></noscript>
   </div>

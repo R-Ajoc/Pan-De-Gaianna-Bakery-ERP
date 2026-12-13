@@ -1,10 +1,17 @@
-import { incomeStatement, cashFlow, budgetVsActual, monthRange, toCsv } from '../data/reports.js';
+import { incomeStatement, cashFlow, monthRange, toCsv } from '../data/reports.js';
 import { today } from '../data/state.js';
 import { find, el, table, peso, initPage, downloadCsv, safeRender } from '../components/finance-ui.js';
 
-const range = monthRange(today());
+// Reports cover past dates only: from the 1st of this month up to today, never a future date.
+const range = {from: monthRange(today()).from, to: today()};
 find('#from').value = range.from; find('#to').value = range.to;
-const period = () => ({from: find('#from').value || range.from, to: find('#to').value || range.to});
+function period() {
+  const now = today(), from = find('#from'), to = find('#to');
+  if (!to.value || to.value > now) to.value = now;
+  if (!from.value || from.value > to.value) from.value = `${to.value.slice(0, 7)}-01`; // From can't be after To
+  to.max = now; from.max = to.value;
+  return {from: from.value, to: to.value};
+}
 
 // Shows one report and remembers its rows for the Export CSV button.
 let csv = {name: '', rows: []};
@@ -23,6 +30,7 @@ const reports = [
   ['Income statement', ({from, to}) => {
     const income = incomeStatement(from, to);
     section([['Item'], ['Amount', 'num']], [
+      ...income.income.filter(row => row.amount).map(row => [row.account, money(row.amount)]),
       ['Total income', money(income.totalIncome)],
       ...income.expenses.map(row => [row.account, money(row.amount)]),
       ['Total expenses', money(income.totalExpenses)],
@@ -34,10 +42,6 @@ const reports = [
       [...flow.accounts.map(row => [row.account, money(row.opening), money(row.inflows), money(row.outflows), money(row.closing)]),
         ['Total', money(flow.opening), money(flow.inflows), money(flow.outflows), money(flow.closing)]], `cash-flow-${from}-${to}`);
   }, true],
-  ['Budget vs actual', () => {
-    section([['Budget'], ['Category'], ['Approved', 'num'], ['Spent', 'num'], ['Remaining', 'num']],
-      budgetVsActual().map(row => [row.title, row.category, money(row.approved), money(row.actual), money(row.variance)]), 'budget-vs-actual');
-  }, false],
 ];
 
 // Tabs: one report at a time, styled like the Operations Production Results tabs.
