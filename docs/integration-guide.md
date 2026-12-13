@@ -28,11 +28,15 @@ flowchart LR
 | Operations → Inventory (new products) | Manager approves a brand-new recipe (`recipe-workflow.js` → `registerProductInDatabase`) | The product is added to the master list at once (`PRD-###`). Inventory's **Products Database** lists the request in "Recipe requests"; approving it assigns the SKU and price, links the SKU in the master list and answers Operations ("Product registered, FG-###"). Returning it sends the remarks back. |
 | Admin → sign-in | Admin creates, edits, deactivates or deletes an account (`/api/admin/*`) | Sign-in (`core/auth/auth.js`) and every page's session check (`core/auth/session.js`) read the `users` table, so changes apply immediately. |
 | Every module → Manager | Manager Dashboard (`modules/manager/dashboard/`) | Live sales, production, ingredient, Purchasing and Finance figures, plus decisions waiting for the Manager. |
+| Operations → Inventory (receipts) | Results submitted to Inventory | **Inventory → Batch Deduction → "Waiting for Inventory"**: acknowledge the production report, confirm finished goods (→ Sales stock), confirm unused or cancelled-batch returns (→ ledger). |
+| Operations → Purchasing (shortages) | Baker reports a shortage (`shortage-store.js`) | Becomes Purchasing alerts in **Requisitions** (one per ingredient). A requisition from it marks Operations "Purchase arranged"; receiving its PO marks "Replenishment received". |
+| Operations → Manager (decisions) | Plans, recipes, demands, cancellation reviews | Approve/reject/release on the **Manager Dashboard**. The old receiving desk is now a System Admin testing tool. |
+| HR → every module (employees) | HR saves its employee list | HR is the employee register; the database's `employees` table follows it. Admin accounts can only be created for HR employees. |
 | Inventory → Operations (restock) | Manager approves a restock request on **Product Stock** (`integration/services/restock-requests.js`) | The request becomes an Operations demand (`DEM-###`) under "Sales requests awaiting planning", ready for **Create plan**. Products Operations has no approved recipe for are refused with a message. |
 
 All six Inventory pages render live data instead of hard-coded rows: **Ingredient Stock**, **Ingredients Database** (add/edit/remove saved to the ledger; known names get their shared `ING-###` ID), **Product Stock**, **Reorder** (each low item's stage: sent → requisition → PO → purchase saved), **Batch Deduction** (Operations batches with before → after per ingredient, and blocked batches) and the existing Products Database. Every movement is applied once (idempotent by reference), so reloading or re-clicking never double-counts.
 
-**Not connected:** Operations' availability check for ingredients Inventory does not track still uses Operations' own figures. Inventory's sample stock requests were changed from retired products (Classic Pandesal, Monay…) to products Operations bakes (Star bread, Choco lanay, Ensaymada, Torta).
+**Coverage:** Inventory tracks every ingredient Operations' recipes use (new ones start at Operations' planning figures). Liquids weighed in grams convert at 1 g = 1 mL (assumption in `integration/services/units.js`).
 
 ---
 
