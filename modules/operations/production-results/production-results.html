@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=Poppins:wght@500;600;650;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../styles/operations.css?v=badge-1">
-  <link rel="stylesheet" href="./production-results.css?v=results-toolbar-1">
-  <script type="module" src="./production-results.js?v=stepper-3"></script>
+  <link rel="stylesheet" href="./production-results.css?v=consumption-prefill-1">
+  <script type="module" src="./production-results.js?v=consumption-prefill-1"></script>
 </head>
 <body class="operations-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -92,7 +92,7 @@
           </section>
           <section id="result-panel-waste" class="result-tab-panel" role="tabpanel" aria-labelledby="result-tab-waste" tabindex="0" hidden>
             <h2 id="consumption-title">Material consumption &amp; waste</h2>
-            <p class="result-hint">Consumed quantities exclude waste. Unused material is the batch deduction minus consumed and wasted quantities.</p>
+            <p class="result-hint">Consumed starts at the batch deduction. Change only the ingredients that differed. Consumed quantities exclude waste. Unused material is the batch deduction minus consumed and wasted quantities.</p>
             <div class="result-scroll" role="region" aria-label="Actual material consumption" tabindex="0"><table class="result-table"><thead><tr><th scope="col">Ingredient</th><th scope="col">Deducted for batch</th><th scope="col">Consumed</th><th scope="col">Wasted</th><th scope="col">Unused</th><th scope="col">Unit</th><th scope="col">Waste reason</th></tr></thead><tbody id="consumption-rows"></tbody></table></div>
           </section>
           <div id="result-form-actions" class="result-form-actions action-group">
