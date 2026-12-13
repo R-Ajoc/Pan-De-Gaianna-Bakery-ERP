@@ -161,7 +161,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="material-symbols-outlined text-[18px]">sync_alt</span>
                 </span>
               </header>
-              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">06</p>
+              <p id="kpi-batches" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">06</p>
             </article>
 
             <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
@@ -171,7 +171,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="material-symbols-outlined text-[18px]">check_circle</span>
                 </span>
               </header>
-              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">64.5 kg</p>
+              <p id="kpi-deducted" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">64.5 kg</p>
             </article>
 
             <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
@@ -181,7 +181,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="material-symbols-outlined text-[18px]">block</span>
                 </span>
               </header>
-              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">02</p>
+              <p id="kpi-blocked" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">02</p>
             </article>
 
             <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
@@ -191,7 +191,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="material-symbols-outlined text-[18px]">shield</span>
                 </span>
               </header>
-              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">00</p>
+              <p id="kpi-violations" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">00</p>
             </article>
           </div>
         </section>
@@ -203,7 +203,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <div class="flex items-center gap-md">
                 <h2 data-design-text-token="card-heading" class="font-card text-card-heading text-on-surface">Incoming batch deductions</h2>
                 <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center px-sm py-xs rounded bg-surface-container text-on-surface-variant border border-outline font-label text-badge-label tabular-nums">
-                  <span data-design-text-token="badge-label">6 batches</span>
+                  <span id="batch-count" data-design-text-token="badge-label">6 batches</span>
                 </span>
               </div>
               <span data-design-text-token="caption" class="font-caption text-caption text-secondary font-medium">Synced from Operations</span>
@@ -220,7 +220,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant"><span data-design-text-token="table-header">Status</span></th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-outline-variant">
+                <tbody id="batch-rows" class="divide-y divide-outline-variant">
                   <tr class="bg-surface-container-low hover:bg-surface-container transition-colors duration-state-change">
                     <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">BAT-0042</span></td>
                     <td class="px-xl py-lg">
@@ -328,11 +328,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-[16px]">receipt_long</span>
                 <span data-design-text-token="caption" class="font-caption text-caption font-medium">Latest saved batch</span>
               </div>
-              <h2 data-design-text-token="card-heading" class="font-card text-card-heading text-on-surface mb-xs">BAT-0042 · Pandesal (500 pcs)</h2>
-              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Ingredients deducted atomically when Operations saved the batch.</p>
+              <h2 id="detail-title" data-design-text-token="card-heading" class="font-card text-card-heading text-on-surface mb-xs">BAT-0042 · Pandesal (500 pcs)</h2>
+              <p id="detail-note" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Ingredients deducted atomically when Operations saved the batch.</p>
             </div>
 
-            <div class="flex flex-col gap-sm">
+            <div id="detail-lines" class="flex flex-col gap-sm">
               <div class="bg-surface-container-low border border-outline rounded-md p-md flex items-center justify-between gap-sm">
                 <div>
                   <p data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface">Bread flour</p>
@@ -368,7 +368,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
             <div class="p-md rounded bg-success-container text-on-success-container flex items-start gap-sm">
               <span class="material-symbols-outlined text-[18px] shrink-0">verified_user</span>
-              <p data-design-text-token="caption" class="font-caption text-caption">Zero-floor guard active: batches with insufficient ingredients are held before deduction so stock never goes negative.</p>
+              <p id="guard-note" data-design-text-token="caption" class="font-caption text-caption">Zero-floor guard active: batches with insufficient ingredients are held before deduction so stock never goes negative.</p>
             </div>
           </aside>
         </div>
@@ -376,5 +376,113 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
   </div>
 
+  <script type="module">
+    // Live batch deductions: Operations production orders (modules/operations) joined with the
+    // ingredient movements they caused in Inventory's ledger (integration/services/inventory-ledger.js).
+    import { getProductionOrders } from '../../operations/data/production-orders-store.js';
+    import { ensureLedger, readLedger, ledgerKey, trackedStock } from '../../../integration/services/inventory-ledger.js';
 
+    const $ = (id) => document.getElementById(id);
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const manila = (iso) => new Date(new Date(iso).getTime() + 8 * 3600e3).toISOString();
+    const today = manila(new Date().toISOString()).slice(0, 10);
+    const time = (iso) => iso ? new Date(iso).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Manila' }) : '—';
+    const BADGE = {
+      deducted: ['badge-success', 'bg-success-container text-on-success-container', 'bg-success', 'Deducted'],
+      issued: ['badge-info', 'bg-info-container text-on-info-container', 'bg-info', 'Issued before go-live'],
+      ready: ['badge-info', 'bg-info-container text-on-info-container', 'bg-info', 'Ready to start'],
+      blocked: ['badge-error', 'bg-danger-container text-on-danger-container', 'bg-danger', 'Not enough stock'],
+    };
+    const totals = (movements) => {
+      const byUnit = new Map();
+      for (const m of movements) byUnit.set(m.unit, (byUnit.get(m.unit) || 0) + m.quantity);
+      return byUnit.size ? [...byUnit].map(([unit, q]) => `${q.toFixed(1)} ${unit}`).join(' · ') : '—';
+    };
+    let selected = null;
+
+    function model() {
+      const ledger = readLedger();
+      let orders = [];
+      try { orders = getProductionOrders(); } catch (error) { console.warn('Operations orders unavailable', error); }
+      const batchMoves = ledger.movements.filter((m) => m.source === 'Operations batch' && m.direction === 'out');
+      const rows = orders.filter((o) => o.status !== 'Cancelled').map((order) => {
+        const movements = order.deductionReference ? batchMoves.filter((m) => m.reference === order.deductionReference) : [];
+        const started = Boolean(order.startedAt || ['In progress', 'Completed'].includes(order.status));
+        const kind = movements.length ? 'deducted' : started ? 'issued' : order.status === 'On hold' ? 'blocked' : 'ready';
+        const short = order.materials?.find((line) => line.available != null && line.available + 1e-8 < line.required);
+        return { order, movements, kind, short };
+      });
+      const rank = { blocked: 0, deducted: 1, ready: 2, issued: 3 };
+      rows.sort((a, b) => rank[a.kind] - rank[b.kind] || String(b.order.startedAt || '').localeCompare(String(a.order.startedAt || '')));
+      return { rows, ledger, batchMoves };
+    }
+
+    function render() {
+      const { rows, ledger, batchMoves } = model();
+      const todayMoves = batchMoves.filter((m) => manila(m.at).slice(0, 10) === today);
+      $('kpi-batches').textContent = String(new Set(todayMoves.map((m) => m.reference)).size).padStart(2, '0');
+      $('kpi-deducted').textContent = totals(todayMoves.filter((m) => m.unit === 'kg')) === '—' ? '0.0 kg' : totals(todayMoves.filter((m) => m.unit === 'kg'));
+      $('kpi-blocked').textContent = String(rows.filter((r) => r.kind === 'blocked').length).padStart(2, '0');
+      $('kpi-violations').textContent = String(Object.values(ledger.items).filter((i) => i.onHand < 0).length).padStart(2, '0');
+      $('batch-count').textContent = `${rows.length} batches`;
+      $('batch-rows').innerHTML = rows.map(({ order, movements, kind, short }) => {
+        const [component, tone, dot, label] = BADGE[kind];
+        const caption = kind === 'blocked' && short
+          ? `${order.reference} · ${order.quantity} ${order.unit} · Needs ${(short.required - short.available).toFixed(2)} ${short.unit} more ${short.name}`
+          : `${order.reference} · ${order.quantity} ${order.unit}${order.startedBy ? ` · ${order.startedBy}` : ''}`;
+        const isSelected = selected === order.reference;
+        return `<tr data-order="${esc(order.reference)}" class="${isSelected ? 'bg-surface-container-low ' : ''}hover:bg-surface-container-low transition-colors duration-state-change cursor-pointer">
+          <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">${esc(order.batchReference)}</span></td>
+          <td class="px-xl py-lg">
+            <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">${esc(order.product)}</p>
+            <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">${esc(caption)}</p>
+          </td>
+          <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">${kind === 'deducted' ? esc(totals(movements)) : kind === 'blocked' ? '0.0 kg' : '—'}</span></td>
+          <td class="px-xl py-lg font-table text-table-cell text-on-surface-variant tabular-nums"><span data-design-text-token="table-cell">${esc(time(order.startedAt))}</span></td>
+          <td class="px-xl py-lg">
+            <span data-component-id="${component}" data-component-type="badge" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full ${tone} font-label text-badge-label whitespace-nowrap">
+              <span class="w-1.5 h-1.5 rounded-full ${dot}" aria-hidden="true"></span><span data-design-text-token="badge-label">${label}</span>
+            </span>
+          </td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="5" class="px-xl py-lg font-body text-body-md text-on-surface-variant">No production batches yet.</td></tr>';
+      renderDetail(rows, ledger);
+    }
+
+    function renderDetail(rows, ledger) {
+      const row = rows.find((r) => r.order.reference === selected) || rows.find((r) => r.kind === 'deducted') || rows[0];
+      if (!row) { $('detail-title').textContent = 'No batch selected'; $('detail-lines').innerHTML = ''; return; }
+      const { order, movements, kind } = row;
+      $('detail-title').textContent = `${order.batchReference} · ${order.product} (${order.quantity} ${order.unit})`;
+      $('detail-note').textContent = kind === 'deducted'
+        ? `Inventory stock deducted when Operations started ${order.reference} at ${time(order.startedAt)}.`
+        : kind === 'blocked' ? `${order.reference} is on hold: Inventory does not have enough of a tracked ingredient. Receive a purchase order to release it.`
+        : kind === 'ready' ? `${order.reference} has enough stock. Ingredients are deducted when the Baker starts it.`
+        : `${order.reference} was issued before the Inventory ledger went live, so it has no Inventory movements.`;
+      const lines = kind === 'deducted'
+        ? movements.map((m) => {
+            const item = ledger.items[m.ingredientId];
+            const after = m.balanceAfter, before = after == null ? null : after + m.quantity;
+            return `<div class="bg-surface-container-low border border-outline rounded-md p-md flex items-center justify-between gap-sm">
+              <div><p class="font-body text-body-md font-medium text-on-surface">${esc(item?.name || m.ingredientId)}</p>
+              <p class="font-caption text-caption text-on-surface-variant tabular-nums">${before == null ? '' : `${before.toFixed(2)} ${esc(m.unit)} → ${after.toFixed(2)} ${esc(m.unit)}`}</p></div>
+              <span class="px-sm py-xs rounded bg-warning-container text-on-warning-container font-label text-badge-label tabular-nums">-${m.quantity.toFixed(2)} ${esc(m.unit)}</span>
+            </div>`;
+          })
+        : (order.materials || []).map((line) => `<div class="bg-surface-container-low border border-outline rounded-md p-md flex items-center justify-between gap-sm">
+              <div><p class="font-body text-body-md font-medium text-on-surface">${esc(line.name)}</p>
+              <p class="font-caption text-caption text-on-surface-variant tabular-nums">Needs ${line.required} ${esc(line.unit)}${line.available == null ? '' : ` · available ${Number(line.available).toFixed(2)} ${esc(line.unit)}`}</p></div>
+              ${line.available != null && line.available + 1e-8 < line.required ? `<span class="px-sm py-xs rounded bg-danger-container text-on-danger-container font-label text-badge-label">Short</span>` : ''}
+            </div>`);
+      const skipped = kind === 'deducted' ? (order.materials || []).filter((line) => trackedStock(line.name, line.unit) == null) : [];
+      $('detail-lines').innerHTML = lines.join('') + (kind === 'deducted' && skipped.length
+        ? `<p class="font-caption text-caption text-on-surface-variant">Not tracked by Inventory: ${skipped.map((l) => esc(l.name)).join(', ')}.</p>` : '');
+    }
+
+    $('guard-note').textContent = 'Zero-floor guard: Operations checks Inventory\u2019s real stock before a batch starts. Batches short of a tracked ingredient stay on hold, so stock never goes negative.';
+    $('batch-rows').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-order]'); if (tr) { selected = tr.dataset.order; render(); } });
+    window.addEventListener('storage', (event) => { if (!event.key || event.key === ledgerKey || String(event.key).startsWith('pan-de-gaianna.operations.')) render(); });
+    ensureLedger();
+    render();
+  </script>
 </body></html>
