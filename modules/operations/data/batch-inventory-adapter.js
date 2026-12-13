@@ -3,6 +3,7 @@ import { productionOrderSeeds } from './production-order-seed.js';
 import { sampleRecipes } from './sample-recipes.js';
 import { readHandoffs } from './handoff-store.js';
 import { assignedBranch, currentActor } from './operations-context.js';
+import { recordProductionUsage } from '../../../integration/services/inventory-ledger.js';
 
 // Shared mock Inventory boundary. Replace this adapter with Inventory's atomic
 // check/deduct/start endpoint. Never write a second deduction from Results.
@@ -80,5 +81,6 @@ export function processBatch(order, inventoryProvider, branch=assignedBranch) {
     // One persisted record is both the start event and the deduction evidence.
     globalThis.localStorage.setItem(batchProcessingKey,JSON.stringify({version:1,batches:{...batches,[key]:record}}));
   } catch {throw new Error('Batch start and ingredient deduction were not saved.');}
+  recordProductionUsage(record); // Integration: deduct the same ingredients from Inventory's stock
   return record;
 }
