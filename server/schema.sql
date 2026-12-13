@@ -1,0 +1,71 @@
+-- Pan de Gaianna ERP database schema (SQLite).
+-- ERD and notes: docs/database.md
+
+-- 1. Module data store: every module's saved data, kept in sync by core/api/storage-bridge.js.
+CREATE TABLE IF NOT EXISTS kv_store (
+  key        TEXT PRIMARY KEY,          -- browser storage key, e.g. pan-de-gaianna.sales.v1
+  value      TEXT NOT NULL,             -- the module's JSON exactly as it saves it
+  module     TEXT NOT NULL,             -- owning module, derived from the key prefix
+  updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS meta (
+  name  TEXT PRIMARY KEY,               -- 'epoch' changes on every reset
+  value TEXT NOT NULL
+);
+
+-- 2. Master data shared by all modules (seeded from the modules' own seed files: server/seed/master.js).
+CREATE TABLE IF NOT EXISTS branches (
+  id   TEXT PRIMARY KEY,                -- BR-001
+  name TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS roles (
+  id   TEXT PRIMARY KEY,                -- ROL-01
+  name TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS employees (
+  id        TEXT PRIMARY KEY,           -- EMP-001
+  full_name TEXT NOT NULL,
+  position  TEXT,
+  role_id   TEXT REFERENCES roles(id),
+  branch_id TEXT REFERENCES branches(id),
+  status    TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  username      TEXT PRIMARY KEY,
+  employee_id   TEXT NOT NULL UNIQUE REFERENCES employees(id),
+  role_id       TEXT NOT NULL REFERENCES roles(id),
+  password_hash TEXT NOT NULL,          -- scrypt$salt$hash, never plaintext
+  status        TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  id             TEXT PRIMARY KEY,      -- canonical PRD-###
+  name           TEXT NOT NULL,
+  category       TEXT,
+  selling_unit   TEXT,
+  price_centavos INTEGER,
+  source         TEXT NOT NULL,         -- 'baked', 'resold' or 'unknown' (no module says)
+  active         INTEGER NOT NULL       -- 0 = retired in Sales (even if Inventory still lists it); 1 = otherwise
+);
+
+CREATE TABLE IF NOT EXISTS ingredients (
+  id   TEXT PRIMARY KEY,                -- canonical ING-###
+  name TEXT NOT NULL UNIQUE,
+  unit TEXT NOT NULL                    -- stock-keeping unit
+);
+
+-- 3. ID crosswalk: maps each module's own identifier to the canonical one. Modules keep their IDs.
+CREATE TABLE IF NOT EXISTS id_crosswalk (
+  entity       TEXT NOT NULL,           -- product | ingredient | branch | employee
+  module       TEXT NOT NULL,           -- sales | operations | inventory | finance | purchasing | hr | auth
+  local_id     TEXT NOT NULL,           -- as the module stores it: PRDCT-008, FG-003, 'Sugar|kg', 'Zapatera Branch'
+  canonical_id TEXT NOT NULL,
+  match_type   TEXT NOT NULL,           -- exact | normalized (same name ignoring punctuation/size) | alias (server/seed/aliases.js) | assigned (only this module has it)
+  confirmed    INTEGER NOT NULL DEFAULT 0, -- 1 = exact match; 0 = owning group should confirm
+  PRIMARY KEY (entity, module, local_id)
+);
+CREATE INDEX IF NOT EXISTS id_crosswalk_canonical ON id_crosswalk (entity, canonical_id);

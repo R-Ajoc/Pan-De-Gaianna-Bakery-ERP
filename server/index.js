@@ -3,7 +3,8 @@ import express from 'express';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { kvRouter } from './routes/kv.js';
-import { dbPath } from './db.js';
+import { masterRouter } from './routes/master.js';
+import { dbPath, ensureMasterData } from './db.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const port = Number(process.env.PORT) || 8123;
@@ -11,6 +12,7 @@ const app = express();
 
 app.disable('x-powered-by');
 app.use('/api/kv', kvRouter);
+app.use('/api/db', masterRouter);
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 
@@ -18,7 +20,11 @@ app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 app.use(['/server', '/node_modules', '/.git', '/.claude', '/package.json', '/package-lock.json'], (_req, res) => res.status(404).end());
 app.use(express.static(root, { dotfiles: 'ignore', setHeaders: res => res.setHeader('Cache-Control', 'no-cache') }));
 
+const seeded = await ensureMasterData();
+if (seeded) console.log('Master data seeded:', seeded);
+
 app.listen(port, '127.0.0.1', () => {
   console.log(`Pan de Gaianna ERP running at http://localhost:${port}/`);
   console.log(`Database: ${dbPath}`);
+  console.log(`Database viewer: http://localhost:${port}/integration/database.html`);
 });

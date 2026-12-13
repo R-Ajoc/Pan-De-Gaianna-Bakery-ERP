@@ -1,29 +1,26 @@
 // SQLite access for the ERP backend (Node's built-in node:sqlite, no native build needed).
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { seedMaster } from './seed/master.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
+export const repoRoot = join(here, '..');
 export const dbPath = process.env.ERP_DB_PATH || join(here, 'data', 'erp.db');
 
 mkdirSync(dirname(dbPath), { recursive: true });
 export const db = new DatabaseSync(dbPath);
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+db.exec(readFileSync(join(here, 'schema.sql'), 'utf8'));
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS kv_store (
-    key        TEXT PRIMARY KEY,
-    value      TEXT NOT NULL,
-    module     TEXT NOT NULL,
-    updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
-  );
-  CREATE TABLE IF NOT EXISTS meta (
-    name  TEXT PRIMARY KEY,
-    value TEXT NOT NULL
-  );
-`);
+// Rebuilds master data and the ID crosswalk from the modules' seed files.
+export const reseedMaster = () => seedMaster(db, repoRoot);
+export async function ensureMasterData() {
+  if (db.prepare('SELECT COUNT(*) AS n FROM products').get().n === 0) return reseedMaster();
+  return null;
+}
 
 // Which module owns a browser storage key (see docs/data-dictionary.md).
 const modulePrefixes = [
