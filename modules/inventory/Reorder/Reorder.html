@@ -161,7 +161,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="material-symbols-outlined text-[18px]">warning</span>
                 </span>
               </header>
-              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">04</p>
+              <p id="kpi-below" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">04</p>
             </article>
 
             <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
@@ -191,7 +191,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="material-symbols-outlined text-[18px]">check_circle</span>
                 </span>
               </header>
-              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">01</p>
+              <p id="kpi-restocked" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">01</p>
             </article>
           </div>
         </section>
@@ -203,7 +203,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <div class="flex items-center gap-md">
                 <h2 data-design-text-token="card-heading" class="font-card text-card-heading text-on-surface">Reorder suggestions</h2>
                 <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center px-sm py-xs rounded bg-surface-container text-on-surface-variant border border-outline font-label text-badge-label tabular-nums">
-                  <span data-design-text-token="badge-label">5 items</span>
+                  <span id="reorder-count" data-design-text-token="badge-label">5 items</span>
                 </span>
               </div>
               <span data-design-text-token="caption" class="font-caption text-caption text-secondary font-medium">Sends to Purchasing</span>
@@ -313,10 +313,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span data-design-text-token="caption" class="font-caption text-caption font-medium">Purchasing handoff</span>
               </div>
               <h2 data-design-text-token="card-heading" class="font-card text-card-heading text-on-surface mb-xs">Send reorder suggestions</h2>
-              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">3 ingredients are below minimum and ready to appear in Purchasing reorder suggestions.</p>
+              <p id="handoff-summary" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">3 ingredients are below minimum and ready to appear in Purchasing reorder suggestions.</p>
             </div>
 
-            <div class="bg-surface-container-low border border-outline rounded-md p-lg flex flex-col gap-sm">
+            <div id="handoff-list" class="bg-surface-container-low border border-outline rounded-md p-lg flex flex-col gap-sm">
               <div class="flex items-center justify-between text-caption font-caption">
                 <span data-design-text-token="caption" class="text-on-surface-variant">Bread flour</span>
                 <span data-design-text-token="caption" class="font-medium text-on-surface tabular-nums">+35.0 kg</span>
@@ -333,7 +333,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
             <button id="send-reorder-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-sm px-lg py-sm rounded bg-primary text-on-primary font-label text-button-label transition-colors duration-state-change hover:bg-sidebar-hover">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
-              <span data-design-text-token="button-label">Send all to Purchasing</span>
+              <span id="send-label" data-design-text-token="button-label">Send all to Purchasing</span>
             </button>
 
             <div id="reorder-sent-msg" class="hidden p-md rounded bg-info-container text-on-info-container text-caption font-caption">
@@ -342,7 +342,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
             <div class="border-t border-outline pt-md">
               <h3 data-design-text-token="caption" class="font-caption text-caption font-medium text-on-surface-variant mb-sm">Last purchase saved</h3>
-              <div class="flex items-center justify-between text-caption font-caption">
+              <div id="last-purchase" class="flex items-center justify-between text-caption font-caption">
                 <span data-design-text-token="caption" class="text-on-surface">Refined white sugar (PO-1042)</span>
                 <span data-design-text-token="caption" class="font-medium text-on-success-container bg-success-container px-sm py-xs rounded tabular-nums">+25 kg</span>
               </div>
@@ -353,22 +353,99 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
   </div>
 
-  <script>
-    const sendBtn = document.getElementById('send-reorder-btn');
-    const sentMsg = document.getElementById('reorder-sent-msg');
-    const readyKpi = document.getElementById('kpi-ready');
-    const sentKpi = document.getElementById('kpi-sent');
-    sendBtn?.addEventListener('click', () => {
-      document.querySelectorAll('.reorder-status').forEach((badge) => {
-        badge.className = 'reorder-status inline-flex items-center gap-xs px-md py-xs rounded-full bg-info-container text-on-info-container font-label text-badge-label whitespace-nowrap';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-info" aria-hidden="true"></span><span data-design-text-token="badge-label">Sent to Purchasing</span>';
-      });
-      if (readyKpi) readyKpi.textContent = '00';
-      if (sentKpi) sentKpi.textContent = '04';
-      sentMsg?.classList.remove('hidden');
-      sendBtn.setAttribute('disabled', 'true');
-      sendBtn.classList.add('opacity-50', 'pointer-events-none');
+  <script type="module">
+    // Live reorder suggestions from Inventory's ingredient ledger. Low stock is sent to Purchasing
+    // automatically as alerts (Purchasing → Requisitions); this page shows where each one stands.
+    import { ensureLedger, readLedger, stockStatus, ledgerKey, alertsKey } from '../../../integration/services/inventory-ledger.js';
+    import { demoManager } from '../../../shared/components/purchasing/procurement-store.js';
+    const demandManagerBranch = demoManager.branchId;
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const qty = (n, unit) => `${Number(n).toFixed(1)} ${unit}`;
+    const json = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (_) { return fallback; } };
+    const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // Manila date
+    const BADGE = {
+      ready: ['bg-warning-container text-on-warning-container', 'bg-warning', 'Ready to send'],
+      sent: ['bg-info-container text-on-info-container', 'bg-info', 'Sent to Purchasing'],
+      requisition: ['bg-info-container text-on-info-container', 'bg-info', 'Requisition'],
+      ordered: ['bg-info-container text-on-info-container', 'bg-info', 'PO'],
+      saved: ['bg-success-container text-on-success-container', 'bg-success', 'Purchase saved'],
+    };
+    const badge = (kind, suffix = '') => {
+      const [tone, dot, label] = BADGE[kind];
+      return `<span class="inline-flex items-center gap-xs px-md py-xs rounded-full ${tone} font-label text-badge-label whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full ${dot}" aria-hidden="true"></span><span data-design-text-token="badge-label">${label}${suffix ? ` ${esc(suffix)}` : ''}</span></span>`;
+    };
+
+    function model() {
+      const ledger = readLedger();
+      const alerts = json(alertsKey, []);
+      const procurement = json(`gis_purchasing_${demandManagerBranch}`, { orders: [], requisitions: [] });
+      const receipts = ledger.movements.filter((m) => m.source === 'Purchasing receipt');
+      const rows = Object.values(ledger.items).map((item) => {
+        const status = stockStatus(item);
+        const alert = alerts.find((a) => a.id === ledger.openAlerts[item.id]);
+        const requisition = alert && procurement.requisitions.find((r) => r.alertId === alert.id);
+        const order = requisition && procurement.orders.find((o) => o.requisitionId === requisition.id);
+        const lastReceipt = [...receipts].reverse().find((m) => m.ingredientId === item.id);
+        let stage = null;
+        if (status !== 'healthy') stage = !alert ? ['ready'] : order ? ['ordered', `${order.id} · ${order.status}`] : requisition ? ['requisition', requisition.id] : ['sent', alert.id];
+        else if (lastReceipt && String(lastReceipt.at).slice(0, 10) === today()) stage = ['saved', lastReceipt.reference];
+        const suggested = alert?.suggestedQty ?? Math.max(0, Math.ceil((item.capacity ?? (item.reorderLevel ?? 0) * 2) - item.onHand));
+        return { item, status, stage, suggested, suggestedUnit: alert?.unit || item.unit, vendor: order?.vendorName || '—' };
+      }).filter((row) => row.stage);
+      const order = { critical: 0, low: 1, healthy: 2 };
+      rows.sort((a, b) => order[a.status] - order[b.status] || a.item.id.localeCompare(b.item.id));
+      return { rows, receipts };
+    }
+
+    function render() {
+      const { rows, receipts } = model();
+      const below = rows.filter((r) => r.status !== 'healthy');
+      $('kpi-below').textContent = String(below.length).padStart(2, '0');
+      $('kpi-ready').textContent = String(below.filter((r) => r.stage[0] === 'ready').length).padStart(2, '0');
+      $('kpi-sent').textContent = String(below.filter((r) => r.stage[0] !== 'ready').length).padStart(2, '0');
+      $('kpi-restocked').textContent = String(new Set(receipts.filter((m) => String(m.at).slice(0, 10) === today()).map((m) => m.ingredientId)).size).padStart(2, '0');
+      $('reorder-count').textContent = `${rows.length} items`;
+      $('reorder-rows').innerHTML = rows.length ? rows.map(({ item, status, stage, suggested, suggestedUnit, vendor }) => {
+        const short = status === 'healthy' ? `${esc(item.id)} · ${esc(stage[1])}` : `${esc(item.id)} · ${qty(item.reorderLevel - item.onHand, esc(item.unit))} short`;
+        return `<tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+          <td class="px-xl py-lg">
+            <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">${esc(item.name)}</p>
+            <p data-design-text-token="caption" class="font-caption text-caption ${status === 'healthy' ? 'text-on-surface-variant' : 'text-secondary'} tabular-nums">${short}</p>
+          </td>
+          <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">${Number(item.onHand).toFixed(1)} / ${item.reorderLevel == null ? '—' : Number(item.reorderLevel).toFixed(1)} ${esc(item.unit)}</span></td>
+          <td class="px-xl py-lg font-table text-table-cell font-medium text-on-surface tabular-nums"><span data-design-text-token="table-cell">${status === 'healthy' ? '—' : `+${qty(suggested, esc(suggestedUnit))}`}</span></td>
+          <td class="px-xl py-lg font-table text-table-cell text-on-surface-variant"><span data-design-text-token="table-cell">${esc(vendor)}</span></td>
+          <td class="px-xl py-lg">${badge(stage[0], stage[0] === 'ready' || stage[0] === 'saved' ? '' : stage[1])}</td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="5" class="px-xl py-lg font-body text-body-md text-on-surface-variant">All tracked ingredients are above their reorder level.</td></tr>';
+      $('handoff-summary').textContent = below.length
+        ? `${below.length} ingredient${below.length === 1 ? ' is' : 's are'} below minimum. Low stock is sent to Purchasing → Requisitions automatically.`
+        : 'No ingredient is below minimum.';
+      $('handoff-list').innerHTML = below.length ? below.map((r) => `<div class="flex items-center justify-between text-caption font-caption"><span class="text-on-surface-variant">${esc(r.item.name)}</span><span class="font-medium text-on-surface tabular-nums">+${qty(r.suggested, esc(r.suggestedUnit))}</span></div>`).join('')
+        : '<span class="text-caption font-caption text-on-surface-variant">Nothing to reorder.</span>';
+      const ready = below.filter((r) => r.stage[0] === 'ready').length;
+      $('send-label').textContent = ready ? `Send ${ready} to Purchasing` : 'All sent to Purchasing';
+      $('send-reorder-btn').toggleAttribute('disabled', !ready);
+      $('send-reorder-btn').classList.toggle('opacity-50', !ready);
+      const last = receipts[receipts.length - 1];
+      $('last-purchase').innerHTML = last
+        ? `<span class="text-on-surface">${esc(readLedger().items[last.ingredientId]?.name || last.ingredientId)} (${esc(last.reference)})</span><span class="font-medium text-on-success-container bg-success-container px-sm py-xs rounded tabular-nums">+${Number(last.quantity).toFixed(1)} ${esc(last.unit)}</span>`
+        : '<span class="text-on-surface-variant">No purchase received yet.</span>';
+    }
+
+    $('send-reorder-btn')?.addEventListener('click', () => {
+      ensureLedger(); // creates any missing Purchasing alerts
+      $('reorder-sent-msg').textContent = 'Reorder suggestions sent to Purchasing → Requisitions. Stock updates automatically when each purchase is received.';
+      $('reorder-sent-msg').classList.remove('hidden');
+      render();
     });
+    window.addEventListener('storage', (event) => {
+      if (!event.key || [ledgerKey, alertsKey, `gis_purchasing_${demandManagerBranch}`].includes(event.key)) render();
+    });
+    ensureLedger();
+    render();
   </script>
 
 
