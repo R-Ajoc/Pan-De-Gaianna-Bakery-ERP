@@ -8,6 +8,8 @@ import { readHandoffs, submitHandoff } from './handoff-store.js';
 import { recipeFor, availabilityOf } from './planning-model.js';
 import { productionReportPayload, validateResult } from './production-results-model.js';
 import { addFinishedGoodsToSales } from '../../../integration/services/finished-goods.js';
+import { recordMaterialReturn } from '../../../integration/services/inventory-ledger.js';
+import { readProcessedBatches } from './batch-inventory-adapter.js';
 
 // ISS-/RET- references reuse the order's number, whatever the order prefix (PRO-003 → 003).
 const orderNumber = reference => reference.split('-').pop();
@@ -116,6 +118,8 @@ export function receiveHandoff(reference, action, reason='') {
   writeReceiverState(state);
   // Integration: received finished goods become available in Sales POS
   if (handoff.kind === 'finished-goods' && response.decision === 'Received') addFinishedGoodsToSales(handoff, response.reference);
+  // Integration: unused materials returned to Inventory go back into its stock
+  if (handoff.kind === 'unused-return' && response.decision === 'Received') recordMaterialReturn(payload.materials || [], response.reference);
 }
 
 export function receiveCancelledMaterials(reference) {
@@ -123,4 +127,7 @@ export function receiveCancelledMaterials(reference) {
   if (state.decisions[reference]?.status !== 'Awaiting return' || !order || order.status === 'In progress') throw new Error('No approved unused-material return is pending.');
   state.decisions[reference] = {...state.decisions[reference], status:'Approved', returnReference:`RET-${orderNumber(reference)}`, returnedAt:new Date().toISOString()};
   writeReceiverState(state);
+  // Integration: ingredients deducted for the cancelled batch go back into Inventory's stock
+  const processed = readProcessedBatches()[`${assignedBranch.id}|${reference}`];
+  if (processed) recordMaterialReturn(processed.materials.map(line => ({name:line.name, unit:line.unit, quantity:line.deductedNow})), state.decisions[reference].returnReference);
 }
