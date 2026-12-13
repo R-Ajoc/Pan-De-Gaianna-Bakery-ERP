@@ -12,8 +12,7 @@ export function requireRoleAccess(allowedRoleIds) {
     redirect(getLoginUrl('authentication-required'));
     return null;
   }
-  const isSystemAdmin = user.roleId === 'ROL-01';
-  if (!isSystemAdmin && (!Array.isArray(allowedRoleIds) || !allowedRoleIds.includes(user.roleId))) {
+  if (!Array.isArray(allowedRoleIds) || !allowedRoleIds.includes(user.roleId)) {
     redirect(getRoleHomeUrl(user.roleId) || getLoginUrl('access-denied'));
     return null;
   }
