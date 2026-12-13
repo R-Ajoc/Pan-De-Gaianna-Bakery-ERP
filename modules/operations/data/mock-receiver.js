@@ -7,6 +7,7 @@ import { readResultRecords } from './production-results-state.js';
 import { readHandoffs, submitHandoff } from './handoff-store.js';
 import { recipeFor, availabilityOf } from './planning-model.js';
 import { productionReportPayload, validateResult } from './production-results-model.js';
+import { addFinishedGoodsToSales } from '../../../integration/services/finished-goods.js';
 
 // ISS-/RET- references reuse the order's number, whatever the order prefix (PRO-003 → 003).
 const orderNumber = reference => reference.split('-').pop();
@@ -113,6 +114,8 @@ export function receiveHandoff(reference, action, reason='') {
   }
   state.responses[reference] = response;
   writeReceiverState(state);
+  // Integration: received finished goods become available in Sales POS
+  if (handoff.kind === 'finished-goods' && response.decision === 'Received') addFinishedGoodsToSales(handoff, response.reference);
 }
 
 export function receiveCancelledMaterials(reference) {
