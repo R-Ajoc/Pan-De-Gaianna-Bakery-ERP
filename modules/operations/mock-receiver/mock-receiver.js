@@ -6,7 +6,7 @@ import { reviewPlan, releasePlan, receiveHandoff, receiveCancelledMaterials } fr
 import { availabilityOf, recipeFor } from '../data/planning-model.js';
 import { requireRoleAccess } from '../../../core/auth/route-guard.js';
 
-const authorizedUser = requireRoleAccess(['ROL-01']);
+const authorizedUser = requireRoleAccess(['ROL-01', 'ROL-02']); // Manager decisions are made here too
 
 const find = selector => document.querySelector(selector);
 function node(tag,text) { const value=document.createElement(tag); value.textContent=text; return value; }

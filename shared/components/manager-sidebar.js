@@ -1,5 +1,6 @@
-// Shared sidebar for the Manager account (Inventory + Purchasing).
-// Inventory links come first, Purchasing links follow.
+// Shared sidebar for the Manager account (Overview + Inventory + Purchasing).
+import { clearSession } from '../../core/auth/session.js';
+import { getLoginUrl } from '../../core/navigation/routes.js';
 // Links are resolved from this file's location, so the sidebar works from any module/page depth.
 
 const modulesRoot = new URL('../../modules/', import.meta.url);
@@ -23,6 +24,13 @@ function icon(name) {
 }
 
 export const navigationGroups = [
+  {
+    label: 'Overview',
+    items: [
+      { id: 'manager-dashboard', label: 'Manager Dashboard', href: 'manager/dashboard/dashboard.html', icon: 'dashboard' },
+      { id: 'approvals-desk', label: 'Approvals Desk', href: 'operations/mock-receiver/mock-receiver.html', icon: 'orders' },
+    ],
+  },
   {
     label: 'Inventory',
     items: [
@@ -63,6 +71,10 @@ export function renderManagerSidebar(activeId, target = '#manager-sidebar') {
         </a>`).join('')}
       </nav>`).join('')}
     <div class="ms-sidebar-bottom">
-      <button class="ms-logout" type="button" disabled title="Logout will be available when authentication is connected">${icon('logout')}<span>Logout</span></button>
+      <button class="ms-logout" type="button">${icon('logout')}<span>Logout</span></button>
     </div>`;
+  el.querySelector('.ms-logout').addEventListener('click', () => {
+    clearSession();
+    window.location.replace(getLoginUrl('signed-out'));
+  });
 }
