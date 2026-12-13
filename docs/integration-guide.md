@@ -1,4 +1,36 @@
-# Integration Guide: cross-module flows as they exist in code
+# Integration Guide
+
+## Connected flows (added by the integration team)
+
+The full bakery loop now runs through the backend. Shared logic lives in [`integration/services/`](../integration/services/). Each module got only a one-line hook where its event happens.
+
+```mermaid
+flowchart LR
+  Ops[Operations<br/>start batch] -- "ingredients used" --> Ledger[(Inventory ingredient ledger<br/>pdg.inventory.ingredient-ledger.v1)]
+  Ledger -- "low / critical stock" --> Alerts[Purchasing alerts<br/>gis_inventory_alerts]
+  Alerts --> Req[Requisition → PO → Finance approves → order placed]
+  Req -- "Attach invoice & receive" --> Ledger
+  OpsRes[Operations results] -- "Inventory confirms finished goods" --> Shelf[(Sales stock<br/>pan-de-gaianna.sales.v1)]
+  Shelf -- "POS sale" --> Shelf
+  Shelf --> PStock[Inventory → Product Stock page]
+  Ledger --> IStock[Inventory → Ingredient Stock page]
+```
+
+| Flow | Trigger (hook) | Effect |
+|---|---|---|
+| Operations → Inventory | **Start production** (`modules/operations/data/batch-inventory-adapter.js` → `recordProductionUsage`) | The batch's ingredients are deducted from the Inventory ledger. Units are converted (g→kg, mL→L). Ingredients Inventory does not track (water, salt…) are skipped and logged to the console. |
+| Inventory → Purchasing | Any ledger change (`syncAlerts`) | An item at or below its reorder level gets one `low_stock` alert with `itemId` (e.g. `ING-004`), which shows in Purchasing → Requisitions → *Create requisition*. Restocking above the level closes the episode. |
+| Purchasing → Inventory | **Attach invoice & receive** (`shared/components/purchasing/purchase-orders.js` → `recordPurchaseReceipt`) | PO items are matched to ingredients by name through the crosswalk and added to the ledger. **Assumption:** 1 sack = 25 kg (`integration/services/units.js`). |
+| Operations → Sales | Inventory **confirms finished-goods receipt** (`modules/operations/data/mock-receiver.js` → `addFinishedGoodsToSales`) | Accepted quantity becomes a Sales stock movement (`movementType: 'production-receipt'`) on the matching Sales product, e.g. Star bread `PRD-065`. |
+| Sales → Inventory | POS sale (Sales' own code, unchanged) | Inventory's **Product Stock** page now reads the same live stock Sales sells from (`modules/sales/pos/pos-stock.js`). |
+
+Inventory's **Ingredient Stock** and **Product Stock** pages render live data instead of hard-coded rows. Every movement is applied once (idempotent by reference), so reloading or re-clicking never double-counts.
+
+**Still not connected:** Inventory's product stock requests (`pdg.operations.productionRequests.v1`) are not read by Operations. Operations still checks availability against its own simulated stock before starting a batch (the ledger is updated in addition, not instead). Inventory's Reorder, Ingredients DB and Batch Deduction pages are still static.
+
+---
+
+## Flows as they existed before integration (audit of frozen main)
 
 No module imports code from another module. The only shared code is `core/` and `shared/`. Modules connect **only by reading and writing each other's `localStorage` keys**. Every flow below was found by searching for those keys. The last column says whether the receiving side is real or a simulation.
 
