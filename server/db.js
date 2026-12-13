@@ -1,0 +1,74 @@
+// SQLite access for the ERP backend (Node's built-in node:sqlite, no native build needed).
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+export const dbPath = process.env.ERP_DB_PATH || join(here, 'data', 'erp.db');
+
+mkdirSync(dirname(dbPath), { recursive: true });
+export const db = new DatabaseSync(dbPath);
+db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS kv_store (
+    key        TEXT PRIMARY KEY,
+    value      TEXT NOT NULL,
+    module     TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+  );
+  CREATE TABLE IF NOT EXISTS meta (
+    name  TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+`);
+
+// Which module owns a browser storage key (see docs/data-dictionary.md).
+const modulePrefixes = [
+  ['pan-de-gaianna.sales', 'sales'],
+  ['pan-de-gaianna.finance', 'finance'],
+  ['pan-de-gaianna.operations', 'operations'],
+  ['pdg.operations', 'inventory'], // written by Inventory's ProductStock page
+  ['pdg.inventory', 'inventory'],
+  ['pdg_hr_', 'hr'],
+  ['gis_inventory_alerts', 'inventory'],
+  ['gis_', 'purchasing'],
+  ['pan-de-gaianna.auth', 'auth'],
+];
+export function moduleOf(key) {
+  const match = modulePrefixes.find(([prefix]) => key.startsWith(prefix));
+  return match ? match[1] : 'other';
+}
+
+export function getEpoch() {
+  const row = db.prepare('SELECT value FROM meta WHERE name = ?').get('epoch');
+  if (row) return row.value;
+  return newEpoch();
+}
+
+export function newEpoch() {
+  const epoch = randomUUID();
+  db.prepare('INSERT INTO meta (name, value) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value').run('epoch', epoch);
+  return epoch;
+}
+
+const selectAll = db.prepare('SELECT key, value FROM kv_store');
+const upsert = db.prepare(`INSERT INTO kv_store (key, value, module, updated_at) VALUES (?, ?, ?, datetime('now', 'localtime'))
+  ON CONFLICT(key) DO UPDATE SET value = excluded.value, module = excluded.module, updated_at = excluded.updated_at`);
+const remove = db.prepare('DELETE FROM kv_store WHERE key = ?');
+const summary = db.prepare(`SELECT module, COUNT(*) AS keys, SUM(LENGTH(value)) AS bytes, MAX(updated_at) AS last_updated
+  FROM kv_store GROUP BY module ORDER BY module`);
+
+export const kv = {
+  all() {
+    const items = {};
+    for (const row of selectAll.all()) items[row.key] = row.value;
+    return items;
+  },
+  set(key, value) { upsert.run(key, value, moduleOf(key)); },
+  delete(key) { remove.run(key); },
+  clear() { db.exec('DELETE FROM kv_store'); },
+  summary() { return summary.all(); },
+};

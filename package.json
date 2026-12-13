@@ -1,0 +1,18 @@
+{
+  "name": "pan-de-gaianna-bakery-erp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pan de Gaianna Bakery ERP: static frontend served by an Express + SQLite backend",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "reset-db": "node --disable-warning=ExperimentalWarning server/reset.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "express": "^4.22.3"
+  }
+}
