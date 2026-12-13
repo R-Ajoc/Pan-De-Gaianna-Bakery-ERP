@@ -1,9 +1,25 @@
-const SHIFT_OPTIONS = [
+const SHIFT_OPTIONS_KEY = "pdg_hr_shift_options_v1";
+const DEFAULT_SHIFT_OPTIONS = [
   ["", "Unassigned"],
   ["Morning (4:00 AM - 12:00 PM)", "4 AM–12 PM"],
   ["Afternoon (12:00 PM - 8:00 PM)", "12 PM–8 PM"],
+  ["4:00 AM - 8:00 AM", "4 AM-8 AM (4 hrs)"],
+  ["8:00 AM - 12:00 PM", "8 AM-12 PM (4 hrs)"],
+  ["12:00 PM - 4:00 PM", "12 PM-4 PM (4 hrs)"],
+  ["4:00 PM - 8:00 PM", "4 PM-8 PM (4 hrs)"],
   ["Rest Day", "Rest Day"]
 ];
+let SHIFT_OPTIONS = loadData(SHIFT_OPTIONS_KEY, DEFAULT_SHIFT_OPTIONS);
+
+function shiftTimeDetails(value) {
+  const match = value.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)\s*(?:-|–|to)\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i);
+  if (!match) return null;
+  const minutes = (hour, minute, meridiem) => ((Number(hour) % 12) + (/PM/i.test(meridiem) ? 12 : 0)) * 60 + Number(minute || 0);
+  const start = minutes(match[1], match[2], match[3]);
+  let end = minutes(match[4], match[5], match[6]);
+  if (end <= start) end += 24 * 60;
+  return { hours: (end - start) / 60, endMinutes: end };
+}
 
 function scheduleEmployeeName(employee) {
   if (employee.lastName && employee.firstName) {
@@ -41,6 +57,8 @@ function initAttendanceWorkspace() {
   const dialog = byId("shift-dialog");
   const selection = byId("shift-assignment");
   const suggestions = byId("shift-options");
+  const shiftOptionForm = byId("shift-option-form");
+  const shiftOptionList = byId("shift-option-list");
   const dayChoices = byId("shift-days");
   const wholeWeek = byId("select-shift-week");
   const unassignedDays = byId("select-unassigned-days");
@@ -81,10 +99,75 @@ function initAttendanceWorkspace() {
   refreshEmployeeFilters();
   dateInput.value = today;
 
+  function timeLabel(value) {
+    const [hourText, minute] = value.split(":");
+    const hour = Number(hourText);
+    return `${hour % 12 || 12}:${minute} ${hour >= 12 ? "PM" : "AM"}`;
+  }
+  function renderShiftOptions() {
+    shiftOptionList.replaceChildren();
+    for (const [value, label, type] of SHIFT_OPTIONS) {
+      if (!value || value === "Rest Day") continue;
+      const item = document.createElement("li");
+      item.textContent = `${label}${type ? ` · ${type}` : ""}`;
+      shiftOptionList.append(item);
+    }
+  }
+  shiftOptionForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = byId("shift-option-name").value.trim();
+    const type = byId("shift-option-type").value;
+    const start = byId("shift-option-start").value;
+    const end = byId("shift-option-end").value;
+    const message = byId("shift-option-message");
+    const startMinute = Number(start.slice(0, 2)) * 60 + Number(start.slice(3, 5));
+    let endMinute = Number(end.slice(0, 2)) * 60 + Number(end.slice(3, 5));
+    if (endMinute <= startMinute) endMinute += 24 * 60;
+    const hours = (endMinute - startMinute) / 60;
+    const expected = type === "Full-time" ? 8 : type === "Part-time" ? 4 : null;
+    if (expected && hours !== expected) {
+      message.textContent = `${type} shifts must be ${expected} hours.`;
+      message.hidden = false;
+      return;
+    }
+    if (endMinute > 20 * 60) {
+      message.textContent = "Shift end time must be by 8:00 PM.";
+      message.hidden = false;
+      return;
+    }
+    const startText = timeLabel(start);
+    const endText = timeLabel(end);
+    const value = `${name} (${startText} - ${endText})`;
+    if (SHIFT_OPTIONS.some(([existing]) => existing.toLowerCase() === value.toLowerCase())) {
+      message.textContent = "That shift option already exists.";
+      message.hidden = false;
+      return;
+    }
+    const next = [...SHIFT_OPTIONS, [value, `${name} (${startText}-${endText})`, type]];
+    if (!saveData(SHIFT_OPTIONS_KEY, next)) {
+      message.textContent = "Could not save shift options in browser storage.";
+      message.hidden = false;
+      return;
+    }
+    SHIFT_OPTIONS = next;
+    shiftOptionForm.reset();
+    message.textContent = "Shift option added.";
+    message.hidden = false;
+    renderShiftOptions();
+  });
+  renderShiftOptions();
+
   function openShift(employee, date, current = "") {
     selected = { employee, date };
     byId("shift-dialog-context").textContent = `${employee.name} · ${byId("schedule-week").textContent}`;
-    const options = new Map(SHIFT_OPTIONS);
+    const requiredHours = employee.employmentType === "Full-time" ? 8 : employee.employmentType === "Part-time" ? 4 : null;
+    const options = new Map(SHIFT_OPTIONS.filter(([value]) => {
+      if (!value || value === "Rest Day") return true;
+      const optionType = SHIFT_OPTIONS.find(([candidate]) => candidate === value)?.[2];
+      if (optionType && optionType !== "All Types" && optionType !== employee.employmentType) return false;
+      const details = shiftTimeDetails(value);
+      return !requiredHours || details?.hours === requiredHours;
+    }));
     if (current && !options.has(current)) options.set(current, current);
     suggestions.replaceChildren();
     for (const label of options.values()) {
@@ -282,13 +365,8 @@ function renderDaily() {
     const standard = SHIFT_OPTIONS.find(([value, label]) => [value, label].some((text) => text.toLowerCase() === typedKey));
     const shift = standard ? standard[0] : typed;
     if (shift && shift !== "Rest Day") {
-      const hours = (() => {
-        const match = shift.match(/(\d{1,2})(?::\d{2})?\s*(AM|PM)\s*(?:-|–|to)\s*(\d{1,2})(?::\d{2})?\s*(AM|PM)/i);
-        if (!match) return null;
-        const hour = (n, meridiem) => (Number(n) % 12) + (/PM/i.test(meridiem) ? 12 : 0);
-        let duration = hour(match[3], match[4]) - hour(match[1], match[2]);
-        return duration <= 0 ? duration + 24 : duration;
-      })();
+      const timing = shiftTimeDetails(shift);
+      const hours = timing?.hours;
       const expected = employee.employmentType === "Full-time" ? 8 : employee.employmentType === "Part-time" ? 4 : null;
       if (expected && hours !== expected) {
         saveError.textContent = `${employee.employmentType} employees need a ${expected}-hour shift. Include start and end times, such as 4 AM–${expected === 8 ? "12 PM" : "8 AM"}.`;
@@ -297,6 +375,16 @@ function renderDaily() {
       }
       if (employee.employmentType && !hours) {
         saveError.textContent = "Enter the shift start and end times so the hours can be checked (for example, 4 AM–12 PM).";
+        saveError.hidden = false;
+        return;
+      }
+      if (!timing) {
+        saveError.textContent = "Enter shift start and end times to validate the schedule.";
+        saveError.hidden = false;
+        return;
+      }
+      if (timing.endMinutes > 20 * 60) {
+        saveError.textContent = "Shifts must end by 8:00 PM, the bakery closing time.";
         saveError.hidden = false;
         return;
       }

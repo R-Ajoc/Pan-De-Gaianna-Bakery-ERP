@@ -37,7 +37,7 @@ function defaultDeductionsForGross(grossCents) {
 }
 
 function computeAutomatedEmployeePay(employee, start, end, logs, assignments, requests, today) {
-  const dailyRateCents = toCents(employee.dailyRate || DEFAULT_DAILY_RATE);
+  const dailyRateCents = toCents(employee.dailyRate);
   const employmentStart = employee.hireDate > start ? employee.hireDate : start;
   let presentDays = 0;
   let paidLeaveDays = 0;
@@ -183,6 +183,7 @@ function initPayrollWorkspace() {
         `${record.employeeName} · ${record.employeeId}`,
         periodText(record),
         record.status === "distributed" ? "Distributed" : "Automated",
+        formatPay(record.grossCents),
         formatPay(record.netCents)
       ]) {
         row.insertCell().textContent = text;
@@ -226,8 +227,8 @@ function initPayrollWorkspace() {
       emp.status === "Active" && (!branchSelect.value || emp.branch === branchSelect.value)
     );
     const missingHireDates = eligibleEmployees.filter((emp) => !isValidPayrollDate(emp.hireDate || ""));
-    const belowMinimum = eligibleEmployees.filter((emp) => Number(emp.dailyRate || DEFAULT_DAILY_RATE) < CEBU_CLASS_A_MIN_DAILY_RATE);
-    const excluded = new Set([...missingHireDates, ...belowMinimum]);
+    const missingDailyRates = eligibleEmployees.filter((emp) => !(Number(emp.dailyRate) > 0));
+    const excluded = new Set([...missingHireDates, ...missingDailyRates]);
     const selectedMonth = monthInput.value || start.slice(0, 7);
     const targetEmployees = eligibleEmployees.filter((emp) =>
       !excluded.has(emp)
@@ -237,7 +238,7 @@ function initPayrollWorkspace() {
     if (!targetEmployees.length) {
       const reasons = [];
       if (missingHireDates.length) reasons.push(`set a valid hire date for ${missingHireDates.map((emp) => emp.name).join(", ")}`);
-      if (belowMinimum.length) reasons.push(`update the daily rate for ${belowMinimum.map((emp) => emp.name).join(", ")}`);
+      if (missingDailyRates.length) reasons.push(`set a daily rate for ${missingDailyRates.map((emp) => emp.name).join(", ")}`);
       if (!reasons.length) reasons.push(`no active employee was hired in ${selectedMonth}`);
       batchSection.hidden = true;
       batchRows.replaceChildren();
@@ -302,7 +303,7 @@ function initPayrollWorkspace() {
     renderHistory();
     const warnings = [];
     if (missingHireDates.length) warnings.push(`Skipped employees missing a valid hire date: ${missingHireDates.map((emp) => emp.name).join(", ")}.`);
-    if (belowMinimum.length) warnings.push(`Skipped employees with daily rates below ₱${CEBU_CLASS_A_MIN_DAILY_RATE}: ${belowMinimum.map((emp) => emp.name).join(", ")}.`);
+    if (missingDailyRates.length) warnings.push(`Skipped employees missing a valid daily rate: ${missingDailyRates.map((emp) => emp.name).join(", ")}.`);
     if (warnings.length) notify(err, warnings.join(" "), true);
   }
 

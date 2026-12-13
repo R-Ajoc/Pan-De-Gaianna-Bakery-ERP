@@ -34,6 +34,8 @@
         <a class="nav-link is-active" href="attendance.html">Attendance &amp; Shifts</a>
         <a class="nav-link" href="../leave/leave.html">Leave Requests</a>
         <a class="nav-link" href="../payroll/payroll.html">Payroll Calculator</a>
+        <a class="nav-link" href="../branches.html">Branches</a>
+        <a class="nav-link" href="../employee-portal.html">Employee Portal</a>
       </div>
       
     </nav>
@@ -144,6 +146,21 @@
           </table>
         </div>
       </section>
+
+      <section class="surface" aria-labelledby="shift-options-title" style="margin-top:16px">
+        <div class="panel-heading"><div><h2 id="shift-options-title">Shift Options</h2><p class="overview-secondary">Add reusable shifts. Full-time shifts are 8 hours; part-time shifts are 4 hours. Shifts close by 8:00 PM.</p></div></div>
+        <form id="shift-option-form" class="panel-body">
+          <div class="field-grid">
+            <label class="field">Shift name<input id="shift-option-name" maxlength="40" placeholder="Opening shift" required></label>
+            <label class="field">Employment type<select id="shift-option-type"><option>All Types</option><option>Full-time</option><option>Part-time</option><option>Seasonal</option></select></label>
+            <label class="field">Start time<input id="shift-option-start" type="time" required></label>
+            <label class="field">End time<input id="shift-option-end" type="time" required></label>
+          </div>
+          <button type="submit" class="button button-primary">Add Shift Option</button>
+          <p id="shift-option-message" class="profile-notice" role="status" hidden></p>
+        </form>
+        <ul id="shift-option-list" class="overview-list"></ul>
+      </section>
     </main>
 
     <dialog id="shift-dialog" aria-labelledby="shift-dialog-title">
@@ -159,6 +176,7 @@
           <label class="field">Shift
             <input id="shift-assignment" type="text" list="shift-options" placeholder="e.g. 4 AM–12 PM" maxlength="60" required>
             <datalist id="shift-options"></datalist>
+            <small>Full-time: 8 hours. Part-time: 4 hours. Seasonal: flexible hours; filter by type to manage assignments. Shifts must end by 8:00 PM.</small>
           </label>
           <fieldset class="profile-section shift-days-section">
             <legend>Apply to</legend>
