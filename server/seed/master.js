@@ -169,13 +169,19 @@ export async function seedMaster(db, root) {
   const permissions = Object.entries(src.permissions).flatMap(([roleId, modules]) =>
     Object.entries(modules).map(([module, actions]) => [roleId, module, JSON.stringify(actions)]));
   const roleName = new Map(roles.map(([id, name]) => [id, name]));
-  const employees = src.accounts.map(a => [a.employeeId, a.fullName, roleName.get(a.roleId) || null, a.roleId, null, a.status]);
-  for (const a of src.accounts) { link('employee', 'auth', a.employeeId, a.employeeId, 'exact'); link('employee', 'admin', a.employeeId, a.employeeId, 'exact'); }
-  src.hrEmployees.forEach((e, i) => {
-    const id = `EMP-${String(aliases.hrEmployeeIdStart + i).padStart(3, '0')}`;
-    employees.push([id, e.name, e.role, null, branchByAlias.get(e.branch) || null, e.status]);
-    link('employee', 'hr', e.id, id, 'alias');
-  });
+  // HR is the employee register; accounts (Admin / sign-in) refer to HR employees by the same ID.
+  const employees = new Map();
+  for (const e of src.hrEmployees) {
+    employees.set(e.id, [e.id, e.name, e.role || null, null, branchByAlias.get(e.branch) || null, e.status || 'Active']);
+    link('employee', 'hr', e.id, e.id, 'exact');
+  }
+  for (const a of src.accounts) {
+    const hr = employees.get(a.employeeId);
+    if (hr && hr[1].toLowerCase() !== a.fullName.toLowerCase()) throw new Error(`${a.employeeId} is ${hr[1]} in HR but ${a.fullName} in Admin.`);
+    employees.set(a.employeeId, [a.employeeId, a.fullName, hr?.[2] || roleName.get(a.roleId) || null, a.roleId, hr?.[4] || null, hr?.[5] || 'Active']);
+    link('employee', 'auth', a.employeeId, a.employeeId, 'exact');
+    link('employee', 'admin', a.employeeId, a.employeeId, 'exact');
+  }
   const users = src.credentials.map(c => [c.username, c.employeeId, c.roleId, hashPassword(c.password), c.status]);
 
   // ---------- write ----------
@@ -189,7 +195,7 @@ export async function seedMaster(db, root) {
     insert('branches', ['id', 'name'], branches);
     insert('roles', ['id', 'name', 'responsibility'], roles);
     insert('role_permissions', ['role_id', 'module', 'actions'], permissions);
-    insert('employees', ['id', 'full_name', 'position', 'role_id', 'branch_id', 'status'], employees);
+    insert('employees', ['id', 'full_name', 'position', 'role_id', 'branch_id', 'status'], [...employees.values()]);
     insert('users', ['username', 'employee_id', 'role_id', 'password_hash', 'status'], users);
     insert('products', ['id', 'name', 'category', 'selling_unit', 'price_centavos', 'source', 'active'],
       [...products.values()].map(p => [p.id, p.name, p.category, p.selling_unit, p.price_centavos, p.source, p.active]));
@@ -200,6 +206,6 @@ export async function seedMaster(db, root) {
     db.exec('ROLLBACK');
     throw error;
   }
-  return { branches: branches.length, roles: roles.length, permissions: permissions.length, employees: employees.length, users: users.length,
+  return { branches: branches.length, roles: roles.length, permissions: permissions.length, employees: employees.size, users: users.length,
     products: products.size, ingredients: ingredients.size, crosswalk: crosswalk.length };
 }

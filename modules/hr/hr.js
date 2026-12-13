@@ -25,23 +25,33 @@ const DEFAULT_POSITIONS = [
   "Cashier"
 ];
 
+// HR is the employee register for the whole ERP. The first seven are the staff who have ERP
+// sign-in accounts (Admin → User Accounts), under the same employee IDs. HR's sample staff use
+// EMP-101 and up so no ID belongs to two people.
 const DEFAULT_EMPLOYEES = [
+  { id: "EMP-001", name: "Mia Santos", role: "Manager", branch: "Pres. Magsaysay (Main Branch)", status: "Active" },
+  { id: "EMP-002", name: "Carlo Dizon", role: "System Admin", branch: "Pres. Magsaysay (Main Branch)", status: "Active" },
+  { id: "EMP-009", name: "Joy Villanueva", role: "HR Staff", branch: "Pres. Magsaysay (Main Branch)", status: "Active" },
+  { id: "EMP-011", name: "Ben Ramos", role: "Finance Staff", branch: "Pres. Magsaysay (Main Branch)", status: "Active" },
+  { id: "EMP-014", name: "Paolo Reyes", role: "Cashier", branch: "Pres. Magsaysay (Main Branch)", status: "Active" },
+  { id: "EMP-018", name: "Ana Mendoza", role: "Baker", branch: "Pres. Magsaysay (Main Branch)", status: "Active" },
+  { id: "EMP-022", name: "Rico Bautista", role: "Cashier", branch: "Pres. Magsaysay (Main Branch)", status: "Active" },
   {
-    id: "EMP-001",
+    id: "EMP-101",
     name: "Maria Santos",
     role: "Head Baker",
     branch: "Pres. Magsaysay (Main Branch)",
     status: "Active"
   },
   {
-    id: "EMP-002",
+    id: "EMP-102",
     name: "Carlo Reyes",
     role: "Cashier",
     branch: "Zapatera Branch",
     status: "Active"
   },
   {
-    id: "EMP-003",
+    id: "EMP-103",
     name: "Ana Lim",
     role: "Assistant Baker",
     branch: "Sto. Niño Branch",

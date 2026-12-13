@@ -1,6 +1,6 @@
 // Key-value API used by core/api/storage-bridge.js to keep every module's saved data in SQLite.
 import express from 'express';
-import { kv, getEpoch } from '../db.js';
+import { kv, getEpoch, hrEmployeesKey, syncHrEmployees } from '../db.js';
 
 export const kvRouter = express.Router();
 const textBody = express.text({ type: () => true, limit: '50mb' });
@@ -18,6 +18,7 @@ kvRouter.get('/summary', (_req, res) => {
 kvRouter.put('/:key', textBody, (req, res) => {
   if (typeof req.body !== 'string') return res.status(400).json({ error: 'Value must be text.' });
   kv.set(req.params.key, req.body);
+  if (req.params.key === hrEmployeesKey) syncHrEmployees(req.body); // HR → employees table
   res.status(204).end();
 });
 

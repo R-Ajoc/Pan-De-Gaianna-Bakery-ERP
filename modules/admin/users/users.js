@@ -1,6 +1,6 @@
 import { initializeAdminLayout } from '../components/admin-layout.js';
 import { icon } from '../components/icons.js';
-import { getRoles, getUserAccounts, saveUserAccount, deleteUserAccount, saveRole } from '../data/admin-repository.js';
+import { getRoles, getUserAccounts, saveUserAccount, deleteUserAccount, saveRole, getEmployeesWithoutAccount, savesToDatabase } from '../data/admin-repository.js';
 import { bindDialogDismiss, confirmAction, emptyTableRow, escapeHtml, formatDateTime, openDialog, showToast, statusClass } from '../components/admin-ui.js';
 
 initializeAdminLayout('users', 'User Accounts');
@@ -15,7 +15,7 @@ document.querySelector('#main-content').innerHTML = `
     <div class="toolbar"><div class="search-field">${icon('search')}<label class="skip-link" for="account-search">Search accounts</label><input id="account-search" type="search" placeholder="Search name, username, or employee ID"></div><select id="role-filter" aria-label="Filter by role"></select><select id="status-filter" aria-label="Filter by status"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
     <div class="table-wrap"><table class="data-table"><thead><tr><th>Employee</th><th>Username</th><th>Role</th><th>Status</th><th>Last activity</th><th>Actions</th></tr></thead><tbody id="account-rows"></tbody></table></div><div class="table-footer"><span id="account-count"></span></div>
   </section>
-  <dialog id="account-dialog" aria-labelledby="account-dialog-title"><form id="account-form"><div class="dialog-header"><div><h2 id="account-dialog-title">Add account</h2><p>Assign an employee’s sign-in details and role.</p></div><button class="dialog-close" type="button" aria-label="Close" data-dialog-close>${icon('close')}</button></div><div class="dialog-body"><div class="field-grid"><label class="field">Employee ID<input id="employee-id" name="employeeId" required placeholder="EMP-000"></label><label class="field">Full name<input id="full-name" name="fullName" required autocomplete="name"></label><label class="field">Username<input id="username" name="username" required autocomplete="username"></label><label class="field">Role<select id="account-role" name="roleId" required></select></label><label class="field">Status<select id="account-status" name="status" required><option value="active">Active</option><option value="inactive">Inactive</option></select></label><label class="field">Password<input id="account-password" name="password" type="password" minlength="8" autocomplete="new-password"></label><span id="password-help" class="field-help field-span">At least 8 characters. Required for a new account.</span></div></div><div class="dialog-actions"><button class="button" type="button" data-dialog-close>Cancel</button><button class="button button-primary" type="submit">Save account</button></div></form></dialog>
+  <dialog id="account-dialog" aria-labelledby="account-dialog-title"><form id="account-form"><div class="dialog-header"><div><h2 id="account-dialog-title">Add account</h2><p>Assign an employee’s sign-in details and role.</p></div><button class="dialog-close" type="button" aria-label="Close" data-dialog-close>${icon('close')}</button></div><div class="dialog-body"><div class="field-grid"><label class="field">Employee ID<input id="employee-id" name="employeeId" required placeholder="EMP-000" list="hr-employees" autocomplete="off"></label><label class="field">Full name<input id="full-name" name="fullName" required autocomplete="name"></label><datalist id="hr-employees"></datalist><span id="employee-help" class="field-help field-span"></span><label class="field">Username<input id="username" name="username" required autocomplete="username"></label><label class="field">Role<select id="account-role" name="roleId" required></select></label><label class="field">Status<select id="account-status" name="status" required><option value="active">Active</option><option value="inactive">Inactive</option></select></label><label class="field">Password<input id="account-password" name="password" type="password" minlength="8" autocomplete="new-password"></label><span id="password-help" class="field-help field-span">At least 8 characters. Required for a new account.</span></div></div><div class="dialog-actions"><button class="button" type="button" data-dialog-close>Cancel</button><button class="button button-primary" type="submit">Save account</button></div></form></dialog>
   <dialog id="role-dialog" aria-labelledby="role-dialog-title"><form id="role-form"><div class="dialog-header"><div><h2 id="role-dialog-title">Add role</h2><p>Create a role that can be assigned to user accounts.</p></div><button class="dialog-close" type="button" aria-label="Close" data-dialog-close>${icon('close')}</button></div><div class="dialog-body"><div class="field-grid"><label class="field">Role ID<input id="role-id" name="id" readonly aria-describedby="role-id-help"></label><label class="field">Role name<input id="role-name" name="name" required autocomplete="off" placeholder="e.g. Inventory Clerk"></label><span id="role-id-help" class="field-help field-span">Generated automatically from the Pan De Gianna ROL-## identifier sequence.</span><label class="field field-span">Main responsibility<textarea id="role-responsibility" name="responsibility" required placeholder="Describe what this role manages or performs."></textarea></label></div></div><div class="dialog-actions"><button class="button" type="button" data-dialog-close>Cancel</button><button class="button button-primary" type="submit">Add role</button></div></form></dialog>`;
 
 const accountDialog = document.querySelector('#account-dialog');
@@ -92,6 +92,14 @@ function openAccountForm(account = null) {
   accountRole.value = account?.roleId || 'ROL-06';
   document.querySelector('#account-status').value = account?.status || 'active';
   document.querySelector('#employee-id').readOnly = Boolean(account);
+  // With the database, people come from HR's employee register: pick one, and their name is filled in.
+  const fromHr = savesToDatabase();
+  hrEmployees = fromHr && !account ? getEmployeesWithoutAccount() : [];
+  document.querySelector('#hr-employees').innerHTML = hrEmployees.map(e => `<option value="${escapeHtml(e.employeeId)}">${escapeHtml(e.fullName)}${e.position ? ` · ${escapeHtml(e.position)}` : ''}</option>`).join('');
+  document.querySelector('#full-name').readOnly = fromHr;
+  document.querySelector('#employee-help').textContent = fromHr
+    ? (account ? 'Name comes from HR → Employees.' : hrEmployees.length ? 'Choose an employee from HR. The name comes from HR → Employees.' : 'Everyone in HR already has an account. Add the person in HR → Employees first.')
+    : '';
   document.querySelector('#account-password').required = !account;
   document.querySelector('#password-help').textContent = account
     ? 'Leave blank to keep the current password.'
@@ -106,6 +114,15 @@ function openRoleForm() {
   openDialog(roleDialog, '#role-name');
 }
 
+let hrEmployees = [];
+document.querySelector('#employee-id').addEventListener('input', event => {
+  const match = hrEmployees.find(e => e.employeeId.toLowerCase() === event.target.value.trim().toLowerCase());
+  if (!match) return;
+  document.querySelector('#full-name').value = match.fullName;
+  // Suggest the ERP role named like the employee's HR position (e.g. Baker → Baker).
+  const role = roles.find(item => item.name.toLowerCase() === String(match.position || '').toLowerCase());
+  if (role) accountRole.value = role.id;
+});
 document.querySelector('#add-account').addEventListener('click', () => openAccountForm());
 document.querySelector('#add-role').addEventListener('click', openRoleForm);
 [search, roleFilter, statusFilter].forEach(control => control.addEventListener('input', renderTable));

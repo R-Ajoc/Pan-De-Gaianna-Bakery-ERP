@@ -41,7 +41,3 @@ export const ingredientAliases = {
   'Cooking oil': 'Vegetable oil',
 };
 
-// HR's sample employees reuse IDs that the login list gives to other people
-// (HR EMP-001 Maria Santos vs login EMP-001 Mia Santos). The login list keeps its IDs;
-// HR's sample employees get new canonical IDs starting here.
-export const hrEmployeeIdStart = 101;

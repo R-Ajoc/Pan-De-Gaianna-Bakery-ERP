@@ -18,6 +18,10 @@ const listAccounts = db.prepare(`SELECT u.employee_id AS employeeId, e.full_name
 
 adminRouter.get('/accounts', (_req, res) => res.json(listAccounts.all()));
 
+// HR employees who do not have a sign-in account yet (Add account suggestions).
+adminRouter.get('/employees-without-account', (_req, res) => res.json(db.prepare(`SELECT e.id AS employeeId, e.full_name AS fullName, e.position
+  FROM employees e LEFT JOIN users u ON u.employee_id = e.id WHERE u.employee_id IS NULL ORDER BY e.id`).all()));
+
 // PUT /api/admin/accounts/:employeeId {fullName, username, roleId, status, password?}
 // Creates the account (password required) or updates it (password optional: blank keeps the current one).
 adminRouter.put('/accounts/:employeeId', (req, res) => {
@@ -28,6 +32,8 @@ adminRouter.put('/accounts/:employeeId', (req, res) => {
   if (!['active', 'inactive'].includes(status)) return fail(res, 'Status must be active or inactive.');
   if (!db.prepare('SELECT 1 FROM roles WHERE id = ?').get(roleId)) return fail(res, 'Choose an existing role.');
   const existing = db.prepare('SELECT username FROM users WHERE employee_id = ?').get(employeeId);
+  const employee = db.prepare('SELECT full_name FROM employees WHERE id = ?').get(employeeId);
+  if (!existing && !employee) return fail(res, `${employeeId} is not in HR's employee list. Add the person in HR → Employees first.`);
   const taken = db.prepare('SELECT employee_id FROM users WHERE lower(username) = lower(?) AND employee_id <> ?').get(username.trim(), employeeId);
   if (taken) return fail(res, 'Username must be unique.');
   if (!existing && (typeof password !== 'string' || password.length < 8)) return fail(res, 'Set a password of at least 8 characters for a new account.');
@@ -35,10 +41,10 @@ adminRouter.put('/accounts/:employeeId', (req, res) => {
   const role = db.prepare('SELECT name FROM roles WHERE id = ?').get(roleId);
   db.exec('BEGIN');
   try {
-    db.prepare(`INSERT INTO employees (id, full_name, position, role_id, status) VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET full_name = excluded.full_name, role_id = excluded.role_id, status = excluded.status,
-        position = COALESCE(employees.position, excluded.position)`)
-      .run(employeeId, fullName.trim(), role.name, roleId, status);
+    // The employee record belongs to HR; an account only sets the employee's ERP role.
+    db.prepare(`INSERT INTO employees (id, full_name, position, role_id, status) VALUES (?, ?, ?, ?, 'Active')
+      ON CONFLICT(id) DO UPDATE SET role_id = excluded.role_id`)
+      .run(employeeId, fullName.trim(), role.name, roleId);
     if (existing) {
       db.prepare('UPDATE users SET username = ?, role_id = ?, status = ? WHERE employee_id = ?').run(username.trim(), roleId, status, employeeId);
       if (password) db.prepare('UPDATE users SET password_hash = ? WHERE employee_id = ?').run(hashPassword(password), employeeId);

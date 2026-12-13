@@ -19,13 +19,13 @@ function hrPayrollRecord(employeeId, employeeName, branch, days) {
     updatedAt: '2026-12-05T09:00:00.000Z', distributedAt: '2026-12-05T09:00:00.000Z'};
 }
 const samplePayroll = () => [
-  hrPayrollRecord('EMP-001', 'Maria Santos', 'Pres. Magsaysay (Main Branch)', 6),
-  hrPayrollRecord('EMP-002', 'Carlo Reyes', 'Pres. Magsaysay (Main Branch)', 6),
-  hrPayrollRecord('EMP-003', 'Ana Dela Cruz', 'Pres. Magsaysay (Main Branch)', 6),
-  hrPayrollRecord('EMP-004', 'Jose Villanueva', 'Pres. Magsaysay (Main Branch)', 6),
-  hrPayrollRecord('EMP-005', 'Liza Bautista', 'Pres. Magsaysay (Main Branch)', 6),
-  hrPayrollRecord('EMP-006', 'Ramon Garcia', 'Pres. Magsaysay (Main Branch)', 6),
-  hrPayrollRecord('EMP-007', 'Grace Mendoza', 'Pres. Magsaysay (Main Branch)', 6),
+  hrPayrollRecord('EMP-101', 'Maria Santos', 'Pres. Magsaysay (Main Branch)', 6),
+  hrPayrollRecord('EMP-102', 'Carlo Reyes', 'Pres. Magsaysay (Main Branch)', 6),
+  hrPayrollRecord('EMP-104', 'Ana Dela Cruz', 'Pres. Magsaysay (Main Branch)', 6),
+  hrPayrollRecord('EMP-105', 'Jose Villanueva', 'Pres. Magsaysay (Main Branch)', 6),
+  hrPayrollRecord('EMP-106', 'Liza Bautista', 'Pres. Magsaysay (Main Branch)', 6),
+  hrPayrollRecord('EMP-107', 'Ramon Garcia', 'Pres. Magsaysay (Main Branch)', 6),
+  hrPayrollRecord('EMP-108', 'Grace Mendoza', 'Pres. Magsaysay (Main Branch)', 6),
 ];
 // Puts the sample payroll in HR's saved records (fresh, not yet released), or takes it out; other HR records stay.
 function setSamplePayroll(include) {

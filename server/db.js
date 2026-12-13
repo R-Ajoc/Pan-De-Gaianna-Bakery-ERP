@@ -73,3 +73,34 @@ export const kv = {
   clear() { db.exec('DELETE FROM kv_store'); },
   summary() { return summary.all(); },
 };
+
+// HR is the employee register: whenever HR saves its employee list, mirror it into the employees
+// table (name, position, branch, status). Sign-in accounts keep their role; nobody is deleted here.
+export const hrEmployeesKey = 'pdg_hr_employees_v1';
+export function syncHrEmployees(json) {
+  let list;
+  try { list = JSON.parse(json); } catch { return 0; }
+  if (!Array.isArray(list)) return 0;
+  const branchFor = db.prepare("SELECT canonical_id AS id FROM id_crosswalk WHERE entity = 'branch' AND module = 'hr' AND local_id = ?");
+  const upsert = db.prepare(`INSERT INTO employees (id, full_name, position, branch_id, status) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET full_name = excluded.full_name, position = excluded.position,
+      branch_id = COALESCE(excluded.branch_id, employees.branch_id), status = excluded.status`);
+  const link = db.prepare(`INSERT OR IGNORE INTO id_crosswalk (entity, module, local_id, canonical_id, match_type, confirmed)
+    VALUES ('employee', 'hr', ?, ?, 'exact', 1)`);
+  let count = 0;
+  db.exec('BEGIN');
+  try {
+    for (const e of list) {
+      const id = String(e?.id || '').trim().toUpperCase();
+      if (!/^EMP-\d{3,}$/.test(id) || !String(e.name || '').trim()) continue;
+      upsert.run(id, String(e.name).trim(), e.role || null, branchFor.get(e.branch || '')?.id || null, e.status || 'Active');
+      link.run(id, id);
+      count += 1;
+    }
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    console.warn('HR employee sync failed:', error.message);
+  }
+  return count;
+}

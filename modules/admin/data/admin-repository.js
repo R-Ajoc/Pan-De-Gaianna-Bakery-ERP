@@ -99,6 +99,12 @@ export function getRolePermissions() {
   return rows && !('ok' in rows) ? rows : clone(permissions);
 }
 
+// HR employees who have no sign-in account yet (empty offline).
+export function getEmployeesWithoutAccount() {
+  const rows = remote('GET', '/api/admin/employees-without-account');
+  return Array.isArray(rows) ? rows : [];
+}
+
 // Savers return { ok: true } or { ok: false, message }. Offline they report that nothing was saved.
 const offline = { ok: false, message: 'The server is not running, so this change was not saved.' };
 export const saveUserAccount = (account, password = '') =>
