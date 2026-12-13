@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Branches | Pan De Gaianna Bakery ERP</title>
+  <link rel="stylesheet" href="hr.css">
+</head>
+<body class="hr-app" data-page="branches">
+  <aside class="hr-sidebar" aria-label="HR workspace">
+    <div class="brand"><span>Pan De Gianna</span></div>
+    <div class="workspace-name">Human Resources</div>
+    <nav aria-label="HR navigation"><div class="nav-group">
+      <div class="nav-group-title">Overview</div>
+      <a class="nav-link" href="index.html">HR Overview</a>
+      <a class="nav-link" href="employees/employees.html">Employee Directory</a>
+      <a class="nav-link" href="attendance/attendance.html">Attendance &amp; Shifts</a>
+      <a class="nav-link" href="leave/leave.html">Leave Requests</a>
+      <a class="nav-link" href="payroll/payroll.html">Payroll Calculator</a>
+      <a class="nav-link is-active" href="branches.html">Branches</a>
+      <a class="nav-link" href="employee-portal.html">Employee Portal</a>
+    </div></nav>
+  </aside>
+  <div class="hr-workspace">
+    <header class="hr-header"><div class="breadcrumb"><span>Human Resources</span><span>&rsaquo;</span><span class="breadcrumb-current">Branches</span></div><div class="profile"><span class="avatar">HR</span><div><strong>HR Officer</strong><small>Bakery Operations</small></div></div></header>
+    <main id="main-content">
+      <div class="page-heading"><div><h1>Branches</h1><p class="page-description">Add branches and rename them across employee, attendance, and payroll records.</p></div></div>
+      <section class="surface" aria-labelledby="branches-title">
+        <div class="panel-heading"><h2 id="branches-title">Branch List</h2></div>
+        <form id="branch-form" class="panel-body actions"><label class="field" for="new-branch">New branch name<input id="new-branch" maxlength="80" required></label><button class="button button-primary" type="submit">Add Branch</button></form>
+        <ul id="branch-list" class="overview-list"></ul>
+      </section>
+    </main>
+    <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
+  </div>
+  <script src="hr.js"></script>
+</body>
+</html>

@@ -24,7 +24,7 @@
   </span>
   <span>Pan De Gianna</span>
 </div>
-ss="workspace-name">Human Resources</div>
+<div>Human Resources</div>
     <nav aria-label="HR navigation">
       <div class="nav-group">
         <div class="nav-group-title">Overview</div>
@@ -33,6 +33,8 @@ ss="workspace-name">Human Resources</div>
         <a class="nav-link" href="../attendance/attendance.html">Attendance &amp; Shifts</a>
         <a class="nav-link" href="../leave/leave.html">Leave Requests</a>
         <a class="nav-link" href="../payroll/payroll.html">Payroll Calculator</a>
+        <a class="nav-link" href="../branches.html">Branches</a>
+        <a class="nav-link" href="../employee-portal.html">Employee Portal</a>
       </div>
       
     </nav>
@@ -83,6 +85,7 @@ ss="workspace-name">Human Resources</div>
                 <th>Branch</th>
                 <th>Daily Rate</th>
                 <th>Hire Date</th>
+                <th>Employment Type</th>
                 <th>Status</th>
                 <th>Profile</th>
               </tr>
@@ -132,10 +135,6 @@ ss="workspace-name">Human Resources</div>
                 <input type="tel" id="phone" autocomplete="tel">
               </div>
               <div class="field">
-                <label for="hire_date">Hire Date (optional)</label>
-                <input type="date" id="hire_date">
-              </div>
-              <div class="field">
                 <label for="status">Status</label>
                 <select id="status">
                   <option value="Active">Active</option>
@@ -177,7 +176,12 @@ ss="workspace-name">Human Resources</div>
               </div>
               <div class="field">
                 <label for="daily_rate">Daily Rate (PHP / day)</label>
-                <input id="daily_rate" type="number" min="1" max="99999" step="0.01" placeholder="550.00">
+                <input id="daily_rate" type="number" min="0.01" max="9999999" step="0.01" required>
+                <small>Set or update this rate as needed; payroll uses the saved employee rate.</small>
+              </div>
+              <div class="field">
+                <label for="hire_date">Hire Date (payroll starts on this date)</label>
+                <input type="date" id="hire_date" required>
               </div>
               <div class="field">
                 <label for="employment_type">Employment Type (optional)</label>
@@ -188,6 +192,7 @@ ss="workspace-name">Human Resources</div>
                   <option>Seasonal</option>
                 </select>
               </div>
+              <div class="field"><label for="login_pin">Employee portal PIN</label><input id="login_pin" type="password" minlength="4" autocomplete="new-password" placeholder="Set at least 4 characters"><small>Used with the employee ID to open the employee portal.</small></div>
             </div>
           </fieldset>
           <p id="profile-notice" class="profile-notice" hidden></p>
