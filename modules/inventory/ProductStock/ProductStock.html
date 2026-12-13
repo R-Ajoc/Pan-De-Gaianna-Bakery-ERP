@@ -161,7 +161,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="material-symbols-outlined text-[18px]">bakery_dining</span>
                 </span>
               </header>
-              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">1,240</p>
+              <p id="kpi-fresh" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">1,240</p>
             </article>
 
             <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
@@ -220,7 +220,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <div class="flex items-center gap-md">
                 <h2 data-design-text-token="card-heading" class="font-card text-card-heading text-on-surface">Finished bread inventory</h2>
                 <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center px-sm py-xs rounded bg-surface-container text-on-surface-variant border border-outline font-label text-badge-label tabular-nums">
-                  <span data-design-text-token="badge-label">6 products</span>
+                  <span id="fg-count" data-design-text-token="badge-label">6 products</span>
                 </span>
               </div>
               <span data-design-text-token="caption" class="font-caption text-caption text-secondary font-medium">Live in Sales POS</span>
@@ -237,7 +237,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     <th scope="col" class="px-xl py-md font-table text-table-header text-on-surface-variant"><span data-design-text-token="table-header">Sales status</span></th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-outline-variant">
+                <tbody id="fg-rows" class="divide-y divide-outline-variant">
                   <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
                     <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">FG-001</span></td>
                     <td class="px-xl py-lg">
@@ -551,5 +551,50 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     });
     render();
   })();
+  </script>
+  <script type="module">
+    // Live finished-goods stock: the same numbers Sales POS sells from (modules/sales/pos/pos-stock.js).
+    // Sales lowers it on every sale; finished goods received from Operations raise it.
+    import { getPosSnapshot } from '../../sales/pos/pos-stock.js';
+    import { salesStorageKey } from '../../sales/data/sales-store.js';
+
+    const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const BADGE = {
+      in: ['badge-success', 'bg-success-container text-on-success-container', 'bg-success', 'In Sales'],
+      low: ['badge-warning', 'bg-warning-container text-on-warning-container', 'bg-warning', 'Low stock'],
+      out: ['badge-error', 'bg-danger-container text-on-danger-container', 'bg-danger', 'Out of stock'],
+    };
+    const unitLabel = (unit) => String(unit || '').replace(/^per /, '');
+
+    function render() {
+      let snapshot;
+      try { snapshot = getPosSnapshot(); } catch (error) {
+        document.getElementById('fg-rows').innerHTML = `<tr><td colspan="5" class="px-xl py-lg text-on-surface-variant">${esc(error.message)}</td></tr>`;
+        return;
+      }
+      const products = snapshot.products.filter((p) => p.sellable !== false);
+      document.getElementById('fg-count').textContent = `${products.length} products`;
+      document.getElementById('kpi-fresh').textContent = products.reduce((sum, p) => sum + p.availableQuantity, 0).toLocaleString('en-PH');
+      document.getElementById('fg-rows').innerHTML = products.map((p) => {
+        const [component, tone, dot, label] = BADGE[p.stockStatus];
+        return `<tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+          <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">${esc(p.productId)}</span></td>
+          <td class="px-xl py-lg">
+            <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">${esc(p.name)}</p>
+            <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">${esc(p.category)}</p>
+          </td>
+          <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">${p.availableQuantity} ${esc(unitLabel(p.unit))}</span></td>
+          <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">—</span></td>
+          <td class="px-xl py-lg">
+            <span data-component-id="${component}" data-component-type="badge" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full ${tone} font-label text-badge-label whitespace-nowrap">
+              <span class="w-1.5 h-1.5 rounded-full ${dot}" aria-hidden="true"></span><span data-design-text-token="badge-label">${label}</span>
+            </span>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    window.addEventListener('storage', (event) => { if (!event.key || event.key === salesStorageKey) render(); });
+    render();
   </script>
 </body></html>

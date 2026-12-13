@@ -162,7 +162,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="material-symbols-outlined text-[18px]">inventory_2</span>
                 </span>
               </header>
-              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">18</p>
+              <p id="kpi-tracked" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">18</p>
             </article>
 
             <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
@@ -172,7 +172,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="material-symbols-outlined text-[18px]">check_circle</span>
                 </span>
               </header>
-              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">13</p>
+              <p id="kpi-healthy" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">13</p>
             </article>
 
             <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
@@ -182,7 +182,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="material-symbols-outlined text-[18px]">warning</span>
                 </span>
               </header>
-              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">03</p>
+              <p id="kpi-low" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">03</p>
             </article>
 
             <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
@@ -192,7 +192,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="material-symbols-outlined text-[18px]">error</span>
                 </span>
               </header>
-              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">02</p>
+              <p id="kpi-critical" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">02</p>
             </article>
           </div>
         </section>
@@ -204,7 +204,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <div class="flex items-center gap-md">
                 <h2 data-design-text-token="card-heading" class="font-card text-card-heading text-on-surface">Ingredient stock levels</h2>
                 <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center px-sm py-xs rounded bg-surface-container text-on-surface-variant border border-outline font-label text-badge-label tabular-nums">
-                  <span data-design-text-token="badge-label">7 shown</span>
+                  <span id="shown-count" data-design-text-token="badge-label">7 shown</span>
                 </span>
               </div>
               <div class="flex items-center gap-sm">
@@ -412,7 +412,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Ingredients below minimum are flagged here and queued for Purchasing.</p>
             </div>
 
-            <div class="flex flex-col gap-md">
+            <div id="attention-cards" class="flex flex-col gap-md">
               <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-low border border-outline rounded-md p-lg flex flex-col gap-sm">
                 <header class="flex items-center justify-between gap-sm">
                   <h3 data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface whitespace-nowrap">Bread flour</h3>
@@ -469,16 +469,88 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
   </div>
 
-  <script>
-    const filterEl = document.getElementById('status-filter');
-    const rows = document.querySelectorAll('#ingredient-rows tr');
-    filterEl?.addEventListener('change', (e) => {
-      const val = e.target.value;
-      rows.forEach((row) => {
-        const st = row.getAttribute('data-status');
-        row.classList.toggle('hidden', val !== 'all' && st !== val);
-      });
-    });
+  <script type="module">
+    // Live ingredient stock from Inventory's ledger (integration/services/inventory-ledger.js).
+    // Operations batches deduct from it, received Purchasing orders add to it, and low stock
+    // creates alerts in Purchasing → Requisitions.
+    import { ensureLedger, readLedger, stockStatus, ledgerKey } from '../../../integration/services/inventory-ledger.js';
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const qty = (n, unit) => `${Number(n).toFixed(1)} ${unit}`;
+    const BADGE = {
+      healthy: ['badge-success', 'bg-success-container text-on-success-container', 'bg-success', 'Healthy'],
+      low: ['badge-warning', 'bg-warning-container text-on-warning-container', 'bg-warning', 'Low stock'],
+      critical: ['badge-error', 'bg-danger-container text-on-danger-container', 'bg-danger', 'Critical'],
+    };
+    const BAR = { healthy: 'bg-success', low: 'bg-warning', critical: 'bg-danger' };
+    const filterEl = $('status-filter');
+
+    function row(item) {
+      const status = stockStatus(item);
+      const [component, tone, dot, label] = BADGE[status];
+      const percent = item.capacity ? Math.max(2, Math.min(100, Math.round((item.onHand / item.capacity) * 100))) : 100;
+      return `<tr data-status="${status === 'healthy' ? 'healthy' : 'low'}" class="hover:bg-surface-container-low transition-colors duration-state-change">
+        <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">${esc(item.id)}</span></td>
+        <td class="px-xl py-lg">
+          <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">${esc(item.name)}</p>
+          <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">${esc(item.location || '')}</p>
+        </td>
+        <td class="px-xl py-lg w-52">
+          <div class="flex items-center justify-between text-caption font-caption mb-xs tabular-nums">
+            <span data-design-text-token="caption" class="font-medium text-on-surface">${qty(item.onHand, esc(item.unit))}</span>
+            <span data-design-text-token="caption" class="text-on-surface-variant">${item.capacity ? `${item.capacity} ${esc(item.unit)} cap` : 'no cap set'}</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden"><div class="h-full rounded-full ${BAR[status]}" style="width: ${percent}%"></div></div>
+        </td>
+        <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">${item.reorderLevel == null ? '—' : qty(item.reorderLevel, esc(item.unit))}</span></td>
+        <td class="px-xl py-lg">
+          <span data-component-id="${component}" data-component-type="badge" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full ${tone} font-label text-badge-label whitespace-nowrap">
+            <span class="w-1.5 h-1.5 rounded-full ${dot}" aria-hidden="true"></span><span data-design-text-token="badge-label">${label}</span>
+          </span>
+        </td>
+      </tr>`;
+    }
+
+    function card(item) {
+      const critical = stockStatus(item) === 'critical';
+      return `<article data-component-id="card-action" data-component-type="card" class="bg-surface-container-low border border-outline rounded-md p-lg flex flex-col gap-sm">
+        <header class="flex items-center justify-between gap-sm">
+          <h3 data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface whitespace-nowrap">${esc(item.name)}</h3>
+          <span data-design-text-token="badge-label" class="px-sm py-xs rounded ${critical ? 'bg-danger-container text-on-danger-container' : 'bg-warning-container text-on-warning-container'} font-label text-badge-label tabular-nums whitespace-nowrap shrink-0">${qty(item.reorderLevel - item.onHand, esc(item.unit))} short</span>
+        </header>
+        <div class="flex items-center justify-between text-caption font-caption"><span class="text-on-surface-variant">Available</span><span class="font-medium text-on-surface tabular-nums">${qty(item.onHand, esc(item.unit))}</span></div>
+        <div class="flex items-center justify-between text-caption font-caption"><span class="text-on-surface-variant">Minimum required</span><span class="font-medium text-on-surface tabular-nums">${qty(item.reorderLevel, esc(item.unit))}</span></div>
+      </article>`;
+    }
+
+    function render() {
+      const items = Object.values(readLedger().items);
+      const order = { critical: 0, low: 1, healthy: 2 };
+      items.sort((a, b) => order[stockStatus(a)] - order[stockStatus(b)] || a.id.localeCompare(b.id));
+      const count = (status) => items.filter((item) => stockStatus(item) === status).length;
+      $('kpi-tracked').textContent = String(items.length);
+      $('kpi-healthy').textContent = String(count('healthy'));
+      $('kpi-low').textContent = String(count('low')).padStart(2, '0');
+      $('kpi-critical').textContent = String(count('critical')).padStart(2, '0');
+      $('ingredient-rows').innerHTML = items.map(row).join('');
+      const attention = items.filter((item) => stockStatus(item) !== 'healthy');
+      $('attention-cards').innerHTML = attention.length ? attention.map(card).join('')
+        : '<p class="font-body text-body-md text-on-surface-variant">All tracked ingredients are above their reorder level.</p>';
+      applyFilter();
+    }
+
+    function applyFilter() {
+      const val = filterEl?.value || 'all';
+      const rows = [...document.querySelectorAll('#ingredient-rows tr')];
+      rows.forEach((tr) => tr.classList.toggle('hidden', val !== 'all' && tr.getAttribute('data-status') !== val));
+      $('shown-count').textContent = `${rows.filter((tr) => !tr.classList.contains('hidden')).length} shown`;
+    }
+
+    filterEl?.addEventListener('change', applyFilter);
+    window.addEventListener('storage', (event) => { if (!event.key || event.key === ledgerKey) render(); });
+    ensureLedger();
+    render();
   </script>
 
 
