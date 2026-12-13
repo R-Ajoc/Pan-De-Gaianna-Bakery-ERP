@@ -5,6 +5,7 @@ import { getIdMap, integrationAvailable } from './id-map.js';
 import { convert, normalizeUnit } from './units.js';
 import { seedAlerts } from '../../shared/components/purchasing/sample-purchasing.js';
 import { demoManager } from '../../shared/components/purchasing/procurement-store.js';
+import { createPlanningSeed } from '../../modules/operations/data/planning-seed.js';
 
 export const ledgerKey = 'pdg.inventory.ingredient-ledger.v1';
 export const alertsKey = 'gis_inventory_alerts'; // read by Purchasing → Requisitions
@@ -30,10 +31,36 @@ export function readLedger() {
   if (raw) {
     try {
       const saved = JSON.parse(raw);
-      if (saved?.version === 1 && saved.items && Array.isArray(saved.movements)) return saved;
+      if (saved?.version === 1 && saved.items && Array.isArray(saved.movements)) {
+        // Ledgers saved before every recipe ingredient was tracked get the missing ones once.
+        if (!saved.recipeIngredientsTracked) addRecipeIngredients(saved);
+        return saved;
+      }
     } catch { /* fall through to seed */ }
   }
-  return { version: 1, items: Object.fromEntries(seedItems.map(item => [item.id, { ...item }])), movements: [], openAlerts: {} };
+  const ledger = { version: 1, items: Object.fromEntries(seedItems.map(item => [item.id, { ...item }])), movements: [], openAlerts: {} };
+  addRecipeIngredients(ledger);
+  return ledger;
+}
+
+// Inventory tracks every ingredient an Operations recipe uses. Ingredients Inventory had no figures for
+// start at the quantity Operations' own planning data used (modules/operations/data/planning-seed.js),
+// so behaviour is unchanged; they have no minimum level until Inventory sets one.
+function addRecipeIngredients(ledger) {
+  const idMap = getIdMap();
+  if (!idMap) return; // no backend: Operations keeps its own figures
+  for (const material of createPlanningSeed().rawMaterials) {
+    const id = idMap.ingredient.operations?.[`${material.name}|${material.unit}`] || idMap.ingredientByName[material.name.toLowerCase()];
+    if (!id || (ledger.items[id] && !ledger.items[id].fromOperationsPlanning)) continue;
+    const unit = idMap.ingredients[id]?.unit || normalizeUnit(material.unit);
+    const quantity = convert(material.quantity, material.unit, unit);
+    if (quantity == null) continue; // e.g. water listed in grams: different unit family
+    const item = ledger.items[id] ||= { id, name: idMap.ingredients[id]?.name || material.name, unit, onHand: 0, capacity: null, reorderLevel: null,
+      location: 'Not set', category: 'Other', supplier: null, fromOperationsPlanning: true };
+    item.onHand = round(item.onHand + quantity);
+  }
+  for (const item of Object.values(ledger.items)) delete item.fromOperationsPlanning;
+  ledger.recipeIngredientsTracked = true;
 }
 
 function writeLedger(ledger) {
