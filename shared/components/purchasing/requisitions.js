@@ -3,8 +3,11 @@ import {
   demoManager, loadInventoryAlerts, loadOrders, loadRequisitions, saveProcurement, escapeHtml,
 } from './procurement-store.js';
 import { createTablePagination } from './table-pagination.js';
+import { syncShortagesToPurchasing, markShortageArranged } from '../../../integration/services/operations-handoffs.js';
 
 initializeLayout('requisitions', 'Requisitions');
+// Integration: Operations shortage reports appear here as alerts ("Baker feedback").
+try { syncShortagesToPurchasing(); } catch (error) { console.warn('[integration] Operations shortages not loaded', error); }
 
 let requisitions = loadRequisitions(demoManager.branchId);
 let orders = loadOrders(demoManager.branchId);
@@ -319,6 +322,7 @@ function saveRequisition(alert, initialSourceLabel) {
     return;
   }
   requisitions = updatedRequisitions;
+  if (alert) markShortageArranged(alert.id); // Integration: Operations sees "Purchase arranged"
   requisitionPagination.reset();
   closeModal();
   renderAlerts();

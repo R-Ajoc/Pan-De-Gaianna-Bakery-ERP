@@ -3,6 +3,13 @@ import { getProductionOrders } from './production-orders-store.js';
 import { assignedBranch } from './operations-context.js';
 import { readHandoffs, submitHandoff } from './handoff-store.js';
 import { readReceiverState } from './mock-receiver-state.js';
+import { integrationAvailable } from '../../../integration/services/id-map.js';
+
+// Loaded lazily: the Purchasing side imports Operations modules, so a static import would be circular.
+function notifyPurchasing(){
+  if(!integrationAvailable())return;
+  import('../../../integration/services/operations-handoffs.js').then(m=>m.syncShortagesToPurchasing()).catch(error=>console.warn('[integration] shortage not sent to Purchasing',error));
+}
 
 export function shortageRequests(planReference) {
   return readHandoffs().filter(item=>item.kind==='purchasing-shortage' && item.payload.plan===planReference && (!item.payload.branchId || item.payload.branchId===assignedBranch.id));
@@ -36,8 +43,10 @@ export function reportShortage(planReference) {
   const {plan,branch,shortages}=shortageDetails(planReference);
   if(!shortages.length)throw new Error('Ingredients are sufficient. No purchase request is needed.');
   const orderReferences=getProductionOrders().filter(order=>order.planReference===planReference && !['Completed','Cancelled'].includes(order.status)).map(order=>order.reference);
-  return submitHandoff('purchasing-shortage',planReference,'Purchasing',{
+  const request=submitHandoff('purchasing-shortage',planReference,'Purchasing',{
     branchId:branch.id,plan:planReference,date:plan.date,orderReferences,
     reportNumber:shortageRequests(planReference).length+1,shortages,
   });
+  notifyPurchasing(); // Integration: the shortage appears in Purchasing → Requisitions alerts
+  return request;
 }
