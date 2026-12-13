@@ -438,76 +438,115 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
   </div>
 
-  <script>
-  (() => {
-    // Mock data. Stock figures match the inventory table; reorder levels are sample values.
-    const STOCK = {
-      'FG-001': { name: 'Classic Pandesal', onHand: 620, level: 300, dayOld: 95 },
-      'FG-002': { name: 'Spanish Bread',    onHand: 180, level: 200, dayOld: 50 },
-      'FG-003': { name: 'Ensaymada',        onHand: 165, level: 180, dayOld: 0 },
-      'FG-004': { name: 'Monay',            onHand: 155, level: 100, dayOld: 40 },
-      'FG-005': { name: 'Pan de Coco',      onHand: 48,  level: 100, dayOld: 0 },
-    };
+  <script type="module">
+    // Finished goods: live stock is what Sales POS sells from (modules/sales/pos/pos-stock.js).
+    // Approved restock requests become Operations demands ("Sales requests awaiting planning").
+    import { getPosSnapshot, LOW_STOCK_THRESHOLD } from '../../sales/pos/pos-stock.js';
+    import { salesStorageKey } from '../../sales/data/sales-store.js';
+    import { sendRestockToOperations, recipeForProduct, planningKey } from '../../../integration/services/restock-requests.js';
+
+    // Sample requests from the cashier, for products Operations bakes (Sales IDs).
     const SEED = [
-      { id: 'REQ-004', sku: 'FG-005', qty: 150, by: 'Mia Santos', at: 'Today, 10:20 AM', note: 'Selling fast, may run out before lunch.', status: 'Pending' },
-      { id: 'REQ-003', sku: 'FG-002', qty: 120, by: 'Mia Santos', at: 'Today, 09:45 AM', note: 'Need more for the afternoon rush.', status: 'Pending' },
-      { id: 'REQ-002', sku: 'FG-003', qty: 80,  by: 'Mia Santos', at: 'Today, 09:05 AM', note: '', status: 'Pending' },
-      { id: 'REQ-001', sku: 'FG-004', qty: 60,  by: 'Mia Santos', at: 'Today, 08:30 AM', note: 'Customer asked about a bulk order.', status: 'Pending' },
+      { id: 'REQ-004', sku: 'PRD-065', qty: 150, by: 'Paolo Reyes', at: 'Today, 10:20 AM', note: 'Selling fast, may run out before lunch.', status: 'Pending' },
+      { id: 'REQ-003', sku: 'PRD-056', qty: 120, by: 'Paolo Reyes', at: 'Today, 09:45 AM', note: 'Need more for the afternoon rush.', status: 'Pending' },
+      { id: 'REQ-002', sku: 'PRD-003', qty: 80,  by: 'Paolo Reyes', at: 'Today, 09:05 AM', note: '', status: 'Pending' },
+      { id: 'REQ-001', sku: 'PRD-067', qty: 60,  by: 'Paolo Reyes', at: 'Today, 08:30 AM', note: 'Customer asked about a bulk order.', status: 'Pending' },
     ];
     const KEY = 'pdg.inventory.stockRequests.v1';
-    const OPS_KEY = 'pdg.operations.productionRequests.v1'; // Operations pages can read approved requests from here.
-    const load = (k, fallback) => { try { const v = JSON.parse(localStorage.getItem(k)); if (Array.isArray(v)) return v; } catch (_) {} return fallback; };
-    const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
-    let requests = load(KEY, structuredClone(SEED));
-    let currentId = null;
-
     const $ = (id) => document.getElementById(id);
     const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const badge = (text, tone) => `<span class="inline-flex px-md py-xs rounded-full whitespace-nowrap font-label text-badge-label ${tone}">${text}</span>`;
     const TONE = { Pending: 'bg-warning-container text-on-warning-container', 'Sent to Operations': 'bg-success-container text-on-success-container', Declined: 'bg-danger-container text-on-danger-container' };
-    const isLow = (p) => p.onHand <= p.level;
+    const STATUS_BADGE = {
+      in: ['badge-success', 'bg-success-container text-on-success-container', 'bg-success', 'In Sales'],
+      low: ['badge-warning', 'bg-warning-container text-on-warning-container', 'bg-warning', 'Low stock'],
+      out: ['badge-error', 'bg-danger-container text-on-danger-container', 'bg-danger', 'Out of stock'],
+    };
+    const unitLabel = (unit) => String(unit || '').replace(/^per /, '');
 
-    function renderStockBadges() {
-      document.querySelectorAll('tbody tr').forEach((tr) => {
-        const sku = tr.cells[0]?.textContent.trim();
-        const p = STOCK[sku];
-        if (!p) return;
-        const sent = requests.some((r) => r.sku === sku && r.status === 'Sent to Operations');
-        tr.cells[4].innerHTML = (isLow(p) ? badge('Low stock', TONE.Pending) : badge('In Sales', TONE['Sent to Operations']))
-          + (sent ? '<p class="font-caption text-caption text-on-surface-variant mt-xs">Restock sent to Operations</p>' : '');
-      });
+    let stock = new Map(), stockError = '';
+    function loadStock() {
+      try {
+        const snapshot = getPosSnapshot();
+        stock = new Map(snapshot.products.filter((p) => p.sellable !== false).map((p) => [p.productId, p]));
+        stockError = '';
+      } catch (error) { stock = new Map(); stockError = error.message; }
     }
+    function loadRequests() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(KEY));
+        // Requests saved before this revision used retired FG-### products; start from the new samples.
+        if (Array.isArray(saved) && saved.length && saved.every((r) => stock.has(r.sku))) return saved;
+      } catch (_) {}
+      return structuredClone(SEED);
+    }
+    const saveRequests = () => { try { localStorage.setItem(KEY, JSON.stringify(requests)); } catch (_) {} };
 
-    function render() {
-      const pending = requests.filter((r) => r.status === 'Pending').length;
-      $('req-count').textContent = `${pending} pending`;
-      $('req-rows').innerHTML = requests.map((r) => {
-        const p = STOCK[r.sku];
-        return `<tr class="hover:bg-surface-container-low">
-          <td class="px-xl py-md font-table text-table-cell"><p class="font-medium text-secondary">${r.id}</p><p class="text-caption text-on-surface-variant">${esc(r.by)} · ${esc(r.at)}</p></td>
-          <td class="px-xl py-md font-table text-table-cell"><p class="font-medium">${p.name}</p><p class="text-caption text-on-surface-variant">${p.onHand} pcs on hand</p></td>
-          <td class="px-xl py-md font-table text-table-cell tabular-nums">${r.qty} pcs</td>
-          <td class="px-xl py-md">${badge(r.status, TONE[r.status])}</td>
-          <td class="px-xl py-md text-right"><button type="button" data-id="${r.id}" class="px-md py-xs rounded border border-outline font-label text-button-label hover:bg-surface-container">${r.status === 'Pending' ? 'Review' : 'View'}</button></td>
+    loadStock();
+    let requests = loadRequests();
+    let currentId = null;
+
+    function renderStock() {
+      const rows = $('fg-rows');
+      if (stockError) { rows.innerHTML = `<tr><td colspan="5" class="px-xl py-lg text-on-surface-variant">${esc(stockError)}</td></tr>`; return; }
+      const products = [...stock.values()];
+      $('fg-count').textContent = `${products.length} products`;
+      $('kpi-fresh').textContent = products.reduce((sum, p) => sum + p.availableQuantity, 0).toLocaleString('en-PH');
+      rows.innerHTML = products.map((p) => {
+        const [component, tone, dot, label] = STATUS_BADGE[p.stockStatus];
+        const sent = requests.some((r) => r.sku === p.productId && r.status === 'Sent to Operations');
+        return `<tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+          <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">${esc(p.productId)}</span></td>
+          <td class="px-xl py-lg">
+            <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">${esc(p.name)}</p>
+            <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">${esc(p.category)}</p>
+          </td>
+          <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">${p.availableQuantity} ${esc(unitLabel(p.unit))}</span></td>
+          <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">—</span></td>
+          <td class="px-xl py-lg">
+            <span data-component-id="${component}" data-component-type="badge" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full ${tone} font-label text-badge-label whitespace-nowrap">
+              <span class="w-1.5 h-1.5 rounded-full ${dot}" aria-hidden="true"></span><span data-design-text-token="badge-label">${label}</span>
+            </span>
+            ${sent ? '<p class="font-caption text-caption text-on-surface-variant mt-xs">Restock sent to Operations</p>' : ''}
+          </td>
         </tr>`;
       }).join('');
-      renderStockBadges();
     }
+
+    function renderRequests() {
+      $('req-count').textContent = `${requests.filter((r) => r.status === 'Pending').length} pending`;
+      $('req-rows').innerHTML = requests.map((r) => {
+        const p = stock.get(r.sku);
+        const sentNote = r.demandReference ? `<p class="text-caption text-on-surface-variant">Operations demand ${esc(r.demandReference)}</p>` : '';
+        return `<tr class="hover:bg-surface-container-low">
+          <td class="px-xl py-md font-table text-table-cell"><p class="font-medium text-secondary">${esc(r.id)}</p><p class="text-caption text-on-surface-variant">${esc(r.by)} · ${esc(r.at)}</p></td>
+          <td class="px-xl py-md font-table text-table-cell"><p class="font-medium">${esc(p ? p.name : r.sku)}</p><p class="text-caption text-on-surface-variant">${p ? `${p.availableQuantity} ${esc(unitLabel(p.unit))} on hand` : 'Not in the Sales catalog'}</p></td>
+          <td class="px-xl py-md font-table text-table-cell tabular-nums">${r.qty} ${esc(unitLabel(p?.unit) || 'pcs')}</td>
+          <td class="px-xl py-md">${badge(r.status, TONE[r.status])}${sentNote}</td>
+          <td class="px-xl py-md text-right"><button type="button" data-id="${esc(r.id)}" class="px-md py-xs rounded border border-outline font-label text-button-label hover:bg-surface-container">${r.status === 'Pending' ? 'Review' : 'View'}</button></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function render() { renderStock(); renderRequests(); }
 
     function open(id) {
       const r = requests.find((x) => x.id === id);
-      const p = STOCK[r.sku];
+      const p = stock.get(r.sku) || { name: r.sku, availableQuantity: 0, unit: 'pcs' };
       const pending = r.status === 'Pending';
+      const low = p.availableQuantity <= LOW_STOCK_THRESHOLD;
+      const unit = unitLabel(p.unit);
       currentId = id;
       $('review-title').textContent = `${r.id} · ${p.name}`;
       $('review-meta').textContent = `Requested by ${r.by} (Cashier) · ${r.at} · ${r.status}`;
-      $('review-check').className = 'p-lg rounded-md font-body text-body-md ' + (isLow(p) ? TONE.Pending : 'bg-info-container text-on-info-container');
-      $('review-check').textContent = isLow(p)
-        ? `Low stock confirmed: ${p.onHand} pcs on hand, at or below the reorder level of ${p.level}.`
-        : `Not low: ${p.onHand} pcs on hand, above the reorder level of ${p.level}. Check with the cashier before approving.`;
-      $('review-stock').textContent = `${p.onHand} pcs`;
-      $('review-level').textContent = `${p.level} pcs`;
-      $('review-dayold').textContent = `${p.dayOld} pcs`;
+      $('review-check').className = 'p-lg rounded-md font-body text-body-md ' + (low ? TONE.Pending : 'bg-info-container text-on-info-container');
+      $('review-check').textContent = (low
+        ? `Low stock confirmed: ${p.availableQuantity} ${unit} on hand, at or below the Sales low-stock level of ${LOW_STOCK_THRESHOLD}.`
+        : `Not low: ${p.availableQuantity} ${unit} on hand, above the Sales low-stock level of ${LOW_STOCK_THRESHOLD}. Check with the cashier before approving.`)
+        + (recipeForProduct(p.name) ? '' : ' Operations has no approved recipe for this product.');
+      $('review-stock').textContent = `${p.availableQuantity} ${unit}`;
+      $('review-level').textContent = `${LOW_STOCK_THRESHOLD} ${unit}`;
+      $('review-dayold').textContent = '—';
       $('review-note').textContent = r.note ? `Cashier note: ${r.note}` : 'No cashier note.';
       $('review-qty').value = r.qty;
       $('review-remarks').value = r.remarks || '';
@@ -525,15 +564,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       const fail = (m) => { $('review-error').textContent = m; $('review-error').classList.remove('hidden'); };
       if (status === 'Declined' && !remarks) return fail('Add a remark so the cashier knows why.');
       if (status !== 'Declined' && !(Number.isInteger(qty) && qty > 0)) return fail('Enter a whole quantity above 0.');
+      if (status === 'Sent to Operations') {
+        try {
+          const { demandReference } = sendRestockToOperations({ id: r.id, productName: stock.get(r.sku)?.name || r.sku, quantity: qty, remarks });
+          r.demandReference = demandReference;
+        } catch (error) { return fail(error.message); }
+        r.qty = qty;
+      }
       r.status = status;
       r.remarks = remarks;
-      if (status === 'Sent to Operations') {
-        r.qty = qty;
-        const ops = load(OPS_KEY, []).filter((o) => o.id !== r.id);
-        ops.push({ id: r.id, sku: r.sku, name: STOCK[r.sku].name, qty, remarks, approvedAt: new Date().toISOString() });
-        store(OPS_KEY, ops);
-      }
-      store(KEY, requests);
+      saveRequests();
       close();
       render();
     }
@@ -546,55 +586,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
     $('reset-demo').addEventListener('click', () => {
       requests = structuredClone(SEED);
-      try { localStorage.removeItem(KEY); localStorage.removeItem(OPS_KEY); } catch (_) {}
+      try { localStorage.removeItem(KEY); } catch (_) {}
       render();
     });
-    render();
-  })();
-  </script>
-  <script type="module">
-    // Live finished-goods stock: the same numbers Sales POS sells from (modules/sales/pos/pos-stock.js).
-    // Sales lowers it on every sale; finished goods received from Operations raise it.
-    import { getPosSnapshot } from '../../sales/pos/pos-stock.js';
-    import { salesStorageKey } from '../../sales/data/sales-store.js';
-
-    const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const BADGE = {
-      in: ['badge-success', 'bg-success-container text-on-success-container', 'bg-success', 'In Sales'],
-      low: ['badge-warning', 'bg-warning-container text-on-warning-container', 'bg-warning', 'Low stock'],
-      out: ['badge-error', 'bg-danger-container text-on-danger-container', 'bg-danger', 'Out of stock'],
-    };
-    const unitLabel = (unit) => String(unit || '').replace(/^per /, '');
-
-    function render() {
-      let snapshot;
-      try { snapshot = getPosSnapshot(); } catch (error) {
-        document.getElementById('fg-rows').innerHTML = `<tr><td colspan="5" class="px-xl py-lg text-on-surface-variant">${esc(error.message)}</td></tr>`;
-        return;
-      }
-      const products = snapshot.products.filter((p) => p.sellable !== false);
-      document.getElementById('fg-count').textContent = `${products.length} products`;
-      document.getElementById('kpi-fresh').textContent = products.reduce((sum, p) => sum + p.availableQuantity, 0).toLocaleString('en-PH');
-      document.getElementById('fg-rows').innerHTML = products.map((p) => {
-        const [component, tone, dot, label] = BADGE[p.stockStatus];
-        return `<tr class="hover:bg-surface-container-low transition-colors duration-state-change">
-          <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">${esc(p.productId)}</span></td>
-          <td class="px-xl py-lg">
-            <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">${esc(p.name)}</p>
-            <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">${esc(p.category)}</p>
-          </td>
-          <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">${p.availableQuantity} ${esc(unitLabel(p.unit))}</span></td>
-          <td class="px-xl py-lg font-table text-table-cell text-secondary font-medium tabular-nums"><span data-design-text-token="table-cell">—</span></td>
-          <td class="px-xl py-lg">
-            <span data-component-id="${component}" data-component-type="badge" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full ${tone} font-label text-badge-label whitespace-nowrap">
-              <span class="w-1.5 h-1.5 rounded-full ${dot}" aria-hidden="true"></span><span data-design-text-token="badge-label">${label}</span>
-            </span>
-          </td>
-        </tr>`;
-      }).join('');
-    }
-
-    window.addEventListener('storage', (event) => { if (!event.key || event.key === salesStorageKey) render(); });
+    window.addEventListener('storage', (event) => {
+      if (!event.key || event.key === salesStorageKey) { loadStock(); render(); }
+      if (event.key === KEY) { requests = loadRequests(); render(); }
+    });
     render();
   </script>
 </body></html>
