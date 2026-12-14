@@ -210,19 +210,39 @@
       const planning = safe('planning', () => getPlanningSnapshot(), { plans: [], demands: [] });
       const released = (plan) => orders.some((o) => o.planReference === plan.reference) || (receiver.releases || []).some((o) => o.planReference === plan.reference);
       const targetsText = (plan) => plan.targets.map((t) => `${(t.recipeSnapshot || recipeFor(t.recipeReference))?.productName || t.recipeReference} × ${t.quantity}`).join(', ');
+      // Release makes one production order per standard recipe batch (as releasePlan does).
+      const batchCount = (plan) => {
+        const counts = plan.targets.map((t) => t.quantity / ((t.recipeSnapshot || recipeFor(t.recipeReference))?.yieldQuantity || NaN));
+        return counts.every((n) => Number.isSafeInteger(n) && n > 0) ? counts.reduce((a, b) => a + b, 0) : null;
+      };
+      const releaseToBakers = (reference) => {
+        releasePlan(reference);
+        const made = (readReceiverState().releases || []).filter((o) => o.planReference === reference).map((o) => o.reference);
+        if (!made.length) return `${reference} released to the bakers.`;
+        const list = made.length === 1 ? `${made[0]} is` : `${made[0]} to ${made[made.length - 1]} are`;
+        return `${reference} released: ${list} in the Baker's Orders.`;
+      };
       const decisions = [
         ...managerItems.map((h) => h.kind === 'recipe-review'
           ? decision(`Recipe approval: ${h.payload?.recipe?.name || h.source}`, `From Operations · ${time(h.submittedAt)}`, h.reference, 'warning',
               [act('Approve', () => receiveHandoff(h.reference, 'approve'), 'primary'), { ...act('Reject', (reason) => receiveHandoff(h.reference, 'reject', reason), 'danger'), rejectWithReason: true }])
           : decision(`${h.kind === 'cancellation-review' ? 'Cancellation review' : 'Shortage review'}: ${h.source}`, `From Operations · ${time(h.submittedAt)}`, h.reference, 'warning',
               [act('Approve', () => receiveHandoff(h.reference, 'approve'), 'primary'), act('Reject', () => receiveHandoff(h.reference, 'reject'), 'danger')])),
-        ...planning.plans.filter((p) => ['Draft', 'Awaiting approval'].includes(p.planningStatus)).map((p) => decision(`Production plan ${p.reference}`,
-          `${targetsText(p)} · ${p.date} ${p.startTime} · stock: ${p.materialsChecked ? availabilityOf(p) : 'not checked'}`, p.planningStatus, 'info',
-          p.materialsChecked
-            ? [act('Approve', () => reviewPlan(p.reference, 'Confirmed'), 'primary'), act('Reject', () => reviewPlan(p.reference, 'Rejected'), 'danger')]
-            : [act('Check stock', () => checkPlanMaterials(p.reference), 'primary')])),
-        ...planning.plans.filter((p) => p.planningStatus === 'Confirmed' && !released(p)).map((p) => decision(`Release plan ${p.reference} to production`,
-          `${targetsText(p)} · ${p.date} ${p.startTime}`, 'Approved', 'success', [act('Release', () => releasePlan(p.reference), 'primary')])),
+        // A plan keeps one row from draft to release: Check stock → Approve / Reject → Release to bakers.
+        // Approve authorizes the plan; Release creates the Baker's production orders (one per recipe batch).
+        ...planning.plans.filter((p) => ['Draft', 'Awaiting approval'].includes(p.planningStatus) || (p.planningStatus === 'Confirmed' && !released(p))).map((p) => {
+          if (p.planningStatus === 'Confirmed') {
+            const batches = batchCount(p);
+            const creates = batches ? `creates ${batches} production order${batches === 1 ? '' : 's'}` : 'creates its production orders';
+            return decision(`Production plan ${p.reference}`, `${targetsText(p)} · ${p.date} ${p.startTime} · next: send to the bakers (${creates})`, 'Approved', 'success',
+              [act('Release to bakers', () => releaseToBakers(p.reference), 'primary')]);
+          }
+          return decision(`Production plan ${p.reference}`,
+            `${targetsText(p)} · ${p.date} ${p.startTime} · stock: ${p.materialsChecked ? availabilityOf(p) : 'not checked'}`, p.planningStatus, 'info',
+            p.materialsChecked
+              ? [act('Approve', () => { reviewPlan(p.reference, 'Confirmed'); return `${p.reference} approved. Next: release it to the bakers.`; }, 'primary'), act('Reject', () => reviewPlan(p.reference, 'Rejected'), 'danger')]
+              : [act('Check stock', () => checkPlanMaterials(p.reference), 'primary')]);
+        }),
         ...planning.demands.filter((d) => d.additionalRequired > 0).map((d) => decision(`Plan production for ${d.reference}`,
           `${d.customer} · ${d.additionalRequired} ${d.unit} of ${recipeFor(d.recipeReference)?.productName || d.recipeReference} by ${d.requiredDate}`, 'Request', 'info',
           [act('Create plan', () => planDemand(d.reference), 'primary')])),
@@ -281,9 +301,9 @@
         feedback.textContent = 'Type a reason before rejecting.'; feedback.className = 'feedback err'; feedback.hidden = false; reasonBox.focus(); return;
       }
       try {
-        decisionActions[Number(button.dataset.act)](reason);
+        const message = decisionActions[Number(button.dataset.act)](reason);
         recordAudit(`Manager: ${button.textContent.trim()}`, 'Operations', '', button.closest('li').querySelector('.item-title')?.textContent || '');
-        feedback.textContent = 'Saved.';
+        feedback.textContent = typeof message === 'string' ? message : 'Saved.';
         feedback.className = 'feedback ok';
       } catch (error) {
         feedback.textContent = error.message;
