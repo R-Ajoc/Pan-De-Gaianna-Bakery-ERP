@@ -1,5 +1,5 @@
 import { initializeLayout } from './purchasing-layout.js';
-import { demoManager, loadOrders, orderTotal, money, escapeHtml, downloadBlob } from './procurement-store.js';
+import { demoManager, loadOrders, orderTotal, money, escapeHtml, downloadBlob, manilaDate } from './procurement-store.js';
 import { createTablePagination } from './table-pagination.js';
 
 initializeLayout('reports', 'Reports');
@@ -60,7 +60,7 @@ function setupReportPagination() {
 }
 
 function generateReport(key) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = manilaDate();
   const definition = reportDefinitions.find(report => report.key === key);
   let content = '';
   let data = [...orders];
@@ -71,11 +71,8 @@ function generateReport(key) {
     data = data.filter(order => order.date === date || order.received === date);
     content = orderTable(data, `Daily Purchase Report · ${date}`);
   } else if (key === 'weekly') {
-    const end = new Date();
-    const start = new Date();
-    start.setDate(end.getDate() - 6);
-    const startDate = start.toISOString().slice(0, 10);
-    const endDate = end.toISOString().slice(0, 10);
+    const endDate = manilaDate();
+    const startDate = manilaDate(new Date(Date.now() - 6 * 86400000));
     data = data.filter(order => order.date >= startDate && order.date <= endDate);
     content = orderTable(data, `Weekly Purchase Report · ${startDate} to ${endDate}`);
   } else if (key === 'monthly') {

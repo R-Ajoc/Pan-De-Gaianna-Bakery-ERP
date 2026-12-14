@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script src="/core/api/storage-bridge.js"></script>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Build, take cash payment for, and receipt a bakery sales order.">
   <title>Point of Sale | Pan de Gianna Bakery ERP</title><link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
@@ -13,11 +14,11 @@
   <div class="sales-workspace">
     <header id="sales-header" class="sales-header"></header>
     <main id="main-content" class="pos-main" tabindex="-1">
-      <div class="page-heading"><div><h1>Point of Sale</h1><p class="page-description">Search products, check demo availability, and prepare an order.</p></div></div>
+      <div class="page-heading"><div><h1>Point of Sale</h1><p class="page-description">Search products, check available stock, and prepare an order.</p></div></div>
       <p id="pos-feedback" class="pos-feedback no-print" role="status" aria-live="polite" hidden></p>
       <div class="pos-workspace">
         <section class="catalog-panel" aria-labelledby="catalog-title">
-          <div class="catalog-heading"><div><h2 id="catalog-title">Product catalog</h2><p>Availability shown is local demo stock.</p></div><button id="stock-alert-button" class="button button-secondary stock-alert-button" type="button" aria-haspopup="dialog">Stock Alerts <span id="stock-alert-count" class="stock-alert-count">0</span></button></div>
+          <div class="catalog-heading"><div><h2 id="catalog-title">Product catalog</h2><p>Availability is the bakery's shared shelf stock, also shown in Inventory → Product Stock.</p></div><button id="stock-alert-button" class="button button-secondary stock-alert-button" type="button" aria-haspopup="dialog">Stock Alerts <span id="stock-alert-count" class="stock-alert-count">0</span></button></div>
           <div class="catalog-filters">
             <div class="search-control"><label for="product-search">Search products</label><input id="product-search" type="search" placeholder="Name or product ID" autocomplete="off"></div>
             <div class="category-control"><label for="category-filter">Category</label><select id="category-filter"><option value="all">All Products</option></select></div>
@@ -32,14 +33,14 @@
           <div class="cart-empty" id="cart-empty"><span id="cart-empty-icon" class="cart-empty-icon" aria-hidden="true"></span><strong>Your cart is empty</strong><p>Add products from the catalog to start an order.</p></div>
           <div class="order-totals" aria-label="Order totals"><div><span>Total items</span><strong id="total-quantity"></strong></div><div><span>Subtotal</span><strong id="order-subtotal"></strong></div><div class="grand-total"><span>Total amount</span><strong id="order-total"></strong></div></div>
           <button id="proceed-payment" class="button button-primary proceed-button" type="button" disabled>Proceed to Payment</button>
-          <p class="payment-note">Demo stock only. Cash is the temporary prototype payment method.</p>
+          <p class="payment-note">Stock is shared with Inventory. Cash is the temporary prototype payment method.</p>
         </aside>
       </div>
     </main>
   </div>
 
   <dialog id="stock-alert-dialog" class="order-review stock-alert-dialog" aria-labelledby="stock-alert-title">
-    <div class="review-heading"><div><h2 id="stock-alert-title">Stock alerts and affected module</h2><p>Local demo stock status for products that need attention.</p></div><button id="close-stock-alerts" class="dialog-close" type="button" aria-label="Close stock alerts">×</button></div>
+    <div class="review-heading"><div><h2 id="stock-alert-title">Stock alerts and affected module</h2><p>Shared stock status for products that need attention.</p></div><button id="close-stock-alerts" class="dialog-close" type="button" aria-label="Close stock alerts">×</button></div>
     <p class="stock-alert-impact-note">Out-of-stock products cannot be added to new walk-in sales in <strong>Sales → Point of Sale</strong>. Low-stock products can still be sold while available. Pre-orders are future demand and do not reserve stock.</p>
     <p id="stock-alert-error" class="pos-error dialog-error" role="alert" hidden></p>
     <div id="stock-alert-list" class="stock-alert-list" aria-live="polite"></div>
@@ -61,7 +62,7 @@
     </section>
     <section id="payment-success" class="payment-success" aria-labelledby="payment-success-title" hidden>
       <div class="review-heading"><div><h2 id="payment-success-title">Payment successful</h2><p id="payment-success-reference"></p></div></div>
-      <p class="payment-success-note">The completed sale, cash payment, and demo stock movements were saved together.</p>
+      <p class="payment-success-note">The completed sale, cash payment, and stock movements were saved together.</p>
       <dl class="success-payment-summary"><div><dt>Amount paid</dt><dd id="success-amount-paid"></dd></div><div><dt>Change</dt><dd id="success-change"></dd></div></dl>
       <div class="success-dialog-actions"><button id="dialog-print-receipt" class="button button-secondary" type="button">Print Receipt</button><button id="dialog-new-sale" class="button button-primary" type="button">New Sale</button></div>
       <div id="dialog-receipt"></div>

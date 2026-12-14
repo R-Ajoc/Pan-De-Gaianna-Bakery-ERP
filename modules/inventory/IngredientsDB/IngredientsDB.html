@@ -1,4 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
+  <script src="/core/api/storage-bridge.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ingredients Database — Pan De Gaianna Inventory</title>
@@ -174,7 +175,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="material-symbols-outlined text-[18px]">check_circle</span>
                 </span>
               </header>
-              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">07</p>
+              <p id="kpi-in-recipes" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">07</p>
             </article>
 
             <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
@@ -184,7 +185,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="material-symbols-outlined text-[18px]">inventory_2</span>
                 </span>
               </header>
-              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">05</p>
+              <p id="kpi-dry" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">05</p>
             </article>
 
             <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline rounded-md p-xl flex flex-col justify-between gap-md shadow-sm">
@@ -194,7 +195,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="material-symbols-outlined text-[18px]">kitchen</span>
                 </span>
               </header>
-              <p data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">02</p>
+              <p id="kpi-chilled" data-design-text-token="stat-value" class="font-stat text-stat-value text-on-surface tabular-nums">02</p>
             </article>
           </div>
         </section>
@@ -215,6 +216,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <option value="Dairy">Dairy &amp; Chilled</option>
                 <option value="Sweetener">Sweeteners</option>
                 <option value="Leavening">Leavening</option>
+                <option value="Other">Other</option>
               </select>
             </div>
           </div>
@@ -407,87 +409,114 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
         <div class="flex items-center justify-end gap-md pt-sm">
           <button id="cancel-modal-btn" type="button" class="px-lg py-sm rounded border border-outline bg-surface-container-lowest text-on-surface font-label text-button-label hover:bg-surface-container">Cancel</button>
-          <button type="submit" class="px-lg py-sm rounded bg-primary text-on-primary font-label text-button-label hover:bg-sidebar-hover">Save ingredient</button>
+          <button id="save-ingredient-btn" type="submit" class="px-lg py-sm rounded bg-primary text-on-primary font-label text-button-label hover:bg-sidebar-hover">Save ingredient</button>
         </div>
       </form>
     </div>
   </div>
 
-  <script>
-    const modal = document.getElementById('add-ingredient-modal');
-    const openBtn = document.getElementById('open-add-modal-btn');
-    const closeBtn = document.getElementById('close-modal-btn');
-    const cancelBtn = document.getElementById('cancel-modal-btn');
-    const form = document.getElementById('add-ingredient-form');
-    const tbody = document.getElementById('db-ingredient-rows');
-    const kpiTotal = document.getElementById('kpi-total-ingredients');
-    const searchInput = document.getElementById('ingredient-search');
-    const catSelect = document.getElementById('category-filter');
+  <script type="module">
+    // Inventory's ingredient catalog, saved in the shared ingredient ledger
+    // (integration/services/inventory-ledger.js) so Stock, Reorder and Purchasing all see the same list.
+    import { ensureLedger, readLedger, saveIngredient, removeIngredient, ingredientIdForName, ingredientIdsInRecipes, ledgerKey } from '../../../integration/services/inventory-ledger.js';
+    import { normalizeUnit } from '../../../integration/services/units.js';
 
-    const updateCount = () => {
-      const count = tbody ? tbody.querySelectorAll('tr').length : 0;
-      if (kpiTotal) kpiTotal.textContent = String(count).padStart(2, '0');
-    };
+    const $ = (id) => document.getElementById(id);
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const CATEGORY = { Dry: 'Dry & Flour', Dairy: 'Dairy & Chilled', Sweetener: 'Sweeteners', Leavening: 'Leavening' };
+    const modal = $('add-ingredient-modal'), form = $('add-ingredient-form'), tbody = $('db-ingredient-rows');
+    let editingId = null;
 
-    const filterRows = () => {
-      const q = (searchInput?.value || '').toLowerCase();
-      const cat = catSelect?.value || 'all';
-      tbody?.querySelectorAll('tr').forEach((row) => {
-        const text = row.textContent?.toLowerCase() || '';
-        const rowCat = row.getAttribute('data-category') || '';
-        const matchText = text.includes(q);
-        const matchCat = cat === 'all' || rowCat === cat;
-        row.classList.toggle('hidden', !(matchText && matchCat));
+    function row(item) {
+      return `<tr data-category="${esc(item.category || 'Dry')}" class="hover:bg-surface-container-low transition-colors duration-state-change">
+        <td class="px-xl py-lg">
+          <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">${esc(item.name)}</p>
+          <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant tabular-nums">${esc(item.id)} · ${esc(item.unit)}</p>
+        </td>
+        <td class="px-xl py-lg"><span class="inline-flex items-center px-sm py-xs rounded bg-secondary-container text-on-secondary-container font-label text-badge-label">${esc(CATEGORY[item.category] || item.category || 'Dry & Flour')}</span></td>
+        <td class="px-xl py-lg font-table text-table-cell text-on-surface-variant"><span data-design-text-token="table-cell">${esc(item.location || '—')}</span></td>
+        <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">${item.reorderLevel == null ? '—' : `${Number(item.reorderLevel).toFixed(1)} ${esc(item.unit)}`}</span></td>
+        <td class="px-xl py-lg font-table text-table-cell text-on-surface-variant"><span data-design-text-token="table-cell">${esc(item.supplier || '—')}</span></td>
+        <td class="px-xl py-lg text-right">
+          <div class="inline-flex items-center gap-sm">
+            <button type="button" data-edit="${esc(item.id)}" aria-label="Edit ${esc(item.name)}" class="inline-flex items-center justify-center w-8 h-8 rounded border border-outline bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change"><span class="material-symbols-outlined text-[16px]">edit</span></button>
+            <button type="button" data-remove="${esc(item.id)}" aria-label="Remove ${esc(item.name)}" class="inline-flex items-center justify-center w-8 h-8 rounded border border-outline bg-surface-container-lowest text-danger hover:bg-danger-container transition-colors duration-state-change"><span class="material-symbols-outlined text-[16px]">delete</span></button>
+          </div>
+        </td>
+      </tr>`;
+    }
+
+    function render() {
+      const items = Object.values(readLedger().items).sort((a, b) => a.id.localeCompare(b.id));
+      const inRecipes = ingredientIdsInRecipes();
+      tbody.innerHTML = items.map(row).join('');
+      $('kpi-total-ingredients').textContent = String(items.length).padStart(2, '0');
+      $('kpi-in-recipes').textContent = String(items.filter((i) => inRecipes.has(i.id)).length).padStart(2, '0');
+      $('kpi-chilled').textContent = String(items.filter((i) => i.category === 'Dairy').length).padStart(2, '0');
+      $('kpi-dry').textContent = String(items.filter((i) => i.category !== 'Dairy').length).padStart(2, '0');
+      filterRows();
+    }
+
+    function filterRows() {
+      const q = ($('ingredient-search')?.value || '').toLowerCase();
+      const cat = $('category-filter')?.value || 'all';
+      tbody.querySelectorAll('tr').forEach((tr) => {
+        const match = (tr.textContent || '').toLowerCase().includes(q) && (cat === 'all' || tr.getAttribute('data-category') === cat);
+        tr.classList.toggle('hidden', !match);
       });
-    };
+    }
 
-    searchInput?.addEventListener('input', filterRows);
-    catSelect?.addEventListener('change', filterRows);
+    function openModal(item = null) {
+      editingId = item?.id || null;
+      $('modal-title').textContent = item ? `Edit ${item.name}` : 'Add new ingredient';
+      $('save-ingredient-btn').textContent = item ? 'Save changes' : 'Save ingredient';
+      $('new-name').value = item?.name || '';
+      $('new-sku').value = item?.id || '';
+      $('new-sku').readOnly = Boolean(item);
+      $('new-min').value = item?.reorderLevel != null ? `${item.reorderLevel} ${item.unit}` : '';
+      $('new-supplier').value = item?.supplier || '';
+      modal.classList.remove('hidden');
+    }
+    const closeModal = () => { modal.classList.add('hidden'); form.reset(); $('new-sku').readOnly = false; editingId = null; };
 
-    const toggleModal = (show) => modal?.classList.toggle('hidden', !show);
-    openBtn?.addEventListener('click', () => toggleModal(true));
-    closeBtn?.addEventListener('click', () => toggleModal(false));
-    cancelBtn?.addEventListener('click', () => toggleModal(false));
+    $('ingredient-search')?.addEventListener('input', filterRows);
+    $('category-filter')?.addEventListener('change', filterRows);
+    $('open-add-modal-btn')?.addEventListener('click', () => openModal());
+    $('close-modal-btn')?.addEventListener('click', closeModal);
+    $('cancel-modal-btn')?.addEventListener('click', closeModal);
 
-    tbody?.addEventListener('click', (e) => {
-      const btn = e.target.closest('.remove-row-btn');
-      if (btn) {
-        btn.closest('tr')?.remove();
-        updateCount();
+    tbody.addEventListener('click', (e) => {
+      const edit = e.target.closest('[data-edit]'), remove = e.target.closest('[data-remove]');
+      const items = readLedger().items;
+      if (edit) openModal(items[edit.dataset.edit]);
+      if (remove) {
+        const item = items[remove.dataset.remove];
+        if (item.onHand > 0 && !confirm(`${item.name} still has ${item.onHand} ${item.unit} in stock. Stop tracking it anyway?`)) return;
+        removeIngredient(item.id);
+        render();
       }
     });
 
-    form?.addEventListener('submit', (e) => {
+    form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const name = document.getElementById('new-name').value.trim();
-      const sku = document.getElementById('new-sku').value.trim();
-      const min = document.getElementById('new-min').value.trim();
-      const sup = document.getElementById('new-supplier').value.trim();
-      if (!name || !tbody) return;
-      const tr = document.createElement('tr');
-      tr.setAttribute('data-category', 'Dry');
-      tr.className = 'hover:bg-surface-container-low transition-colors duration-state-change';
-      tr.innerHTML = `
-        <td class="px-xl py-lg">
-          <p data-design-text-token="table-cell" class="font-table text-table-cell font-medium text-on-surface">${name}</p>
-          <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant tabular-nums">${sku} · kg</p>
-        </td>
-        <td class="px-xl py-lg"><span class="inline-flex items-center px-sm py-xs rounded bg-secondary-container text-on-secondary-container font-label text-badge-label">Dry &amp; Flour</span></td>
-        <td class="px-xl py-lg font-table text-table-cell text-on-surface-variant"><span data-design-text-token="table-cell">Dry storage</span></td>
-        <td class="px-xl py-lg font-table text-table-cell text-on-surface tabular-nums"><span data-design-text-token="table-cell">${min}</span></td>
-        <td class="px-xl py-lg font-table text-table-cell text-on-surface-variant"><span data-design-text-token="table-cell">${sup}</span></td>
-        <td class="px-xl py-lg text-right">
-          <div class="inline-flex items-center gap-sm">
-            <button type="button" aria-label="Edit ${name}" class="inline-flex items-center justify-center w-8 h-8 rounded border border-outline bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change"><span class="material-symbols-outlined text-[16px]">edit</span></button>
-            <button type="button" aria-label="Remove ${name}" class="remove-row-btn inline-flex items-center justify-center w-8 h-8 rounded border border-outline bg-surface-container-lowest text-danger hover:bg-danger-container transition-colors duration-state-change"><span class="material-symbols-outlined text-[16px]">delete</span></button>
-          </div>
-        </td>`;
-      tbody.prepend(tr);
-      updateCount();
-      form.reset();
-      toggleModal(false);
+      const name = $('new-name').value.trim();
+      const min = $('new-min').value.trim().match(/^([\d.]+)\s*([a-zA-Z]+)$/);
+      if (!name || !min) { alert('Enter a name and a minimum level such as "10 kg".'); return; }
+      // Use the shared database ID when this ingredient is already known to other modules.
+      const id = editingId || ingredientIdForName(name) || $('new-sku').value.trim().toUpperCase();
+      const items = readLedger().items;
+      if (!editingId && items[id]) { alert(`${id} is already in the database (${items[id].name}).`); return; }
+      if (!/^ING-\d{3,}$/.test(id)) { alert('SKU must look like ING-012.'); return; }
+      saveIngredient({ id, name, unit: normalizeUnit(min[2]), reorderLevel: Number(min[1]), supplier: $('new-supplier').value.trim() });
+      closeModal();
+      render();
     });
+
+    window.addEventListener('storage', (event) => { if (!event.key || event.key === ledgerKey) render(); });
+    ensureLedger();
+    render();
   </script>
+
 
 
 </body></html>

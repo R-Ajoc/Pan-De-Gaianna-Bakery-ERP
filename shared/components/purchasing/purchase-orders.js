@@ -1,8 +1,11 @@
 import { initializeLayout } from './purchasing-layout.js';
 import {
-  demoManager, loadOrders, loadRequisitions, saveProcurement, orderTotal, money, escapeHtml,
+  demoManager, loadOrders, loadRequisitions, saveProcurement, orderTotal, money, escapeHtml, manilaDate,
 } from './procurement-store.js';
 import { createTablePagination } from './table-pagination.js';
+import { recordPurchaseReceipt } from '../../../integration/services/inventory-ledger.js';
+import { markShortageDelivered } from '../../../integration/services/operations-handoffs.js';
+import { recordAudit } from '../../../core/api/audit.js';
 
 initializeLayout('purchase-orders', 'Purchase Orders');
 
@@ -86,7 +89,7 @@ function nextServiceOrderId() {
 }
 
 function openServiceOrderModal() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = manilaDate();
   const period = today.slice(0, 7);
   openModal('Create Service Purchase Order', `
     <p class="muted">Submit an electricity or water bill to Finance. Payment must wait for Finance approval.</p>
@@ -176,6 +179,7 @@ function placeOrder(order) {
   const updatedOrder = { ...order, status: 'Ordered', placedAt: new Date().toISOString() };
   if (!persist(orders.map(item => item.id === order.id ? updatedOrder : item))) return;
   renderOrders();
+  recordAudit('Placed purchase order', 'Purchasing', order.id, `Order placed with ${order.vendorName || 'the vendor'}.`);
   toast(`${order.id} marked as placed.`);
 }
 
@@ -193,7 +197,7 @@ function openReceiveModal(order) {
   openModal(`Confirm receipt · ${order.id}`, `
     <p class="muted">Attach the Maxim Acknowledgement Receipt or store invoice. Confirming receipt records this purchase for Inventory and Finance.</p>
     <div class="form-grid" style="margin-top:14px">
-      <div class="field"><label>Received date *</label><input id="receivedDate" type="date" value="${new Date().toISOString().slice(0, 10)}" required></div>
+      <div class="field"><label>Received date *</label><input id="receivedDate" type="date" value="${manilaDate()}" required></div>
       <div class="field"><label>Purchase invoice / acknowledgement receipt *</label><input id="invoiceFile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required></div>
       <div class="field full"><label>Discrepancy notes</label><textarea id="discrepancyNotes" rows="2" placeholder="Optional"></textarea></div>
     </div>`,
@@ -232,6 +236,8 @@ async function confirmReceipt(order) {
       status: 'Received',
     };
     if (!persist(orders.map(item => item.id === order.id ? updatedOrder : item))) return;
+    recordPurchaseReceipt(updatedOrder); // Integration: received goods are added to Inventory stock
+    markShortageDelivered(updatedOrder, requisitions); // and an Operations shortage it covered is closed
     closeModal();
     renderOrders();
     toast(`${order.id} confirmed received with invoice attached.`);
@@ -254,14 +260,14 @@ function viewOrder(order) {
     ? 'Not applicable (service bill)'
     : 'Legacy order');
   openModal(`Purchase Order · ${order.id}`, `
-    <p><b>Branch:</b> ${escapeHtml(order.branchName || demoManager.branchName)}<br>
+    <p>${order.poName ? `<b>PO name:</b> ${escapeHtml(order.poName)}<br>` : ''}<b>Branch:</b> ${escapeHtml(order.branchName || demoManager.branchName)}<br>
       <b>Requisition:</b> ${escapeHtml(requisitionLabel)}<br>
       <b>Vendor:</b> ${escapeHtml(order.vendorName)} (${escapeHtml(order.vendorType)}${order.vendorCategory ? ` · ${escapeHtml(order.vendorCategory)}` : ''})<br>
       <b>Procurement type:</b> ${escapeHtml(order.procurementType || 'Spot Purchasing')}<br>
       <b>Status:</b> ${escapeHtml(order.status)}<br>
       <b>Finance:</b> ${escapeHtml(order.financeStatus || (order.status === 'Received' ? 'Approved (legacy)' : 'Not recorded'))}<br>
       <b>PO date:</b> ${escapeHtml(order.date)}<br>
-      <b>${order.procurementType === 'Service Purchase Order' ? 'Due date' : 'Expected delivery'}:</b> ${escapeHtml(order.dueDate || order.expected || '—')}<br>
+      <b>${order.procurementType === 'Service Purchase Order' ? 'Due date' : 'Estimated delivery'}:</b> ${escapeHtml(order.dueDate || order.expected || '—')}<br>
       <b>Received date:</b> ${escapeHtml(order.received || '—')}</p>
     ${serviceDetails}
     <div class="line-items"><table><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Unit cost</th><th>Amount</th></tr></thead><tbody>${order.items.map(item => `<tr><td>${escapeHtml(item.name)}</td><td>${item.qty}</td><td>${escapeHtml(item.unit)}</td><td>${money(item.price)}</td><td>${money(item.qty * item.price)}</td></tr>`).join('')}</tbody></table></div>
@@ -298,7 +304,10 @@ document.querySelector('#ordersBody').addEventListener('click', event => {
       openReceiveModal(order);
       break;
     case 'cancel':
-      if (confirm(`Cancel ${order.id}?`)) updateOrder(order, 'Cancelled');
+      if (confirm(`Cancel ${order.id}?`)) {
+        updateOrder(order, 'Cancelled');
+        recordAudit('Cancelled purchase order', 'Purchasing', order.id, `${order.id} was cancelled.`);
+      }
       break;
     default:
       break;

@@ -53,6 +53,7 @@
 .sales-app .quantity-input{width:52px;height:30px;padding:3px;border:1px solid var(--border);border-radius:6px;text-align:center;color:var(--text)}
 .sales-app .line-subtotal{margin-left:auto;font-size:14px;white-space:nowrap}
 .sales-app .line-stock-warning{margin:8px 0 0;color:var(--danger);font-size:11px}
+.sales-app .quantity-input.is-invalid{border-color:var(--danger);background:#fff7f5;color:var(--danger)}
 .sales-app .cart-empty{min-height:165px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px 18px;text-align:center;color:var(--muted)}
 .sales-app .cart-empty[hidden],.sales-app .cart-lines[hidden],.sales-app [hidden]{display:none}
 .sales-app .cart-empty-icon{width:42px;height:42px;display:grid;place-items:center;margin-bottom:10px;border:1px solid var(--border);border-radius:12px;background:var(--cream);color:var(--cinnamon)}
@@ -100,3 +101,6 @@
 @media(max-width:1150px){.sales-app .pos-workspace{grid-template-columns:minmax(0,1.2fr) minmax(300px,.9fr);gap:14px}.sales-app .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-right:14px;padding-left:14px}.sales-app .catalog-heading,.sales-app .order-heading{padding-right:14px;padding-left:14px}.sales-app .catalog-filters{padding-right:14px;padding-left:14px}}
 @media(max-width:900px){.sales-app .pos-workspace{grid-template-columns:minmax(0,1fr)}.sales-app .order-panel{position:static;max-height:none}.sales-app .cart-lines{max-height:430px}.sales-app .product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.sales-app .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sales-app .catalog-filters{grid-template-columns:minmax(0,1fr)}.sales-app .order-heading{align-items:flex-start}.sales-app .catalog-heading{align-items:flex-start}.sales-app .product-card{padding:12px}.sales-app .stock-badge{padding:4px 6px;font-size:10px}.sales-app .stock-alert-row{align-items:flex-start;flex-direction:column;gap:5px}.sales-app .stock-alert-status{text-align:left}}
+
+/* Integration: restock request from the stock alerts panel */
+.sales-app .stock-alert-restock{display:flex;align-items:center;gap:6px;flex-shrink:0}.sales-app .stock-alert-restock input{width:64px;padding:6px 8px;border:1px solid var(--border,#e7e0d8);border-radius:8px;font:inherit}.sales-app .stock-alert-restock span{color:var(--muted);font-size:11px;font-weight:600}

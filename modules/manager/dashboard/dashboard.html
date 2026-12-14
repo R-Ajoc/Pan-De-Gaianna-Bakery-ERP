@@ -1,3 +1,267 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="Manager workspace for Pan De Gaianna Bakery ERP."><title>Manager Workspace | Pan De Gaianna ERP</title><link rel="icon" href="data:"><link rel="stylesheet" href="../../../shared/styles/role-landing.css"><script type="module" src="../../../shared/components/role-landing.js"></script></head>
-<body class="role-landing auth-pending" data-role-id="ROL-02"><header class="landing-header"><div class="landing-brand"><span class="landing-mark">PG</span><span>Pan De Gaianna</span></div><div class="landing-profile"><span id="landing-avatar" class="landing-avatar"></span><span><strong id="landing-name"></strong><small id="landing-role"></small></span></div></header><main class="landing-main"><section class="landing-card"><span class="landing-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M9 38V18l15-8 15 8v20M16 38V25h16v13M20 30h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><p class="landing-eyebrow">Manager workspace</p><h1>Your workspace is being prepared.</h1><p class="landing-description">Planning, approvals, and cross-module oversight will appear here once the Manager module is connected. Your account is active and ready.</p><p class="landing-status">Module coming soon</p><div class="landing-actions"><button id="landing-logout" class="landing-logout" type="button">Sign out</button></div></section></main></body></html>
+<html lang="en">
+<head>
+  <script src="/core/api/storage-bridge.js"></script>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Manager dashboard for Pan De Gaianna Bakery ERP: live figures from every module.">
+  <title>Manager Dashboard | Pan De Gaianna ERP</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../../shared/styles/manager-sidebar.css">
+  <style>
+    :root { --espresso:#3D2B1F; --cinnamon:#A66A3F; --wheat:#DDB892; --cream:#FAF6EF; --white:#fff; --text:#292524; --muted:#78716C; --border:#E7E0D8;
+      --success:#166534; --success-bg:#ECFDF3; --warning:#92400E; --warning-bg:#FEF3C7; --danger:#991B1B; --danger-bg:#FEE2E2; --info:#1E40AF; --info-bg:#EFF6FF; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--cream); color: var(--text); font: 14px/1.5 Inter, system-ui, "Segoe UI", sans-serif; }
+    body.auth-pending main { visibility: hidden; }
+    main { margin-left: var(--sidebar-width); padding: 28px 32px 40px; }
+    header.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; }
+    h1 { font: 600 26px/1.2 Poppins, system-ui, sans-serif; margin: 0 0 4px; }
+    h2 { font: 600 16px/1.3 Poppins, system-ui, sans-serif; margin: 0; }
+    .muted { color: var(--muted); }
+    .who { text-align: right; }
+    .who strong { display: block; }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .card { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+    .kpi .label { color: var(--muted); font-size: 13px; }
+    .kpi .value { font: 600 28px/1.25 Poppins, system-ui, sans-serif; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+    .kpi a { color: var(--cinnamon); font-size: 13px; text-decoration: none; font-weight: 500; }
+    .kpi a:hover { text-decoration: underline; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .stack { display: grid; gap: 20px; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .count { border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 600; background: var(--cream); border: 1px solid var(--border); }
+    ul.list { list-style: none; margin: 0; padding: 0; }
+    ul.list li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+    ul.list li:first-child { border-top: 0; }
+    .item-title { font-weight: 500; }
+    .item-detail { color: var(--muted); font-size: 13px; }
+    .tag { white-space: nowrap; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+    .tag.danger { background: var(--danger-bg); color: var(--danger); }
+    .tag.warning { background: var(--warning-bg); color: var(--warning); }
+    .tag.success { background: var(--success-bg); color: var(--success); }
+    .tag.info { background: var(--info-bg); color: var(--info); }
+    a.go { color: var(--cinnamon); text-decoration: none; font-weight: 500; white-space: nowrap; }
+    a.go:hover { text-decoration: underline; }
+    .empty { color: var(--muted); padding: 8px 0; }
+    .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .btn { border: 1px solid var(--border); background: var(--white); color: var(--text); border-radius: 8px; padding: 6px 12px; font: 500 13px Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+    .btn.primary { background: var(--espresso); border-color: var(--espresso); color: var(--cream); }
+    .btn.danger { color: var(--danger); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .reason { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font: inherit; width: 170px; }
+    .feedback { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+    .feedback.ok { background: var(--success-bg); color: var(--success); }
+    .feedback.err { background: var(--danger-bg); color: var(--danger); }
+    .flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .flow div { background: var(--cream); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .flow strong { display: block; font: 600 20px/1.2 Poppins, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+    .flow span { color: var(--muted); font-size: 12px; }
+    @media (max-width: 1200px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 700px) { main { margin-left: 0; padding: 20px 16px; } .kpis { grid-template-columns: 1fr; } .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body class="auth-pending">
+  <aside id="manager-sidebar" class="manager-sidebar" aria-label="Manager workspace"></aside>
+  <main>
+    <header class="top">
+      <div>
+        <h1>Manager Dashboard</h1>
+        <p class="muted" id="today">Live figures from Sales, Operations, Inventory, Purchasing and Finance.</p>
+      </div>
+      <div class="who"><strong id="who-name"></strong><span class="muted" id="who-role"></span></div>
+    </header>
+
+    <section class="kpis" aria-label="Today at a glance">
+      <article class="card kpi"><div class="label">Sales today</div><div class="value" id="kpi-sales">—</div><div class="muted" id="kpi-sales-detail"></div></article>
+      <article class="card kpi"><div class="label">Production orders</div><div class="value" id="kpi-production">—</div><div class="muted" id="kpi-production-detail"></div></article>
+      <article class="card kpi"><div class="label">Ingredients below minimum</div><div class="value" id="kpi-ingredients">—</div><a href="../../inventory/Reorder/Reorder.html">Open reorder alerts</a></article>
+      <article class="card kpi"><div class="label">Waiting on Finance</div><div class="value" id="kpi-finance">—</div><div class="muted" id="kpi-finance-detail"></div></article>
+    </section>
+
+    <div class="grid">
+      <div class="stack">
+        <section class="card" aria-labelledby="decisions-heading">
+          <div class="card-head"><h2 id="decisions-heading">Needs your decision</h2><span class="count" id="decisions-count">0</span></div>
+          <p class="feedback" id="decision-feedback" hidden></p>
+          <ul class="list" id="decisions"></ul>
+        </section>
+        <section class="card" aria-labelledby="attention-heading">
+          <div class="card-head"><h2 id="attention-heading">Needs attention</h2><span class="count" id="attention-count">0</span></div>
+          <ul class="list" id="attention"></ul>
+        </section>
+      </div>
+      <div class="stack">
+        <section class="card" aria-labelledby="flow-heading">
+          <div class="card-head"><h2 id="flow-heading">Supply flow</h2><a class="go" href="../../purchasing/purchase-orders/purchase-orders.html">Purchase orders</a></div>
+          <div class="flow" id="flow"></div>
+        </section>
+        <section class="card" aria-labelledby="activity-heading">
+          <div class="card-head"><h2 id="activity-heading">Recent stock activity</h2><a class="go" href="../../inventory/batch_deduction_dashboard/BatchDeduction.html">Batch deductions</a></div>
+          <ul class="list" id="activity"></ul>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    // Every figure is read from the modules' own data (the same records their pages use), so this
+    // dashboard updates as soon as any module saves, including from other tabs.
+    import { requireRoleAccess } from '../../../core/auth/route-guard.js';
+    import { renderManagerSidebar } from '../../../shared/components/manager-sidebar.js';
+    import { refreshSalesData } from '../../sales/data/sales-store.js';
+    import { deriveDashboardMetrics, formatPeso } from '../../sales/data/sales-model.js';
+    import { getPosSnapshot } from '../../sales/pos/pos-stock.js';
+    import { getProductionOrders } from '../../operations/data/production-orders-store.js';
+    import { readHandoffs } from '../../operations/data/handoff-store.js';
+    import { readReceiverState } from '../../operations/data/mock-receiver-state.js';
+    import { recipeWorkflowKey } from '../../operations/data/recipe-seeds.js';
+    import { getPlanningSnapshot, checkPlanMaterials, planDemand } from '../../operations/data/planning-store.js';
+    import { reviewPlan, releasePlan, receiveHandoff } from '../../operations/data/mock-receiver.js';
+    import { availabilityOf, recipeFor } from '../../operations/data/planning-model.js';
+    import { ensureLedger, readLedger, stockStatus } from '../../../integration/services/inventory-ledger.js';
+    import { pendingPurchaseOrders } from '../../finance/data/purchasing-link.js';
+    import { pendingPayrolls } from '../../finance/data/payroll-link.js';
+    import { recordAudit } from '../../../core/api/audit.js';
+    import { demoManager, loadOrders, loadRequisitions } from '../../../shared/components/purchasing/procurement-store.js';
+
+    const user = requireRoleAccess(['ROL-02']);
+    if (user) {
+      document.body.classList.remove('auth-pending');
+      document.getElementById('who-name').textContent = user.fullName;
+      document.getElementById('who-role').textContent = user.role;
+    }
+    renderManagerSidebar('manager-dashboard');
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const json = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (_) { return fallback; } };
+    const safe = (label, fn, fallback) => { try { return fn(); } catch (error) { console.warn(`[dashboard] ${label} unavailable`, error); return fallback; } };
+    const li = (title, detail, tag, tone, href, linkText = 'Open') => `<li><div><div class="item-title">${esc(title)}</div>${detail ? `<div class="item-detail">${esc(detail)}</div>` : ''}</div>
+      <div style="display:flex;gap:10px;align-items:center">${tag ? `<span class="tag ${tone}">${esc(tag)}</span>` : ''}${href ? `<a class="go" href="${href}">${esc(linkText)}</a>` : ''}</div></li>`;
+    const time = (iso) => new Date(iso).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
+    const DESK = '../../operations/mock-receiver/mock-receiver.html';
+
+    function render() {
+      $('today').textContent = `${new Date().toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' })} · live figures from every module`;
+
+      // Sales
+      const sales = safe('sales', () => deriveDashboardMetrics(refreshSalesData()), null);
+      $('kpi-sales').textContent = sales ? formatPeso(sales.salesCentavos) : '—';
+      $('kpi-sales-detail').textContent = sales ? `${sales.transactionCount} sale${sales.transactionCount === 1 ? '' : 's'} · ${sales.pendingPreOrders} pre-orders open` : 'Sales data unavailable';
+      const pos = safe('stock', () => getPosSnapshot().products.filter((p) => p.sellable !== false), []);
+
+      // Operations
+      const orders = safe('operations', () => getProductionOrders().filter((o) => o.status !== 'Cancelled'), []);
+      const by = (status) => orders.filter((o) => o.status === status).length;
+      $('kpi-production').textContent = String(orders.length);
+      $('kpi-production-detail').textContent = `${by('Ready')} ready · ${by('In progress')} in progress · ${by('On hold')} on hold · ${by('Completed')} done`;
+
+      // Inventory
+      ensureLedger();
+      const ledger = readLedger();
+      const items = Object.values(ledger.items);
+      const low = items.filter((i) => stockStatus(i) !== 'healthy');
+      $('kpi-ingredients').textContent = String(low.length);
+
+      // Purchasing and Finance
+      // Same loader Purchasing uses (creates its demo records on first use).
+      const procurement = safe('purchasing', () => ({ orders: loadOrders(demoManager.branchId), requisitions: loadRequisitions(demoManager.branchId) }), { orders: [], requisitions: [] });
+      const poPending = safe('finance POs', () => pendingPurchaseOrders(), []);
+      const payroll = safe('payroll', () => pendingPayrolls(), []);
+      $('kpi-finance').textContent = String(poPending.length + payroll.length);
+      $('kpi-finance-detail').textContent = `${poPending.length} purchase order${poPending.length === 1 ? '' : 's'} · ${payroll.length} payroll`;
+
+      // Needs your decision (Manager)
+      const receiver = safe('receiver', () => readReceiverState(), { responses: {} });
+      const workflow = json(recipeWorkflowKey, {});
+      const reviewed = new Set([...Object.values(workflow.approved || {}), ...Object.values(workflow.drafts || {})].map((r) => r.reviewedSubmission).filter(Boolean));
+      const managerItems = safe('handoffs', () => readHandoffs(), []).filter((h) => h.destination === 'Manager' && !receiver.responses?.[h.reference]
+        && !(h.kind === 'recipe-review' && reviewed.has(h.reference)));
+      const restock = json('pdg.inventory.stockRequests.v1', null);
+      const restockPending = Array.isArray(restock) ? restock.filter((r) => r.status === 'Pending') : [];
+      const inventoryRecipes = json('pdg.inventory.recipeRequests.v1', []);
+      const newProducts = safe('new products', () => readHandoffs(), []).filter((h) => h.kind === 'new-product' && !receiver.responses?.[h.reference]
+        && !(Array.isArray(inventoryRecipes) && inventoryRecipes.some((r) => r.handoffReference === h.reference && r.status !== 'Pending')));
+      // Each decision carries its own buttons; they call the same Operations functions the old desk used.
+      decisionActions = [];
+      const act = (label, run, style = '', disabled = false) => { decisionActions.push(run); return { label, index: decisionActions.length - 1, style, disabled }; };
+      const decision = (title, detail, tag, tone, buttons = [], reason = false, href = null, linkText = 'Open') => `<li><div><div class="item-title">${esc(title)}</div>${detail ? `<div class="item-detail">${esc(detail)}</div>` : ''}</div>
+        <div class="actions">${tag ? `<span class="tag ${tone}">${esc(tag)}</span>` : ''}${reason ? '<input class="reason" placeholder="Reason (needed to reject)" aria-label="Reason">' : ''}
+        ${buttons.map((b) => `<button type="button" class="btn ${b.style}" data-act="${b.index}" ${b.disabled ? 'disabled' : ''}>${esc(b.label)}</button>`).join('')}
+        ${href ? `<a class="go" href="${href}">${esc(linkText)}</a>` : ''}</div></li>`;
+      const planning = safe('planning', () => getPlanningSnapshot(), { plans: [], demands: [] });
+      const released = (plan) => orders.some((o) => o.planReference === plan.reference) || (receiver.releases || []).some((o) => o.planReference === plan.reference);
+      const targetsText = (plan) => plan.targets.map((t) => `${(t.recipeSnapshot || recipeFor(t.recipeReference))?.productName || t.recipeReference} × ${t.quantity}`).join(', ');
+      const decisions = [
+        ...managerItems.map((h) => h.kind === 'recipe-review'
+          ? decision(`Recipe approval: ${h.payload?.recipe?.name || h.source}`, `From Operations · ${time(h.submittedAt)}`, h.reference, 'warning',
+              [act('Approve', () => receiveHandoff(h.reference, 'approve'), 'primary'), act('Reject', (reason) => receiveHandoff(h.reference, 'reject', reason), 'danger')], true)
+          : decision(`${h.kind === 'cancellation-review' ? 'Cancellation review' : 'Shortage review'}: ${h.source}`, `From Operations · ${time(h.submittedAt)}`, h.reference, 'warning',
+              [act('Approve', () => receiveHandoff(h.reference, 'approve'), 'primary'), act('Reject', () => receiveHandoff(h.reference, 'reject'), 'danger')])),
+        ...planning.plans.filter((p) => ['Draft', 'Awaiting approval'].includes(p.planningStatus)).map((p) => decision(`Production plan ${p.reference}`,
+          `${targetsText(p)} · ${p.date} ${p.startTime} · stock: ${p.materialsChecked ? availabilityOf(p) : 'not checked'}`, p.planningStatus, 'info',
+          [act('Check stock', () => checkPlanMaterials(p.reference)), act('Approve', () => reviewPlan(p.reference, 'Confirmed'), 'primary', !p.materialsChecked), act('Reject', () => reviewPlan(p.reference, 'Rejected'), 'danger')])),
+        ...planning.plans.filter((p) => p.planningStatus === 'Confirmed' && !released(p)).map((p) => decision(`Release plan ${p.reference} to production`,
+          `${targetsText(p)} · ${p.date} ${p.startTime}`, 'Approved', 'success', [act('Release', () => releasePlan(p.reference), 'primary')])),
+        ...planning.demands.filter((d) => d.additionalRequired > 0).map((d) => decision(`Plan production for ${d.reference}`,
+          `${d.customer} · ${d.additionalRequired} ${d.unit} of ${recipeFor(d.recipeReference)?.productName || d.recipeReference} by ${d.requiredDate}`, 'Request', 'info',
+          [act('Create plan', () => planDemand(d.reference), 'primary')])),
+        ...newProducts.map((h) => decision(`Register new product: ${h.payload.product.name}`, `${h.payload.product.id} from an approved recipe`, 'Inventory', 'info', [], false, '../../inventory/ProductsDB/ProductsDB.html', 'Register')),
+        ...restockPending.map((r) => decision(`Restock request ${r.id}`, `${r.qty} requested by ${r.by}`, 'Product stock', 'info', [], false, '../../inventory/ProductStock/ProductStock.html', 'Review')),
+      ];
+      $('decisions').innerHTML = decisions.join('') || '<li class="empty">Nothing is waiting for you.</li>';
+      $('decisions-count').textContent = String(decisions.length);
+
+      // Needs attention
+      const attention = [
+        ...orders.filter((o) => o.status === 'On hold').map((o) => {
+          const short = o.materials?.find((l) => l.available != null && l.available + 1e-8 < l.required);
+          return li(`${o.reference} ${o.product} is on hold`, short ? `Needs ${(short.required - short.available).toFixed(2)} ${short.unit} more ${short.name}` : 'Ingredient shortage', 'Operations', 'danger', '../../inventory/batch_deduction_dashboard/BatchDeduction.html', 'Details');
+        }),
+        ...low.map((i) => ledger.openAlerts[i.id]
+          ? li(`${i.name} is ${stockStatus(i)}`, `${i.onHand} ${i.unit} on hand · minimum ${i.reorderLevel} ${i.unit} · sent to Purchasing`, 'Sent', 'info', '../../purchasing/requisitions/requisitions.html', 'Requisitions')
+          : li(`${i.name} is ${stockStatus(i)}`, `${i.onHand} ${i.unit} on hand · minimum ${i.reorderLevel} ${i.unit}`, 'Ready to send', stockStatus(i) === 'critical' ? 'danger' : 'warning', '../../inventory/Reorder/Reorder.html', 'Send to Purchasing')),
+        ...pos.filter((p) => p.stockStatus !== 'in').map((p) => li(`${p.name} ${p.stockStatus === 'out' ? 'is out of stock' : 'is running low'}`, `${p.availableQuantity} left in Sales`, p.stockStatus === 'out' ? 'Out' : 'Low', p.stockStatus === 'out' ? 'danger' : 'warning', '../../inventory/ProductStock/ProductStock.html', 'Restock')),
+      ];
+      $('attention').innerHTML = attention.join('') || '<li class="empty">All clear.</li>';
+      $('attention-count').textContent = String(attention.length);
+
+      // Supply flow: where purchase orders are
+      const count = (status) => procurement.orders.filter((o) => o.status === status).length;
+      const openRequisitions = procurement.requisitions.filter((r) => !procurement.orders.some((o) => o.requisitionId === r.id)).length;
+      $('flow').innerHTML = [
+        [openRequisitions, 'Requisitions without a PO'], [count('Pending Finance'), 'POs pending Finance'], [count('Approved'), 'Approved, not yet ordered'],
+        [count('Ordered'), 'Ordered, awaiting delivery'], [count('Received'), 'Received'], [items.length, 'Ingredients tracked'],
+      ].map(([n, label]) => `<div><strong>${n}</strong><span>${esc(label)}</span></div>`).join('');
+
+      // Recent stock activity from the ledger
+      const names = Object.fromEntries(items.map((i) => [i.id, i.name]));
+      const recent = ledger.movements.slice(-8).reverse();
+      $('activity').innerHTML = recent.map((m) => li(`${m.direction === 'in' ? '+' : '−'}${m.quantity} ${m.unit} ${names[m.ingredientId] || m.ingredientId}`,
+        `${m.source} · ${m.reference} · ${time(m.at)}`, m.direction === 'in' ? 'In' : 'Out', m.direction === 'in' ? 'success' : 'info')).join('')
+        || '<li class="empty">No stock movements yet. Start a batch or receive a purchase order.</li>';
+    }
+
+    let decisionActions = [];
+    $('decisions').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-act]');
+      if (!button) return;
+      const reason = button.closest('li').querySelector('.reason')?.value.trim() || '';
+      const feedback = $('decision-feedback');
+      try {
+        decisionActions[Number(button.dataset.act)](reason);
+        recordAudit(`Manager: ${button.textContent.trim()}`, 'Operations', '', button.closest('li').querySelector('.item-title')?.textContent || '');
+        feedback.textContent = 'Saved.';
+        feedback.className = 'feedback ok';
+      } catch (error) {
+        feedback.textContent = error.message;
+        feedback.className = 'feedback err';
+      }
+      feedback.hidden = false;
+      render();
+    });
+    window.addEventListener('storage', () => render());
+    render();
+  </script>
+</body>
+</html>

@@ -6,6 +6,7 @@
 // a reason to return it to HR, and the releaser's name and time are kept.
 import { readState, writeState, nextReference, cents, requireName, cleanNote, cashAccountId, today } from './state.js';
 import { cashBalances } from './cash.js';
+import { recordAudit } from '../../../core/api/audit.js';
 
 export const hrKey = 'pdg_hr_payroll_v1';
 
@@ -74,6 +75,7 @@ export function releaseSalary(recordId, {by, note = ''}) {
   state.payrollReleases.push(release);
   writeState(state);
   markHr(record.id, {financeStatus: 'Released', financeReference: release.reference, financeDecisionBy: by, financeDecisionAt: now, financeDecisionNote: note});
+  recordAudit('Released salary', 'Finance', release.reference, `₱${amount.toFixed(2)} paid in cash to ${record.employeeName} (${record.employeeId}).`);
   return release;
 }
 
@@ -82,6 +84,7 @@ export function returnSalary(recordId, by, reason) {
   reason = cleanNote(reason, 'Enter why the salary is returned to HR.');
   const record = findRecord(recordId);
   markHr(record.id, {financeStatus: 'Returned', financeDecisionBy: by, financeDecisionAt: new Date().toISOString(), financeDecisionNote: reason});
+  recordAudit('Returned salary', 'Finance', record.employeeId, `${record.employeeName}: ${reason}`);
   return record;
 }
 

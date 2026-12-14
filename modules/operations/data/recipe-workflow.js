@@ -1,3 +1,4 @@
+import { registerProductInDatabase } from '../../../integration/services/products.js';
 import { recipeTemplates, recipeWorkflowKey } from './recipe-seeds.js';
 import { productCatalog } from './product-catalog.js';
 import { submitHandoff, readHandoffs } from './handoff-store.js';
@@ -90,6 +91,7 @@ export function reviewRecipeSubmission(reference,decision,reason=''){
     const inventoryRequest=readHandoffs().find(item=>item.kind==='new-product'&&item.source===product.id&&item.payload.recipeReference===request.source)
       ||submitHandoff('new-product',product.id,'Inventory',{branchId:assignedBranch.id,recipeReference:request.source,approvedBy:'Manager',approvedAt:reviewed.reviewedAt,product},{submittedBy:'Manager'});
     data.products={...products,[product.id]:product};
+    registerProductInDatabase({operationsId:product.id,name:product.name,category:product.categoryId}); // Integration: master product list
     Object.assign(reviewed,{productId:product.id,productName:product.name,productRequest:inventoryRequest.reference});
   }
   if(decision==='Approved'){data.approved[request.source]=reviewed;delete data.drafts[request.source];}

@@ -1,6 +1,7 @@
 // Cash on hand: its balance and every payment, collection and salary that moved through it. The bakery uses cash only (no bank).
 import { readState, cents, cashAccountId } from './state.js';
 import { dailySales } from './sales-link.js';
+import { paidPurchases } from './purchasing-link.js';
 // What a payroll release is called in Cash & Bank and the ledger.
 export const releaseText = pay => `Salary${pay.employeeName ? ` · ${pay.employeeName}` : ''} ${pay.start} to ${pay.end} · ${pay.branch}`;
 
@@ -18,6 +19,10 @@ export function movements(state = readState()) {
   for (const day of dailySales())
     list.push({reference: day.reference, date: day.date, direction: 'In', amount: day.amount, accountId: cashAccountId,
       description: `Sales · ${day.receipts} cash ${day.receipts === 1 ? 'payment' : 'payments'}`, receipt: day.reference, source: 'Sales', voided: null});
+  // Purchases paid in cash: received goods POs and approved utility bills (see purchasing-link.js).
+  for (const purchase of paidPurchases())
+    list.push({reference: purchase.reference, date: purchase.date, direction: 'Out', amount: purchase.amount, accountId: cashAccountId,
+      description: purchase.description, receipt: purchase.reference, source: 'Purchasing', voided: null});
   return list.sort((a, b) => a.date.localeCompare(b.date) || a.reference.localeCompare(b.reference));
 }
 const signed = item => item.direction === 'In' ? item.amount : -item.amount;

@@ -1,5 +1,9 @@
 // Administration data repository. Each getter returns a fresh clone so pages
 // can manage their own working copy without mutating the source records.
+// With the backend running, accounts, roles and permissions are read from and saved to the
+// database (the same users table sign-in uses); the arrays below are the seed and offline fallback.
+import { requestJsonSync, backendConnected } from '../../../core/api/backend.js';
+import { getCurrentUser } from '../../../core/auth/session.js';
 const dashboard = {
     kpis: [
     { label: 'Needs attention', value: 3, tone: 'danger' },
@@ -77,10 +81,47 @@ const integrationErrors = [
 
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 
-export const getAdminDashboard = () => clone(dashboard);
-export const getRoles = () => clone(roles);
-export const getUserAccounts = () => clone(users);
-export const getRolePermissions = () => clone(permissions);
-export const getAuditLogs = () => clone(auditLogs);
+export function getAdminDashboard() {
+  const live = remote('GET', '/api/admin/dashboard');
+  return live && Array.isArray(live.kpis) ? live : clone(dashboard);
+}
+const remote = (method, url, body) => requestJsonSync(method, url, body);
+// The database stores local time ("2026-12-14 08:30:00"); pages expect an ISO timestamp.
+const isoFromDb = value => value ? `${value.replace(' ', 'T')}+08:00` : null;
+
+export const savesToDatabase = () => backendConnected();
+export function getRoles() {
+  const rows = remote('GET', '/api/admin/roles');
+  return Array.isArray(rows) ? rows : clone(roles);
+}
+export function getUserAccounts() {
+  const rows = remote('GET', '/api/admin/accounts');
+  return Array.isArray(rows) ? rows.map(row => ({ ...row, lastActivity: isoFromDb(row.lastActivity) })) : clone(users);
+}
+export function getRolePermissions() {
+  const rows = remote('GET', '/api/admin/permissions');
+  return rows && !('ok' in rows) ? rows : clone(permissions);
+}
+
+// HR employees who have no sign-in account yet (empty offline).
+export function getEmployeesWithoutAccount() {
+  const rows = remote('GET', '/api/admin/employees-without-account');
+  return Array.isArray(rows) ? rows : [];
+}
+
+// Savers return { ok: true } or { ok: false, message }. Offline they report that nothing was saved.
+const offline = { ok: false, message: 'The server is not running, so this change was not saved.' };
+// Every change names the signed-in administrator, for the audit log.
+const actor = () => { const user = getCurrentUser(); return user ? { fullName: user.fullName, role: user.role } : undefined; };
+export const saveUserAccount = (account, password = '') =>
+  remote('PUT', `/api/admin/accounts/${encodeURIComponent(account.employeeId)}`, { ...account, password, actor: actor() }) || offline;
+export const deleteUserAccount = employeeId => remote('DELETE', `/api/admin/accounts/${encodeURIComponent(employeeId)}`, { actor: actor() }) || offline;
+export const saveRole = role => remote('POST', '/api/admin/roles', { ...role, actor: actor() }) || offline;
+export const saveRolePermissions = (roleId, modules) => remote('PUT', `/api/admin/permissions/${encodeURIComponent(roleId)}`, { ...modules, actor: actor() }) || offline;
+export const runHrSync = () => remote('POST', '/api/admin/hr-sync', {}) || offline;
+export function getAuditLogs() {
+  const rows = remote('GET', '/api/admin/audit-logs');
+  return Array.isArray(rows) ? rows : clone(auditLogs);
+}
 export const getIntegrations = () => clone(integrations);
 export const getIntegrationErrors = () => clone(integrationErrors);

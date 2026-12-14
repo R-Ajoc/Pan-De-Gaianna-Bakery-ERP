@@ -1,5 +1,5 @@
 import { initializeAdminLayout } from '../components/admin-layout.js';
-import { getAdminDashboard } from '../data/admin-repository.js';
+import { getAdminDashboard, runHrSync } from '../data/admin-repository.js';
 import { icon } from '../components/icons.js';
 
 initializeAdminLayout('dashboard', 'Admin Dashboard');
@@ -20,7 +20,8 @@ document.querySelector('#automated-list').innerHTML = dashboard.automated.map(it
 
 const toast = document.querySelector('#toast');
 document.querySelector('#run-hr-sync').addEventListener('click', () => {
+  const result = runHrSync();
   toast.hidden = false;
-  toast.textContent = 'HR synchronization started.';
+  toast.textContent = result.message || (result.ok ? 'HR synchronization finished.' : 'HR synchronization failed.');
   window.setTimeout(() => { toast.hidden = true; }, 4500);
 });

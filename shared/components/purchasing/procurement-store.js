@@ -1,14 +1,25 @@
 import { seedAlerts, seedOrders } from './sample-purchasing.js';
+import { getCurrentUser } from '../../../core/auth/session.js';
 
+// The person acting is the signed-in user (requisitions and POs record their name); the demo
+// manager is only the fallback when nobody is signed in. The branch is the single demo branch.
+const signedIn = getCurrentUser();
 export const demoManager = Object.freeze({
-  id: 'manager-demo-001',
-  fullName: 'Bakery Manager',
-  initials: 'BM',
+  id: signedIn?.employeeId || 'manager-demo-001',
+  fullName: signedIn?.fullName || 'Bakery Manager',
+  initials: signedIn ? signedIn.fullName.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() : 'BM',
+  role: signedIn?.role || 'Manager',
   branchId: 'branch-pan-de-gaianna-main',
   branchName: 'Pan De Gianna Bakery',
 });
 
 const clone = value => JSON.parse(JSON.stringify(value));
+
+// Calendar date in the Philippines (YYYY-MM-DD). toISOString() gives the UTC date, which is still
+// "yesterday" before 8:00 AM Manila time.
+export function manilaDate(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+}
 const storageKey = (branchId = demoManager.branchId) => `gis_purchasing_${branchId}`;
 const sampleStatusSeedKey = `gis_purchasing_status_samples_v1_${demoManager.branchId}`;
 const sampleStatusOrderIds = new Set(['PO-2026-003', 'PO-2026-004', 'PO-2026-005', 'PO-2026-006']);

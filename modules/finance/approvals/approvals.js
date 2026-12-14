@@ -15,7 +15,7 @@ function renderPurchaseOrders() {
   const items = pendingPurchaseOrders().map(order => {
     const item = el('article', '', 'queue-item');
     item.append(el('h3', `${order.id} · ${order.vendorName || 'Vendor'}`),
-      el('p', `${order.branchName || order.branchId} · ${order.procurementType || 'Purchase order'} · ${order.date} · ${peso(purchaseOrderTotal(order))}${order.requestedBy ? ` · by ${order.requestedBy}` : ''}`, 'hint'));
+      el('p', `${order.branchName || order.branchId} · ${order.procurementType || 'Purchase order'} · ${order.date}${order.expected ? ` · delivery ${order.expected}` : ''} · ${peso(purchaseOrderTotal(order))}${order.requestedBy ? ` · by ${order.requestedBy}` : ''}`, 'hint'));
     if (order.items?.length) item.append(table([['Item'], ['Qty', 'num'], ['Unit price', 'num'], ['Amount', 'num']],
       order.items.map(line => [line.name, `${line.qty} ${line.unit || ''}`.trim(), peso(line.price), peso(line.qty * line.price)])));
     if (order.notes) item.append(el('p', `Note from Purchasing: ${order.notes}`, 'hint'));

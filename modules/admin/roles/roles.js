@@ -1,6 +1,6 @@
 import { initializeAdminLayout } from '../components/admin-layout.js';
 import { icon } from '../components/icons.js';
-import { getRolePermissions, getRoles } from '../data/admin-repository.js';
+import { getRolePermissions, getRoles, saveRolePermissions } from '../data/admin-repository.js';
 import { escapeHtml, showToast } from '../components/admin-ui.js';
 
 initializeAdminLayout('roles', 'Roles & Permissions');
@@ -55,6 +55,10 @@ document.querySelector('#permission-rows').addEventListener('change', event => {
   document.querySelector('#permission-count').textContent = `${selectedCount()} of ${modules.length * actions.length} selected`;
 });
 
-document.querySelector('#save-permissions').addEventListener('click', () => showToast(`${activeRole().name} permissions saved.`));
+document.querySelector('#save-permissions').addEventListener('click', () => {
+  if (activeRoleId === 'ROL-01') return showToast('System Admin permissions cannot be changed.');
+  const saved = saveRolePermissions(activeRoleId, rolePermissions[activeRoleId]);
+  showToast(saved.ok ? `${activeRole().name} permissions saved.` : saved.message);
+});
 renderRoles();
 renderMatrix();

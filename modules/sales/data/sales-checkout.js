@@ -4,6 +4,7 @@ import { saveSalesData, salesStorageNotice } from './sales-store.js';
 import { getPosSnapshot } from '../pos/pos-stock.js';
 import { calculateCart, validateCartForPayment } from '../pos/pos-model.js';
 import { calculateCashPayment } from '../pos/payment-model.js';
+import { recordAudit } from '../../../core/api/audit.js';
 
 export class CheckoutError extends Error {
   constructor(code, message, details = {}) {
@@ -186,5 +187,6 @@ export function completeWalkInSale({ cart, cashReceivedCentavos, checkoutId, now
   } catch (error) {
     throw new CheckoutError('STORAGE_WRITE_FAILED', error.message || 'The sale could not be saved. The cart remains available for retry.');
   }
+  recordAudit('Completed sale', 'Sales', transaction.reference, `Cash sale of ₱${(transaction.totalCentavos / 100).toFixed(2)}.`);
   return { transaction, payment, duplicate: false };
 }

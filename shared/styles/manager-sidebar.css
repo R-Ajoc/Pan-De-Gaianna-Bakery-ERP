@@ -40,7 +40,8 @@
 .ms-active-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ms-espresso); margin-left: auto; }
 
 .ms-sidebar-bottom { margin-top: auto; padding: 24px 12px 0; }
-.ms-logout { display: flex; align-items: center; gap: 13px; width: 100%; border: 0; border-top: 1px solid #624A38; background: transparent; color: #C0A995; padding: 14px 0 0; font: 500 13px 'Inter', sans-serif; cursor: not-allowed; text-align: left; }
+.ms-logout { display: flex; align-items: center; gap: 13px; width: 100%; border: 0; border-top: 1px solid #624A38; background: transparent; color: #C0A995; padding: 14px 0 0; font: 500 13px 'Inter', sans-serif; cursor: pointer; text-align: left; }
+.ms-logout:hover { color: #fff; }
 
 /* Page area next to the fixed sidebar (used by the Inventory pages) */
 .ms-workspace { margin-left: var(--sidebar-width); }

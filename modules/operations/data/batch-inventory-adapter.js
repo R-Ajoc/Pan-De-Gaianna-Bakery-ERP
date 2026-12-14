@@ -3,6 +3,7 @@ import { productionOrderSeeds } from './production-order-seed.js';
 import { sampleRecipes } from './sample-recipes.js';
 import { readHandoffs } from './handoff-store.js';
 import { assignedBranch, currentActor } from './operations-context.js';
+import { recordProductionUsage, trackedStock } from '../../../integration/services/inventory-ledger.js';
 
 // Shared mock Inventory boundary. Replace this adapter with Inventory's atomic
 // check/deduct/start endpoint. Never write a second deduction from Results.
@@ -55,6 +56,12 @@ export function branchInventorySnapshot(rawMaterials, receiver, branch=assignedB
       if (balance) balance.quantity=Number((balance.quantity+line.required).toFixed(6));
     }
   }
+  // Integration: for ingredients Inventory tracks, its real stock (already net of started batches,
+  // purchases and returns) replaces this simulated balance. Untracked ingredients keep the simulation.
+  for (const balance of balances.values()) {
+    const real=trackedStock(balance.name,balance.unit);
+    if (real!=null) balance.quantity=Number(real.toFixed(6));
+  }
   return {branchId:branch.id, materials:[...balances.values()], allocations, batches};
 }
 
@@ -80,5 +87,6 @@ export function processBatch(order, inventoryProvider, branch=assignedBranch) {
     // One persisted record is both the start event and the deduction evidence.
     globalThis.localStorage.setItem(batchProcessingKey,JSON.stringify({version:1,batches:{...batches,[key]:record}}));
   } catch {throw new Error('Batch start and ingredient deduction were not saved.');}
+  recordProductionUsage(record); // Integration: deduct the same ingredients from Inventory's stock
   return record;
 }

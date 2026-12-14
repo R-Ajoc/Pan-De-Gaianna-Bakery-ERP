@@ -770,3 +770,8 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Fields marked hidden (e.g. Local store type when the vendor is not a local store) stay hidden. */
+.purchasing-app .field[hidden] {
+  display: none;
+}

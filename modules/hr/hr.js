@@ -1,3 +1,18 @@
+// HR Staff and the Manager (System Admin can open everything). The Employee Portal stays open: staff
+// without an ERP account sign in there with their employee ID and PIN.
+if (!location.pathname.endsWith('/employee-portal.html')) {
+  Promise.all([import('/core/auth/route-guard.js'), import('/core/auth/session.js'), import('/core/navigation/routes.js')])
+    .then(([guard, session, routes]) => {
+      if (!guard.requireRoleAccess(['ROL-03', 'ROL-02'])) return;
+      const sidebar = document.querySelector('.hr-sidebar');
+      if (!sidebar || sidebar.querySelector('.hr-logout')) return;
+      const logout = document.createElement('button');
+      logout.type = 'button'; logout.className = 'nav-link hr-logout'; logout.textContent = 'Logout';
+      logout.style.cssText = 'margin-top:auto;border:0;background:none;text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%';
+      logout.addEventListener('click', () => { session.clearSession(); location.replace(routes.getLoginUrl('signed-out')); });
+      sidebar.append(logout);
+    }).catch(() => {});
+}
 const STORAGE_KEYS = {
   employees: "pdg_hr_employees_v1",
   attendance: "pdg_hr_attendance_v1",
@@ -25,23 +40,33 @@ const DEFAULT_POSITIONS = [
   "Cashier"
 ];
 
+// HR is the employee register for the whole ERP. The first seven are the staff who have ERP
+// sign-in accounts (Admin → User Accounts), under the same employee IDs. HR's sample staff use
+// EMP-101 and up so no ID belongs to two people.
 const DEFAULT_EMPLOYEES = [
+  { id: "EMP-001", name: "Mia Santos", role: "Manager", branch: "Pres. Magsaysay (Main Branch)", status: "Active" },
+  { id: "EMP-002", name: "Carlo Dizon", role: "System Admin", branch: "Pres. Magsaysay (Main Branch)", status: "Active" },
+  { id: "EMP-009", name: "Joy Villanueva", role: "HR Staff", branch: "Pres. Magsaysay (Main Branch)", status: "Active" },
+  { id: "EMP-011", name: "Ben Ramos", role: "Finance Staff", branch: "Pres. Magsaysay (Main Branch)", status: "Active" },
+  { id: "EMP-014", name: "Paolo Reyes", role: "Cashier", branch: "Pres. Magsaysay (Main Branch)", status: "Active" },
+  { id: "EMP-018", name: "Ana Mendoza", role: "Baker", branch: "Pres. Magsaysay (Main Branch)", status: "Active" },
+  { id: "EMP-022", name: "Rico Bautista", role: "Cashier", branch: "Pres. Magsaysay (Main Branch)", status: "Active" },
   {
-    id: "EMP-001",
+    id: "EMP-101",
     name: "Maria Santos",
     role: "Head Baker",
     branch: "Pres. Magsaysay (Main Branch)",
     status: "Active"
   },
   {
-    id: "EMP-002",
+    id: "EMP-102",
     name: "Carlo Reyes",
     role: "Cashier",
     branch: "Zapatera Branch",
     status: "Active"
   },
   {
-    id: "EMP-003",
+    id: "EMP-103",
     name: "Ana Lim",
     role: "Assistant Baker",
     branch: "Sto. Niño Branch",

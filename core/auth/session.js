@@ -1,4 +1,5 @@
 import { credentials } from '../../data/Credentials.js';
+import { requestJsonSync } from '../api/backend.js';
 
 export const SESSION_KEY = 'pan-de-gaianna.auth.session.v1';
 const PUBLIC_FIELDS = ['employeeId', 'fullName', 'username', 'roleId', 'role', 'status'];
@@ -17,7 +18,14 @@ function isValidShape(user) {
     && PUBLIC_FIELDS.every(field => typeof user[field] === 'string' && user[field]);
 }
 
+const checked = new Map(); // one server check per account per page load
+
 function currentCredential(user) {
+  // With the backend running, the account must still exist and be active in the database.
+  const key = `${user.username}|${user.employeeId}|${user.roleId}`;
+  if (!checked.has(key)) checked.set(key, requestJsonSync('POST', '/api/auth/session', { username: user.username, employeeId: user.employeeId, roleId: user.roleId }));
+  const remote = checked.get(key);
+  if (remote) return remote.ok ? remote.user : undefined;
   return credentials.find(account => account.employeeId === user.employeeId
     && account.username.toLowerCase() === user.username.toLowerCase()
     && account.roleId === user.roleId
