@@ -2,6 +2,16 @@ import { businessDate, isValidSalesData } from './sales-model.js';
 import { currentCashier } from './sales-seed.js';
 import { saveSalesData, salesStorageNotice } from './sales-store.js';
 import { getPosSnapshot } from '../pos/pos-stock.js';
+import { integrationAvailable } from '../../../integration/services/id-map.js';
+
+// Integration: a confirmed pre-order asks Operations to bake its items for the pickup date.
+// Loaded lazily so Sales does not load Operations code unless the backend is running.
+function notifyOperations(preOrder, catalog) {
+  if (!integrationAvailable()) return;
+  import('../../../integration/services/restock-requests.js')
+    .then(m => m.sendPreOrderToOperations(preOrder, catalog))
+    .catch(error => console.warn('[integration] pre-order not sent to Operations', error));
+}
 import { calculatePreOrderPayment, normalizeCustomer, normalizePreOrderItems, parsePickupSchedule, PreOrderValidationError } from '../pre-orders/pre-order-model.js';
 
 export class PreOrderConfirmationError extends Error {
@@ -81,5 +91,6 @@ export function confirmPreOrder(request) {
   const next = structuredClone(data); next.preOrders.push(preOrder); next.payments.push(payment);
   if (!isValidSalesData(next)) throw new PreOrderConfirmationError('DATA_VALIDATION_FAILED', 'The pre-order failed Sales data validation and was not saved.');
   try { saveSalesData(next); } catch (error) { throw new PreOrderConfirmationError('STORAGE_WRITE_FAILED', error.message || 'The pre-order could not be saved. Your draft is available for retry.'); }
+  notifyOperations(preOrder, snapshot.products);
   return { preOrder, payment, duplicate: false };
 }

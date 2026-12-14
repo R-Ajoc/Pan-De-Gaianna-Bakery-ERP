@@ -443,15 +443,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     // Approved restock requests become Operations demands ("Sales requests awaiting planning").
     import { getPosSnapshot, LOW_STOCK_THRESHOLD } from '../../sales/pos/pos-stock.js';
     import { salesStorageKey } from '../../sales/data/sales-store.js';
-    import { sendRestockToOperations, recipeForProduct, planningKey } from '../../../integration/services/restock-requests.js';
+    import { sendRestockToOperations, recipeForProduct, planningKey, sampleRestockRequests } from '../../../integration/services/restock-requests.js';
 
-    // Sample requests from the cashier, for products Operations bakes (Sales IDs).
-    const SEED = [
-      { id: 'REQ-004', sku: 'PRD-065', qty: 150, by: 'Paolo Reyes', at: 'Today, 10:20 AM', note: 'Selling fast, may run out before lunch.', status: 'Pending' },
-      { id: 'REQ-003', sku: 'PRD-056', qty: 120, by: 'Paolo Reyes', at: 'Today, 09:45 AM', note: 'Need more for the afternoon rush.', status: 'Pending' },
-      { id: 'REQ-002', sku: 'PRD-003', qty: 80,  by: 'Paolo Reyes', at: 'Today, 09:05 AM', note: '', status: 'Pending' },
-      { id: 'REQ-001', sku: 'PRD-067', qty: 60,  by: 'Paolo Reyes', at: 'Today, 08:30 AM', note: 'Customer asked about a bulk order.', status: 'Pending' },
-    ];
+    // Sample requests live in the shared service; cashiers add real ones from Sales POS → Stock alerts.
+    const SEED = sampleRestockRequests;
     const KEY = 'pdg.inventory.stockRequests.v1';
     const $ = (id) => document.getElementById(id);
     const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -543,7 +538,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       $('review-check').textContent = (low
         ? `Low stock confirmed: ${p.availableQuantity} ${unit} on hand, at or below the Sales low-stock level of ${LOW_STOCK_THRESHOLD}.`
         : `Not low: ${p.availableQuantity} ${unit} on hand, above the Sales low-stock level of ${LOW_STOCK_THRESHOLD}. Check with the cashier before approving.`)
-        + (recipeForProduct(p.name) ? '' : ' Operations has no approved recipe for this product.');
+        + (recipeForProduct(p.name, r.sku) ? '' : ' Operations has no approved recipe for this product.');
       $('review-stock').textContent = `${p.availableQuantity} ${unit}`;
       $('review-level').textContent = `${LOW_STOCK_THRESHOLD} ${unit}`;
       $('review-dayold').textContent = '—';
@@ -566,7 +561,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       if (status !== 'Declined' && !(Number.isInteger(qty) && qty > 0)) return fail('Enter a whole quantity above 0.');
       if (status === 'Sent to Operations') {
         try {
-          const { demandReference } = sendRestockToOperations({ id: r.id, productName: stock.get(r.sku)?.name || r.sku, quantity: qty, remarks });
+          const { demandReference } = sendRestockToOperations({ id: r.id, productName: stock.get(r.sku)?.name || r.sku, productId: r.sku, quantity: qty, remarks });
           r.demandReference = demandReference;
         } catch (error) { return fail(error.message); }
         r.qty = qty;

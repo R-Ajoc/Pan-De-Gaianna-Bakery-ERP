@@ -7,7 +7,8 @@ import { calculateCashPayment, parseCashCentavos } from './payment-model.js';
 import { getPosSnapshot } from './pos-stock.js';
 import { renderReceipt } from '../receipts/receipt-renderer.js';
 import { productIconFor } from '../components/product-icons.js';
-import { salesCategoryLabels } from '../data/sales-seed.js';
+import { salesCategoryLabels, currentCashier } from '../data/sales-seed.js';
+import { requestRestockFromSales, readStockRequests } from '../../../integration/services/restock-requests.js';
 
 initializeLayout('pos', 'Point of Sale');
 
@@ -153,10 +154,38 @@ function renderStockAlerts(products) {
     status.textContent = product.stockStatus === 'out'
       ? 'Out of stock · 0 available'
       : `Low stock · ${product.availableQuantity.toLocaleString('en-PH')} available`;
-    row.append(details, status);
+    row.append(details, status, restockControl(product));
     return row;
   });
   list.replaceChildren(...rows);
+}
+
+// Integration: ask Inventory (Product Stock) to restock; it decides and sends the order to Operations.
+function restockControl(product) {
+  const wrap = document.createElement('div');
+  wrap.className = 'stock-alert-restock';
+  const open = readStockRequests().find(request => request.sku === product.productId && request.status === 'Pending');
+  if (open) {
+    const note = document.createElement('span');
+    note.textContent = `Restock requested · ${open.id}`;
+    wrap.append(note);
+    return wrap;
+  }
+  const qty = document.createElement('input');
+  qty.type = 'number'; qty.min = '1'; qty.step = '1'; qty.value = '50';
+  qty.setAttribute('aria-label', `Quantity to request for ${product.name}`);
+  const button = document.createElement('button');
+  button.type = 'button'; button.className = 'button button-secondary'; button.textContent = 'Request restock';
+  button.addEventListener('click', () => {
+    try {
+      const request = requestRestockFromSales({ productId: product.productId, quantity: Number(qty.value), by: currentCashier().fullName });
+      wrap.replaceChildren(Object.assign(document.createElement('span'), { textContent: `Restock requested · ${request.id}` }));
+    } catch (error) {
+      button.textContent = error.message;
+    }
+  });
+  wrap.append(qty, button);
+  return wrap;
 }
 
 function cartValidation() {
