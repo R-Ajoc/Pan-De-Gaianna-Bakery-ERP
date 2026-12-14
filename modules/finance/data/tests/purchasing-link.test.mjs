@@ -30,3 +30,21 @@ test('decisions follow the rules and keep Purchasing fields', () => {
   assert.throws(() => link.decidePurchaseOrder('PO-1', branchId, 'Rejected', 'Mia Santos', 'late'), /no longer awaiting/);
   assert.equal(link.pendingPurchaseOrders().length, 0);
 });
+
+test('received goods POs and approved utility bills are paid purchases; others are not', () => {
+  const otherKey = 'gis_purchasing_branch-test-expenses';
+  saved.set(otherKey, JSON.stringify({requisitions: [], orders: [
+    {id: 'PO-10', branchId: 'branch-test-expenses', vendorName: 'Maxim', status: 'Received', received: '2026-12-10',
+      items: [{name: 'Butter', qty: 2, unit: 'kg', price: 320}]},
+    {id: 'PO-11', branchId: 'branch-test-expenses', vendorName: 'Maxim', status: 'Ordered', items: [{name: 'Flour', qty: 1, unit: 'sack', price: 1250}]},
+    {id: 'SPO-1', branchId: 'branch-test-expenses', procurementType: 'Service Purchase Order', provider: 'Power Co', status: 'Approved',
+      financeDecisionAt: '2026-12-11T01:00:00.000Z', amount: 3500},
+    {id: 'SPO-2', branchId: 'branch-test-expenses', procurementType: 'Service Purchase Order', status: 'Pending Finance', amount: 900},
+  ]}));
+  const paid = link.paidPurchases().filter(purchase => ['PO-10', 'PO-11', 'SPO-1', 'SPO-2'].includes(purchase.reference));
+  assert.deepEqual(paid.map(p => [p.reference, p.date, p.amount, p.category]), [
+    ['PO-10', '2026-12-10', 640, 'Purchases'],
+    ['SPO-1', '2026-12-11', 3500, 'Utilities'],
+  ]);
+  saved.delete(otherKey);
+});

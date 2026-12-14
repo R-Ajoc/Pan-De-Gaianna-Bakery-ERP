@@ -3,6 +3,7 @@
 import { readState, cents, cashAccountId, today } from './state.js';
 import { movements, releaseText } from './cash.js';
 import { dailySales } from './sales-link.js';
+import { paidPurchases } from './purchasing-link.js';
 
 const incomeAccounts = ['Sales', 'Other income'];
 const lastDay = (year, month) => new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -28,6 +29,9 @@ export function ledger(state = readState()) {
   // Cash sales from the Sales module: Cash on hand / Sales.
   for (const day of dailySales())
     post(day.date, day.reference, `Sales · ${day.receipts} cash payments`, accountName(cashAccountId), 'Sales', day.amount);
+  // Purchases from the Purchasing module: Expense · Purchases or Utilities / Cash on hand.
+  for (const purchase of paidPurchases())
+    post(purchase.date, purchase.reference, purchase.description, `Expense · ${purchase.category}`, accountName(cashAccountId), purchase.amount);
   return entries.sort((a, b) => a.date.localeCompare(b.date) || a.reference.localeCompare(b.reference));
 }
 

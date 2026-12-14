@@ -44,3 +44,28 @@ export function decidePurchaseOrder(id, branchId, decision, by, note = '') {
   localStorage.setItem(key, JSON.stringify(state));
   return order;
 }
+
+// Purchases paid in cash, derived from Purchasing's records each time (like sales-link.js), so the
+// books always match Purchasing and nothing is copied or double-counted:
+// - a goods purchase order is paid when it is received (the invoice is attached on receipt);
+// - an electricity or water Service Purchase Order is paid when Finance approves the bill.
+const manilaDate = iso => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(iso));
+export function paidPurchases() {
+  try {
+    return branchKeys().flatMap(key => branchOrders(key)).flatMap(order => {
+      const service = order.procurementType === 'Service Purchase Order';
+      const paid = service ? ['Approved', 'Received'].includes(order.status) && order.financeDecisionAt : order.status === 'Received' && order.received;
+      const amount = Math.round(purchaseOrderTotal(order) * 100) / 100;
+      if (!paid || !(amount > 0)) return [];
+      return [{
+        reference: order.id,
+        date: service ? manilaDate(order.financeDecisionAt) : order.received,
+        amount,
+        category: service ? 'Utilities' : 'Purchases',
+        description: `${service ? 'Utility bill' : 'Purchase'} · ${order.vendorName || order.provider || 'Vendor'}${order.items?.length ? ` · ${order.items.map(item => item.name).join(', ')}` : ''}`,
+      }];
+    }).sort((a, b) => a.date.localeCompare(b.date) || a.reference.localeCompare(b.reference));
+  } catch {
+    return []; // unreadable Purchasing data never breaks Finance's books
+  }
+}
