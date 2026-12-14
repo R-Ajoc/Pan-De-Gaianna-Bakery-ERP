@@ -48,7 +48,16 @@
     .btn.primary { background: var(--espresso); border-color: var(--espresso); color: var(--cream); }
     .btn.danger { color: var(--danger); }
     .btn:disabled { opacity: .45; cursor: not-allowed; }
-    .reason { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font: inherit; width: 170px; }
+    .reason { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font: inherit; width: 100%; min-width: 0; }
+    /* Needs your decision: title and details on the left (tag inline), at most two buttons on one line on the right. */
+    ul.list li.decision { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 16px; }
+    .decision .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 3px; color: var(--muted); font-size: 13px; }
+    .decision .meta .tag { padding: 1px 8px; font-size: 11px; }
+    .decision .actions { flex-wrap: nowrap; }
+    .decision .actions[hidden] { display: none; }
+    .decision a.btn { text-decoration: none; display: inline-block; }
+    .decision .reject-form { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
+    .decision .reject-form[hidden] { display: none; }
     .feedback { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
     .feedback.ok { background: var(--success-bg); color: var(--success); }
     .feedback.err { background: var(--danger-bg); color: var(--danger); }
@@ -185,22 +194,33 @@
       // Each decision carries its own buttons; they call the same Operations functions the old desk used.
       decisionActions = [];
       const act = (label, run, style = '', disabled = false) => { decisionActions.push(run); return { label, index: decisionActions.length - 1, style, disabled }; };
-      const decision = (title, detail, tag, tone, buttons = [], reason = false, href = null, linkText = 'Open') => `<li><div><div class="item-title">${esc(title)}</div>${detail ? `<div class="item-detail">${esc(detail)}</div>` : ''}</div>
-        <div class="actions">${tag ? `<span class="tag ${tone}">${esc(tag)}</span>` : ''}${reason ? '<input class="reason" placeholder="Reason (needed to reject)" aria-label="Reason">' : ''}
-        ${buttons.map((b) => `<button type="button" class="btn ${b.style}" data-act="${b.index}" ${b.disabled ? 'disabled' : ''}>${esc(b.label)}</button>`).join('')}
-        ${href ? `<a class="go" href="${href}">${esc(linkText)}</a>` : ''}</div></li>`;
+      // One row: title, then the tag and details on one muted line; on the right at most two buttons.
+      // A reject that needs a reason opens a small form under the row (reason box + Confirm reject).
+      const decision = (title, detail, tag, tone, buttons = [], reason = false, href = null, linkText = 'Open') => {
+        const button = (b) => b.rejectWithReason
+          ? `<button type="button" class="btn danger" data-open-reject>${esc(b.label)}</button>`
+          : `<button type="button" class="btn ${b.style}" data-act="${b.index}" ${b.disabled ? 'disabled' : ''}>${esc(b.label)}</button>`;
+        const reject = buttons.find((b) => b.rejectWithReason);
+        return `<li class="decision"><div><div class="item-title">${esc(title)}</div>
+          <div class="meta">${tag ? `<span class="tag ${tone}">${esc(tag)}</span>` : ''}${detail ? `<span>${esc(detail)}</span>` : ''}</div></div>
+          <div class="actions">${buttons.map(button).join('')}${href ? `<a class="btn" href="${href}">${esc(linkText)} →</a>` : ''}</div>
+          ${reject ? `<div class="reject-form" hidden><input class="reason" placeholder="Reason for rejecting (required)" aria-label="Reason for rejecting ${esc(title)}">
+            <button type="button" class="btn danger" data-act="${reject.index}">Confirm reject</button><button type="button" class="btn" data-close-reject>Cancel</button></div>` : ''}</li>`;
+      };
       const planning = safe('planning', () => getPlanningSnapshot(), { plans: [], demands: [] });
       const released = (plan) => orders.some((o) => o.planReference === plan.reference) || (receiver.releases || []).some((o) => o.planReference === plan.reference);
       const targetsText = (plan) => plan.targets.map((t) => `${(t.recipeSnapshot || recipeFor(t.recipeReference))?.productName || t.recipeReference} × ${t.quantity}`).join(', ');
       const decisions = [
         ...managerItems.map((h) => h.kind === 'recipe-review'
           ? decision(`Recipe approval: ${h.payload?.recipe?.name || h.source}`, `From Operations · ${time(h.submittedAt)}`, h.reference, 'warning',
-              [act('Approve', () => receiveHandoff(h.reference, 'approve'), 'primary'), act('Reject', (reason) => receiveHandoff(h.reference, 'reject', reason), 'danger')], true)
+              [act('Approve', () => receiveHandoff(h.reference, 'approve'), 'primary'), { ...act('Reject', (reason) => receiveHandoff(h.reference, 'reject', reason), 'danger'), rejectWithReason: true }])
           : decision(`${h.kind === 'cancellation-review' ? 'Cancellation review' : 'Shortage review'}: ${h.source}`, `From Operations · ${time(h.submittedAt)}`, h.reference, 'warning',
               [act('Approve', () => receiveHandoff(h.reference, 'approve'), 'primary'), act('Reject', () => receiveHandoff(h.reference, 'reject'), 'danger')])),
         ...planning.plans.filter((p) => ['Draft', 'Awaiting approval'].includes(p.planningStatus)).map((p) => decision(`Production plan ${p.reference}`,
           `${targetsText(p)} · ${p.date} ${p.startTime} · stock: ${p.materialsChecked ? availabilityOf(p) : 'not checked'}`, p.planningStatus, 'info',
-          [act('Check stock', () => checkPlanMaterials(p.reference)), act('Approve', () => reviewPlan(p.reference, 'Confirmed'), 'primary', !p.materialsChecked), act('Reject', () => reviewPlan(p.reference, 'Rejected'), 'danger')])),
+          p.materialsChecked
+            ? [act('Approve', () => reviewPlan(p.reference, 'Confirmed'), 'primary'), act('Reject', () => reviewPlan(p.reference, 'Rejected'), 'danger')]
+            : [act('Check stock', () => checkPlanMaterials(p.reference), 'primary')])),
         ...planning.plans.filter((p) => p.planningStatus === 'Confirmed' && !released(p)).map((p) => decision(`Release plan ${p.reference} to production`,
           `${targetsText(p)} · ${p.date} ${p.startTime}`, 'Approved', 'success', [act('Release', () => releasePlan(p.reference), 'primary')])),
         ...planning.demands.filter((d) => d.additionalRequired > 0).map((d) => decision(`Plan production for ${d.reference}`,
@@ -244,10 +264,22 @@
 
     let decisionActions = [];
     $('decisions').addEventListener('click', (event) => {
+      const row = event.target.closest('li');
+      const form = row?.querySelector('.reject-form');
+      if (event.target.closest('[data-open-reject]')) {
+        form.hidden = false; row.querySelector('.actions').hidden = true; form.querySelector('.reason').focus(); return;
+      }
+      if (event.target.closest('[data-close-reject]')) {
+        form.hidden = true; form.querySelector('.reason').value = ''; row.querySelector('.actions').hidden = false; return;
+      }
       const button = event.target.closest('[data-act]');
       if (!button) return;
-      const reason = button.closest('li').querySelector('.reason')?.value.trim() || '';
+      const reasonBox = row.querySelector('.reject-form:not([hidden]) .reason');
+      const reason = reasonBox?.value.trim() || '';
       const feedback = $('decision-feedback');
+      if (reasonBox && !reason) {
+        feedback.textContent = 'Type a reason before rejecting.'; feedback.className = 'feedback err'; feedback.hidden = false; reasonBox.focus(); return;
+      }
       try {
         decisionActions[Number(button.dataset.act)](reason);
         recordAudit(`Manager: ${button.textContent.trim()}`, 'Operations', '', button.closest('li').querySelector('.item-title')?.textContent || '');
