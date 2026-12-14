@@ -39,7 +39,7 @@ export function readLedger() {
       }
     } catch { /* fall through to seed */ }
   }
-  const ledger = { version: 1, items: Object.fromEntries(seedItems.map(item => [item.id, { ...item }])), movements: [], openAlerts: {} };
+  const ledger = { version: 1, alertFlow: 2, items: Object.fromEntries(seedItems.map(item => [item.id, { ...item }])), movements: [], openAlerts: {} };
   addRecipeIngredients(ledger);
   return ledger;
 }
@@ -135,27 +135,70 @@ function applyMovements(lines, { source, reference, at = manilaIso() }) {
 }
 
 // Creates one Purchasing alert per low-stock episode; restocking above the reorder level ends the episode.
+// Inventory decides when to tell Purchasing (Reorder Alert → "Send to Purchasing"). This only keeps the
+// bookkeeping: an item restocked above its reorder level closes its episode, so the next time it runs low
+// it is "Ready to send" again. It also makes sure Purchasing's own demo alerts exist.
 function syncAlerts(ledger) {
   const store = storage();
   if (!store) return;
+  if (ledger.alertFlow !== 2) migrateAutomaticAlerts(ledger, store);
+  for (const item of Object.values(ledger.items)) {
+    if (stockStatus(item) === 'healthy') delete ledger.openAlerts[item.id];
+  }
+  if (store.getItem(alertsKey) === null) store.setItem(alertsKey, JSON.stringify(structuredClone(seedAlerts)));
+}
+
+// One-time cleanup for data saved before "Send to Purchasing" existed: the previous version sent plain
+// alerts by itself (and linked items to Purchasing's sample alerts). Unless a requisition was already made
+// from them, those links are cleared so the items are "Ready to send", and the self-sent alerts are removed
+// so Purchasing does not see them twice. Purchasing's own sample alerts are kept.
+function migrateAutomaticAlerts(ledger, store) {
   let alerts;
   try { alerts = JSON.parse(store.getItem(alertsKey)); } catch { alerts = null; }
-  if (!Array.isArray(alerts)) alerts = structuredClone(seedAlerts); // keep Purchasing's demo alerts
-  let changed = false;
-  for (const item of Object.values(ledger.items)) {
+  const procurement = (() => { try { return JSON.parse(store.getItem(`gis_purchasing_${demoManager.branchId}`)); } catch { return null; } })();
+  const usedAlertIds = new Set((procurement?.requisitions || []).map(requisition => requisition.alertId).filter(Boolean));
+  if (Array.isArray(alerts)) {
+    const selfSent = alert => /^INV-ALERT-\d+$/.test(alert.id) && alert.origin === 'inventory_reorder' && alert.autoRequisition !== true && !usedAlertIds.has(alert.id);
+    const kept = alerts.filter(alert => !selfSent(alert));
+    if (kept.length !== alerts.length) store.setItem(alertsKey, JSON.stringify(kept));
+    alerts = kept;
+  }
+  for (const [itemId, alertId] of Object.entries(ledger.openAlerts)) {
+    const alert = Array.isArray(alerts) ? alerts.find(item => item.id === alertId) : null;
+    if (!usedAlertIds.has(alertId) && alert?.autoRequisition !== true) delete ledger.openAlerts[itemId];
+  }
+  ledger.alertFlow = 2;
+}
+
+// Low or critical items that have not been sent to Purchasing in this low-stock episode.
+export function readyToSend(ledger = readLedger()) {
+  return Object.values(ledger.items).filter(item => stockStatus(item) !== 'healthy' && !ledger.openAlerts[item.id]);
+}
+
+// Reorder Alert → "Send to Purchasing": publishes one alert per item, marked for automatic requisitions,
+// so Purchasing → Requisitions creates them in the Requisition Register (requisitions.js,
+// createInventoryRequisitions). itemIds: the items to send; omit to send every ready item.
+export function sendToPurchasing(itemIds = null) {
+  const store = storage();
+  if (!store) return [];
+  const ledger = readLedger();
+  syncAlerts(ledger);
+  let alerts;
+  try { alerts = JSON.parse(store.getItem(alertsKey)); } catch { alerts = null; }
+  if (!Array.isArray(alerts)) alerts = structuredClone(seedAlerts);
+  let number = Math.max(0, ...alerts.map(alert => Number(/^INV-ALERT-(\d+)$/.exec(alert.id)?.[1]) || 0));
+  const sent = [];
+  for (const item of readyToSend(ledger)) {
+    if (itemIds && !itemIds.includes(item.id)) continue;
     const status = stockStatus(item);
-    if (status === 'healthy') { delete ledger.openAlerts[item.id]; continue; }
-    if (ledger.openAlerts[item.id]) continue;
-    // Purchasing's own demo data may already carry an alert for this item.
-    const existing = alerts.find(alert => alert.sourceType === 'low_stock' && alert.itemName?.toLowerCase() === item.name.toLowerCase());
-    if (existing) { ledger.openAlerts[item.id] = existing.id; continue; }
-    const number = alerts.filter(alert => String(alert.id).startsWith('INV-ALERT-')).length + 1;
+    number += 1;
     const alert = {
       id: `INV-ALERT-${String(number).padStart(3, '0')}`,
       branchId: demoManager.branchId,
       branchName: demoManager.branchName,
       sourceType: 'low_stock',
       origin: 'inventory_reorder',
+      autoRequisition: true,
       itemId: item.id,
       itemName: item.name,
       currentStock: item.onHand,
@@ -167,10 +210,14 @@ function syncAlerts(ledger) {
     };
     alerts.push(alert);
     ledger.openAlerts[item.id] = alert.id;
-    recordAudit('Sent low-stock alert', 'Inventory', alert.id, alert.message);
-    changed = true;
+    sent.push(alert);
+    recordAudit('Sent to Purchasing', 'Inventory', alert.id, `${item.name}: ${alert.suggestedQty} ${item.unit} requested. ${alert.message}`);
   }
-  if (changed || store.getItem(alertsKey) === null) store.setItem(alertsKey, JSON.stringify(alerts));
+  if (sent.length) {
+    store.setItem(alertsKey, JSON.stringify(alerts));
+    writeLedger(ledger);
+  }
+  return sent;
 }
 
 // Makes sure the ledger and the alerts exist (first visit after a reset).

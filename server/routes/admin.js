@@ -147,7 +147,7 @@ adminRouter.get('/dashboard', (_req, res) => {
     { title: 'Ingredient deductions from Operations batches', detail: 'Inventory stock updated when a batch starts', value: String(todayCount(['Started batch'])) },
     { title: 'Purchase receipts added to Inventory', detail: 'Received POs added stock and a Finance expense', value: String(todayCount(['Received purchase order'])) },
     { title: 'Finished goods moved to Sales stock', detail: 'Confirmed by Inventory, sellable in POS', value: String(todayCount(['Received finished goods'])) },
-    { title: 'Low-stock and shortage alerts sent to Purchasing', detail: 'Inventory and Operations requests', value: String(todayCount(['Sent low-stock alert', 'Sent shortage to Purchasing'])) },
+    { title: 'Low-stock and shortage alerts sent to Purchasing', detail: 'Inventory and Operations requests', value: String(todayCount(['Sent to Purchasing', 'Sent shortage to Purchasing'])) },
     { title: 'HR employee records synchronized', detail: 'HR is the employee register for sign-in accounts', value: String(todayCount(['Synchronized employees'])) },
   ];
   res.json({

@@ -164,6 +164,8 @@ function createInventoryRequisitions() {
     return;
   }
   requisitions = updatedRequisitions;
+  newRequisitions.forEach(requisition => recordAudit('Created requisition', 'Purchasing', requisition.id,
+    `From Inventory alert ${requisition.alertId}: ${requisition.items.map(item => `${item.qty} ${item.unit} ${item.name}`).join(', ')}.`));
   requisitionPagination.reset();
   toast(`${newRequisitions.length} requisition${newRequisitions.length === 1 ? '' : 's'} created from Inventory Alerts.`);
 }
@@ -342,12 +344,13 @@ function openPOModal(requisition) {
   openModal(`Create PO from ${requisition.id}`, `
     <p class="muted">Procurement type is fixed to Spot Purchasing. The PO will be sent to Finance and cannot be placed until approved.</p>
     <div class="form-grid" style="margin-top:14px">
+      <div class="field"><label>PO name</label><input id="poName" value="Purchase Order" readonly></div>
       <div class="field"><label>Procurement Type</label><input value="Spot Purchasing" readonly></div>
       <div class="field"><label>Vendor type *</label><select id="poVendorType"><option>Maxim Order</option><option>Local Store</option></select></div>
       <div class="field" id="localCategoryField" hidden><label>Local store type *</label><select id="poVendorCategory"><option value="">Select type</option><option>Nearby Store</option><option>Public Market</option><option>Other Local Store</option></select></div>
       <div class="field"><label>Vendor / store name *</label><input id="poVendorName" placeholder="Type the name shown on the order or receipt" required></div>
       <div class="field"><label>PO date *</label><input id="poDate" type="date" value="${manilaDate()}" required></div>
-      <div class="field"><label>Expected delivery</label><input id="poExpected" type="date"></div>
+      <div class="field"><label>Estimated delivery date *</label><input id="poExpected" type="date" min="${manilaDate()}" required></div>
       <div class="field full"><label>Notes</label><textarea id="poNotes" rows="2">${escapeHtml(requisition.reason || '')}</textarea></div>
     </div>
     <div class="requisition-items"><table><thead><tr><th>Ingredient / Material</th><th>Qty</th><th>Unit</th><th>Unit price (₱) *</th></tr></thead><tbody id="poItems">${itemRows}</tbody></table></div>`,
@@ -365,6 +368,7 @@ function savePurchaseOrder(requisition) {
   const vendorCategory = vendorType === 'Local Store' ? document.querySelector('#poVendorCategory').value : '';
   const vendorName = document.querySelector('#poVendorName').value.trim();
   const date = document.querySelector('#poDate').value;
+  const expected = document.querySelector('#poExpected').value;
   const items = [...document.querySelectorAll('#poItems tr')].map(row => ({
     itemId: row.querySelector('.po-item-id').value || undefined,
     name: row.querySelector('.po-name').value,
@@ -372,14 +376,19 @@ function savePurchaseOrder(requisition) {
     unit: row.querySelector('.po-unit').value,
     price: Number(row.querySelector('.po-price').value),
   }));
-  if (!vendorName || !date || (vendorType === 'Local Store' && !vendorCategory)
+  if (!vendorName || !date || !expected || (vendorType === 'Local Store' && !vendorCategory)
     || items.some(item => !Number.isFinite(item.price) || item.price < 0)) {
-    toast('Complete vendor, local store type when applicable, PO date, and valid item prices.');
+    toast('Complete vendor, local store type when applicable, PO date, estimated delivery date, and valid item prices.');
+    return;
+  }
+  if (expected < date) {
+    toast('The estimated delivery date cannot be before the PO date.');
     return;
   }
 
   const order = {
     id: nextId('PO', orders),
+    poName: 'Purchase Order',
     branchId: demoManager.branchId,
     branchName: demoManager.branchName,
     requisitionId: requisition.id,
@@ -391,7 +400,7 @@ function savePurchaseOrder(requisition) {
     vendorCategory,
     vendorName,
     date,
-    expected: document.querySelector('#poExpected').value,
+    expected,
     status: 'Pending Finance',
     financeStatus: 'Pending',
     financeSubmittedAt: new Date().toISOString(),
@@ -437,6 +446,9 @@ document.querySelector('#requisitionsBody').addEventListener('click', event => {
 window.addEventListener('storage', event => {
   if (event.key === 'gis_inventory_alerts') {
     alerts = loadInventoryAlerts(demoManager.branchId);
+    // Another page may have saved Purchasing records since this page loaded: start from the saved ones.
+    requisitions = loadRequisitions(demoManager.branchId);
+    orders = loadOrders(demoManager.branchId);
     createInventoryRequisitions();
     renderAlerts();
     renderRequisitions();

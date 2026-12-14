@@ -218,7 +218,9 @@
           const short = o.materials?.find((l) => l.available != null && l.available + 1e-8 < l.required);
           return li(`${o.reference} ${o.product} is on hold`, short ? `Needs ${(short.required - short.available).toFixed(2)} ${short.unit} more ${short.name}` : 'Ingredient shortage', 'Operations', 'danger', '../../inventory/batch_deduction_dashboard/BatchDeduction.html', 'Details');
         }),
-        ...low.map((i) => li(`${i.name} is ${stockStatus(i)}`, `${i.onHand} ${i.unit} on hand · minimum ${i.reorderLevel} ${i.unit}`, stockStatus(i) === 'critical' ? 'Critical' : 'Low', stockStatus(i) === 'critical' ? 'danger' : 'warning', '../../purchasing/requisitions/requisitions.html', 'Reorder')),
+        ...low.map((i) => ledger.openAlerts[i.id]
+          ? li(`${i.name} is ${stockStatus(i)}`, `${i.onHand} ${i.unit} on hand · minimum ${i.reorderLevel} ${i.unit} · sent to Purchasing`, 'Sent', 'info', '../../purchasing/requisitions/requisitions.html', 'Requisitions')
+          : li(`${i.name} is ${stockStatus(i)}`, `${i.onHand} ${i.unit} on hand · minimum ${i.reorderLevel} ${i.unit}`, 'Ready to send', stockStatus(i) === 'critical' ? 'danger' : 'warning', '../../inventory/Reorder/Reorder.html', 'Send to Purchasing')),
         ...pos.filter((p) => p.stockStatus !== 'in').map((p) => li(`${p.name} ${p.stockStatus === 'out' ? 'is out of stock' : 'is running low'}`, `${p.availableQuantity} left in Sales`, p.stockStatus === 'out' ? 'Out' : 'Low', p.stockStatus === 'out' ? 'danger' : 'warning', '../../inventory/ProductStock/ProductStock.html', 'Restock')),
       ];
       $('attention').innerHTML = attention.join('') || '<li class="empty">All clear.</li>';

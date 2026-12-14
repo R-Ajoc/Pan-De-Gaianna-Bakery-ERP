@@ -5,6 +5,7 @@ import {
 import { createTablePagination } from './table-pagination.js';
 import { recordPurchaseReceipt } from '../../../integration/services/inventory-ledger.js';
 import { markShortageDelivered } from '../../../integration/services/operations-handoffs.js';
+import { recordAudit } from '../../../core/api/audit.js';
 
 initializeLayout('purchase-orders', 'Purchase Orders');
 
@@ -178,6 +179,7 @@ function placeOrder(order) {
   const updatedOrder = { ...order, status: 'Ordered', placedAt: new Date().toISOString() };
   if (!persist(orders.map(item => item.id === order.id ? updatedOrder : item))) return;
   renderOrders();
+  recordAudit('Placed purchase order', 'Purchasing', order.id, `Order placed with ${order.vendorName || 'the vendor'}.`);
   toast(`${order.id} marked as placed.`);
 }
 
@@ -258,14 +260,14 @@ function viewOrder(order) {
     ? 'Not applicable (service bill)'
     : 'Legacy order');
   openModal(`Purchase Order · ${order.id}`, `
-    <p><b>Branch:</b> ${escapeHtml(order.branchName || demoManager.branchName)}<br>
+    <p>${order.poName ? `<b>PO name:</b> ${escapeHtml(order.poName)}<br>` : ''}<b>Branch:</b> ${escapeHtml(order.branchName || demoManager.branchName)}<br>
       <b>Requisition:</b> ${escapeHtml(requisitionLabel)}<br>
       <b>Vendor:</b> ${escapeHtml(order.vendorName)} (${escapeHtml(order.vendorType)}${order.vendorCategory ? ` · ${escapeHtml(order.vendorCategory)}` : ''})<br>
       <b>Procurement type:</b> ${escapeHtml(order.procurementType || 'Spot Purchasing')}<br>
       <b>Status:</b> ${escapeHtml(order.status)}<br>
       <b>Finance:</b> ${escapeHtml(order.financeStatus || (order.status === 'Received' ? 'Approved (legacy)' : 'Not recorded'))}<br>
       <b>PO date:</b> ${escapeHtml(order.date)}<br>
-      <b>${order.procurementType === 'Service Purchase Order' ? 'Due date' : 'Expected delivery'}:</b> ${escapeHtml(order.dueDate || order.expected || '—')}<br>
+      <b>${order.procurementType === 'Service Purchase Order' ? 'Due date' : 'Estimated delivery'}:</b> ${escapeHtml(order.dueDate || order.expected || '—')}<br>
       <b>Received date:</b> ${escapeHtml(order.received || '—')}</p>
     ${serviceDetails}
     <div class="line-items"><table><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Unit cost</th><th>Amount</th></tr></thead><tbody>${order.items.map(item => `<tr><td>${escapeHtml(item.name)}</td><td>${item.qty}</td><td>${escapeHtml(item.unit)}</td><td>${money(item.price)}</td><td>${money(item.qty * item.price)}</td></tr>`).join('')}</tbody></table></div>
@@ -302,7 +304,10 @@ document.querySelector('#ordersBody').addEventListener('click', event => {
       openReceiveModal(order);
       break;
     case 'cancel':
-      if (confirm(`Cancel ${order.id}?`)) updateOrder(order, 'Cancelled');
+      if (confirm(`Cancel ${order.id}?`)) {
+        updateOrder(order, 'Cancelled');
+        recordAudit('Cancelled purchase order', 'Purchasing', order.id, `${order.id} was cancelled.`);
+      }
       break;
     default:
       break;
