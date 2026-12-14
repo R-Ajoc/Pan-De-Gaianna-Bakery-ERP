@@ -1,7 +1,7 @@
 // Sign-in against the users table (passwords stored as scrypt hashes).
 import express from 'express';
 import { scryptSync, timingSafeEqual } from 'node:crypto';
-import { db } from '../db.js';
+import { db, recordAudit } from '../db.js';
 
 export const authRouter = express.Router();
 authRouter.use(express.json({ limit: '10kb' }));
@@ -31,9 +31,18 @@ const publicUser = account => ({ employeeId: account.employeeId, fullName: accou
 authRouter.post('/login', (req, res) => {
   const { username, password } = req.body || {};
   const account = typeof username === 'string' ? findAccount.get(username.trim()) : null;
-  if (!account || typeof password !== 'string' || !verifyPassword(password, account.hash)) return res.json(INVALID);
-  if (account.status !== 'active') return res.json(INACTIVE);
+  if (!account || typeof password !== 'string' || !verifyPassword(password, account.hash)) {
+    recordAudit({ user: account?.fullName || String(username || '').trim() || 'Unknown', role: account?.role, action: 'Sign-in attempt', module: 'Administration',
+      recordId: account?.employeeId, result: 'Failed', description: `Sign-in was rejected for ${String(username || '').trim() || 'a blank username'}: incorrect username or password.` });
+    return res.json(INVALID);
+  }
+  if (account.status !== 'active') {
+    recordAudit({ user: account.fullName, role: account.role, action: 'Sign-in attempt', module: 'Administration', recordId: account.employeeId,
+      result: 'Failed', description: 'Sign-in was rejected because the account is inactive.' });
+    return res.json(INACTIVE);
+  }
   touchLogin.run(account.username);
+  recordAudit({ user: account.fullName, role: account.role, action: 'Signed in', module: 'Administration', recordId: account.employeeId, description: `${account.fullName} signed in.` });
   res.json({ ok: true, user: publicUser(account) });
 });
 

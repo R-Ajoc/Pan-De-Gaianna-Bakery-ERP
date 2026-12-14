@@ -6,7 +6,7 @@ import { kvRouter } from './routes/kv.js';
 import { masterRouter } from './routes/master.js';
 import { authRouter } from './routes/auth.js';
 import { adminRouter } from './routes/admin.js';
-import { dbPath, ensureMasterData } from './db.js';
+import { dbPath, ensureMasterData, recordAudit } from './db.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const port = Number(process.env.PORT) || 8123;
@@ -17,6 +17,8 @@ app.use('/api/kv', kvRouter);
 app.use('/api/db', masterRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/admin', adminRouter);
+// POST /api/audit {user, role, action, module, recordId, result, description}: business events reported by the modules.
+app.post('/api/audit', express.json({ limit: '10kb' }), (req, res) => { recordAudit(req.body || {}); res.status(204).end(); });
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 // Pages without an icon make the browser ask for /favicon.ico; answer quietly instead of a 404.
 app.get('/favicon.ico', (_req, res) => res.status(204).end());

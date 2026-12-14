@@ -9,6 +9,7 @@ import { seedAlerts } from '../../shared/components/purchasing/sample-purchasing
 import { alertsKey } from './inventory-ledger.js';
 import { getIdMap } from './id-map.js';
 import { convert, normalizeUnit } from './units.js';
+import { recordAudit } from '../../core/api/audit.js';
 
 const INVENTORY_KINDS = ['production-report', 'finished-goods', 'unused-return', 'material-request'];
 const LABEL = {
@@ -84,6 +85,7 @@ export function syncShortagesToPurchasing() {
         createdAt: manilaIso(h.submittedAt || Date.now()),
       });
       added += 1;
+      recordAudit('Sent shortage to Purchasing', 'Operations', h.reference, `${line.name}: ${line.shortage} ${line.unit} short for plan ${h.payload.plan}.`);
     });
   }
   if (added || store.getItem(alertsKey) === null) store.setItem(alertsKey, JSON.stringify(alerts));

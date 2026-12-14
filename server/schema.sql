@@ -78,3 +78,18 @@ CREATE TABLE IF NOT EXISTS id_crosswalk (
   PRIMARY KEY (entity, module, local_id)
 );
 CREATE INDEX IF NOT EXISTS id_crosswalk_canonical ON id_crosswalk (entity, canonical_id);
+
+-- 4. Audit log: sign-ins and Admin changes (recorded by the server) and key business events
+--    reported by the modules (sales, batches, receipts, approvals …). Shown in Admin → Audit Logs.
+CREATE TABLE IF NOT EXISTS audit_log (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  at          TEXT NOT NULL,             -- ISO timestamp in Philippine time (+08:00)
+  user        TEXT NOT NULL,
+  role        TEXT,
+  action      TEXT NOT NULL,
+  module      TEXT NOT NULL,
+  record_id   TEXT,
+  result      TEXT NOT NULL,             -- Success | Failed
+  description TEXT
+);
+CREATE INDEX IF NOT EXISTS audit_log_at ON audit_log (at);

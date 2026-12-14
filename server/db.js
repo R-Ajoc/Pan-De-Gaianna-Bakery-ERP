@@ -101,6 +101,18 @@ export function syncHrEmployees(json) {
   } catch (error) {
     db.exec('ROLLBACK');
     console.warn('HR employee sync failed:', error.message);
+    return 0;
   }
+  recordAudit({ action: 'Synchronized employees', module: 'HR', description: `${count} HR employee records copied to the employees table.` });
   return count;
+}
+
+// Audit log (Admin → Audit Logs, Admin Dashboard).
+export const manilaNow = () => `${new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 19)}+08:00`;
+const insertAudit = db.prepare('INSERT INTO audit_log (at, user, role, action, module, record_id, result, description) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+export function recordAudit({ user, role = null, action, module, recordId = null, result = 'Success', description = '' }) {
+  if (!action || !module) return;
+  insertAudit.run(manilaNow(), String(user || 'System Integration').slice(0, 120), role ? String(role).slice(0, 60) : null,
+    String(action).slice(0, 120), String(module).slice(0, 60), recordId ? String(recordId).slice(0, 80) : null,
+    result === 'Failed' ? 'Failed' : 'Success', String(description || '').slice(0, 500));
 }

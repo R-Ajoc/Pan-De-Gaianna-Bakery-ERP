@@ -121,6 +121,7 @@
     import { ensureLedger, readLedger, stockStatus } from '../../../integration/services/inventory-ledger.js';
     import { pendingPurchaseOrders } from '../../finance/data/purchasing-link.js';
     import { pendingPayrolls } from '../../finance/data/payroll-link.js';
+    import { recordAudit } from '../../../core/api/audit.js';
     import { demoManager, loadOrders, loadRequisitions } from '../../../shared/components/purchasing/procurement-store.js';
 
     const user = requireRoleAccess(['ROL-02']);
@@ -247,6 +248,7 @@
       const feedback = $('decision-feedback');
       try {
         decisionActions[Number(button.dataset.act)](reason);
+        recordAudit(`Manager: ${button.textContent.trim()}`, 'Operations', '', button.closest('li').querySelector('.item-title')?.textContent || '');
         feedback.textContent = 'Saved.';
         feedback.className = 'feedback ok';
       } catch (error) {

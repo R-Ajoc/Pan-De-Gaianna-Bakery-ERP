@@ -6,6 +6,7 @@ import { convert, normalizeUnit } from './units.js';
 import { seedAlerts } from '../../shared/components/purchasing/sample-purchasing.js';
 import { demoManager } from '../../shared/components/purchasing/procurement-store.js';
 import { createPlanningSeed } from '../../modules/operations/data/planning-seed.js';
+import { recordAudit } from '../../core/api/audit.js';
 
 export const ledgerKey = 'pdg.inventory.ingredient-ledger.v1';
 export const alertsKey = 'gis_inventory_alerts'; // read by Purchasing → Requisitions
@@ -166,6 +167,7 @@ function syncAlerts(ledger) {
     };
     alerts.push(alert);
     ledger.openAlerts[item.id] = alert.id;
+    recordAudit('Sent low-stock alert', 'Inventory', alert.id, alert.message);
     changed = true;
   }
   if (changed || store.getItem(alertsKey) === null) store.setItem(alertsKey, JSON.stringify(alerts));
@@ -207,6 +209,7 @@ export function recordProductionUsage(record) {
       name: line.name, unit: line.unit, quantity: line.deductedNow, direction: 'out',
     })).filter(line => line.ingredientId);
     applyMovements(lines, { source: 'Operations batch', reference: record.reference, at: record.processedAt });
+    recordAudit('Started batch', 'Operations', record.orderReference, `${record.batchReference}: ingredients deducted from Inventory (${lines.length} tracked).`);
   });
 }
 
@@ -219,6 +222,7 @@ export function recordMaterialReturn(lines, reference) {
       ingredientId: operationsIngredientId(idMap, line.name, line.unit),
       name: line.name, unit: line.unit, quantity: line.quantity, direction: 'in',
     })).filter(line => line.ingredientId), { source: 'Operations return', reference });
+    recordAudit('Returned materials', 'Inventory', reference, 'Unused ingredients from Operations added back to stock.');
   });
 }
 
@@ -233,5 +237,6 @@ export function recordPurchaseReceipt(order) {
     const unknown = lines.filter(line => !line.ingredientId);
     if (unknown.length) console.info(`[integration] ${order.id}: no Inventory ingredient for`, unknown.map(line => line.name));
     applyMovements(lines.filter(line => line.ingredientId && line.quantity > 0), { source: 'Purchasing receipt', reference: order.id });
+    recordAudit('Received purchase order', 'Purchasing', order.id, `${order.vendorName || 'Vendor'}: ${order.items.map(item => `${item.qty} ${item.unit} ${item.name}`).join(', ')} added to Inventory.`);
   });
 }

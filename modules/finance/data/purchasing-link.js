@@ -2,6 +2,7 @@
 // Reads Purchasing's browser data (gis_purchasing_<branchId>) and writes back ONLY the
 // finance decision fields that Purchasing's README asks for; every other field is left as is.
 import { requireName, cleanNote, sameName } from './state.js';
+import { recordAudit } from '../../../core/api/audit.js';
 
 const prefix = 'gis_purchasing_';
 
@@ -42,6 +43,7 @@ export function decidePurchaseOrder(id, branchId, decision, by, note = '') {
   if (sameName(by, order.requestedBy)) throw new Error('You requested this purchase order. Another person must decide.');
   Object.assign(order, {status: decision, financeStatus: decision, financeDecisionAt: new Date().toISOString(), financeDecisionBy: by, financeDecisionNote: note});
   localStorage.setItem(key, JSON.stringify(state));
+  recordAudit(`${decision} purchase order`, 'Finance', order.id, `${order.vendorName || 'Vendor'} · ₱${purchaseOrderTotal(order).toFixed(2)}${note ? ` · ${note}` : ''}`);
   return order;
 }
 

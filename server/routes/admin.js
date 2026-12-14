@@ -1,7 +1,7 @@
 // Administration API: user accounts, roles and role permissions, stored in the database tables
 // that sign-in uses. Used by modules/admin/data/admin-repository.js.
 import express from 'express';
-import { db } from '../db.js';
+import { db, recordAudit, syncHrEmployees, hrEmployeesKey, kv } from '../db.js';
 import { hashPassword } from '../seed/master.js';
 
 export const adminRouter = express.Router();
@@ -9,6 +9,8 @@ adminRouter.use(express.json({ limit: '50kb' }));
 adminRouter.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 const fail = (res, message, status = 400) => res.status(status).json({ ok: false, message });
+// Who made an Admin change: the signed-in administrator, sent by the Admin pages.
+const actorOf = req => ({ user: req.body?.actor?.fullName || 'Administrator', role: req.body?.actor?.role || 'System Admin' });
 const MODULES = ['Dashboard', 'Sales', 'Inventory', 'Purchasing', 'Operations', 'Finance', 'HR', 'Administration'];
 const ACTIONS = ['View', 'Add', 'Edit', 'Delete', 'Print'];
 
@@ -59,13 +61,19 @@ adminRouter.put('/accounts/:employeeId', (req, res) => {
     db.exec('ROLLBACK');
     return fail(res, error.message, 500);
   }
+  recordAudit({ ...actorOf(req), module: 'Administration', recordId: employeeId,
+    action: existing ? 'Updated account' : 'Created account',
+    description: existing ? `Updated ${fullName.trim()}'s account: role ${role.name}, status ${status}${password ? ', password changed' : ''}.`
+      : `Created a ${role.name} account for ${fullName.trim()} (${username.trim()}).` });
   res.json({ ok: true, account: listAccounts.all().find(account => account.employeeId === employeeId) });
 });
 
 // DELETE /api/admin/accounts/:employeeId: removes the sign-in account; the employee record stays for HR.
 adminRouter.delete('/accounts/:employeeId', (req, res) => {
-  const result = db.prepare('DELETE FROM users WHERE employee_id = ?').run(String(req.params.employeeId).toUpperCase());
+  const employeeId = String(req.params.employeeId).toUpperCase();
+  const result = db.prepare('DELETE FROM users WHERE employee_id = ?').run(employeeId);
   if (!result.changes) return fail(res, 'Account not found.', 404);
+  recordAudit({ ...actorOf(req), action: 'Deleted account', module: 'Administration', recordId: employeeId, description: `Removed the sign-in account of ${employeeId}.` });
   res.json({ ok: true });
 });
 
@@ -79,6 +87,7 @@ adminRouter.post('/roles', (req, res) => {
   db.prepare('INSERT INTO roles (id, name, responsibility) VALUES (?, ?, ?)').run(id, name.trim(), String(responsibility || '').trim());
   const empty = db.prepare('INSERT INTO role_permissions (role_id, module, actions) VALUES (?, ?, ?)');
   for (const module of MODULES) empty.run(id, module, '[]');
+  recordAudit({ ...actorOf(req), action: 'Created role', module: 'Administration', recordId: id, description: `Added the ${name.trim()} role without module permissions.` });
   res.json({ ok: true });
 });
 
@@ -101,5 +110,55 @@ adminRouter.put('/permissions/:roleId', (req, res) => {
     const actions = Array.isArray(req.body?.[module]) ? ACTIONS.filter(action => req.body[module].includes(action)) : [];
     upsert.run(roleId, module, JSON.stringify(actions));
   }
+  recordAudit({ ...actorOf(req), action: 'Changed permissions', module: 'Administration', recordId: roleId, description: `Saved module permissions for ${roleId}.` });
   res.json({ ok: true });
+});
+
+// GET /api/admin/audit-logs: newest first.
+adminRouter.get('/audit-logs', (_req, res) => res.json(db.prepare(`SELECT 'AUD-' || id AS id, at AS timestamp, user, COALESCE(role, '') AS role, action, module,
+  COALESCE(record_id, '') AS recordId, result, COALESCE(description, '') AS description FROM audit_log ORDER BY audit_log.id DESC LIMIT 500`).all()));
+
+// POST /api/admin/hr-sync: copy HR's employee list into the employees table now.
+adminRouter.post('/hr-sync', (req, res) => {
+  const saved = kv.all()[hrEmployeesKey];
+  if (!saved) return res.json({ ok: true, count: 0, message: 'HR has not saved an employee list yet.' });
+  const count = syncHrEmployees(saved);
+  res.json({ ok: true, count, message: `${count} HR employee records synchronized.` });
+});
+
+// GET /api/admin/dashboard: the Admin Dashboard's figures, computed from the database.
+adminRouter.get('/dashboard', (_req, res) => {
+  const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+  const weekAgo = new Date(Date.now() + 8 * 3600e3 - 7 * 86400e3).toISOString().slice(0, 10);
+  const count = (sql, ...args) => db.prepare(sql).get(...args).n;
+  const accounts = db.prepare("SELECT COUNT(*) AS n, SUM(status = 'active') AS active FROM users").get();
+  const failedToday = db.prepare("SELECT user, COUNT(*) AS n, MAX(at) AS last FROM audit_log WHERE result = 'Failed' AND substr(at, 1, 10) = ? GROUP BY user ORDER BY n DESC").all(today);
+  const withoutAccount = count('SELECT COUNT(*) AS n FROM employees e LEFT JOIN users u ON u.employee_id = e.id WHERE u.employee_id IS NULL');
+  const inactive = count("SELECT COUNT(*) AS n FROM users WHERE status <> 'active'");
+  const changes = count("SELECT COUNT(*) AS n FROM audit_log WHERE module = 'Administration' AND action IN ('Created account','Updated account','Deleted account','Created role','Changed permissions') AND substr(at, 1, 10) >= ?", weekAgo);
+  const activitiesToday = count('SELECT COUNT(*) AS n FROM audit_log WHERE substr(at, 1, 10) = ?', today);
+  const attention = [
+    ...failedToday.map(row => ({ title: `${row.n} failed sign-in${row.n === 1 ? '' : 's'} for ${row.user}`, detail: `Last at ${row.last.slice(11, 16)}`, action: 'Open', href: '../audit-logs/audit-logs.html' })),
+    ...(withoutAccount ? [{ title: `${withoutAccount} HR employee${withoutAccount === 1 ? ' has' : 's have'} no sign-in account`, detail: 'Create accounts for staff who use the ERP', action: 'Review', href: '../users/users.html' }] : []),
+    ...(inactive ? [{ title: `${inactive} inactive account${inactive === 1 ? '' : 's'}`, detail: 'Cannot sign in until reactivated', action: 'Review', href: '../users/users.html' }] : []),
+  ];
+  const todayCount = (actions) => count(`SELECT COUNT(*) AS n FROM audit_log WHERE substr(at, 1, 10) = ? AND action IN (${actions.map(() => '?').join(',')})`, today, ...actions);
+  const automated = [
+    { title: 'Ingredient deductions from Operations batches', detail: 'Inventory stock updated when a batch starts', value: String(todayCount(['Started batch'])) },
+    { title: 'Purchase receipts added to Inventory', detail: 'Received POs added stock and a Finance expense', value: String(todayCount(['Received purchase order'])) },
+    { title: 'Finished goods moved to Sales stock', detail: 'Confirmed by Inventory, sellable in POS', value: String(todayCount(['Received finished goods'])) },
+    { title: 'Low-stock and shortage alerts sent to Purchasing', detail: 'Inventory and Operations requests', value: String(todayCount(['Sent low-stock alert', 'Sent shortage to Purchasing'])) },
+    { title: 'HR employee records synchronized', detail: 'HR is the employee register for sign-in accounts', value: String(todayCount(['Synchronized employees'])) },
+  ];
+  res.json({
+    kpis: [
+      { label: 'Needs attention', value: attention.length, tone: attention.length ? 'danger' : 'success' },
+      { label: 'Active accounts', value: `${accounts.active || 0} of ${accounts.n}`, tone: 'success' },
+      { label: 'Failed sign-ins today', value: failedToday.reduce((sum, row) => sum + row.n, 0), tone: failedToday.length ? 'danger' : 'success' },
+      { label: 'HR staff without an account', value: withoutAccount, tone: withoutAccount ? 'warning' : 'success' },
+      { label: 'Account & permission changes (7 days)', value: changes, tone: 'info' },
+      { label: 'Activities recorded today', value: activitiesToday, tone: 'success' },
+    ],
+    attention, automated,
+  });
 });

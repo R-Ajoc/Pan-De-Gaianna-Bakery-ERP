@@ -4,6 +4,7 @@ import {
 } from './procurement-store.js';
 import { createTablePagination } from './table-pagination.js';
 import { syncShortagesToPurchasing, markShortageArranged } from '../../../integration/services/operations-handoffs.js';
+import { recordAudit } from '../../../core/api/audit.js';
 
 initializeLayout('requisitions', 'Requisitions');
 // Integration: Operations shortage reports appear here as alerts ("Baker feedback").
@@ -324,6 +325,7 @@ function saveRequisition(alert, initialSourceLabel) {
   }
   requisitions = updatedRequisitions;
   if (alert) markShortageArranged(alert.id); // Integration: Operations sees "Purchase arranged"
+  recordAudit('Created requisition', 'Purchasing', requisition.id, requisition.items.map(item => `${item.qty} ${item.unit} ${item.name}`).join(', '));
   requisitionPagination.reset();
   closeModal();
   renderAlerts();
@@ -411,6 +413,7 @@ function savePurchaseOrder(requisition) {
   requisitionPagination.reset();
   closeModal();
   renderRequisitions();
+  recordAudit('Sent purchase order to Finance', 'Purchasing', order.id, `${order.vendorName || 'Vendor'} · from ${order.requisitionId || 'manual'}`);
   toast(`${order.id} sent to Finance for confirmation.`);
 }
 
