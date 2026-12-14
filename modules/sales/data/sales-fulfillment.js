@@ -98,7 +98,7 @@ export function collectPreOrder({ reference, cashTenderedCentavos = 0, now = new
       ? snapshot.availabilityById.get(item.productId)
       : snapshot.historicalAvailabilityById.get(item.productId);
     if (!product || !Number.isSafeInteger(available) || available < item.quantity) {
-      throw new PreOrderFulfillmentError('INSUFFICIENT_STOCK', `Insufficient recorded demo stock for the original product ${item.productName}. No payment or fulfillment was recorded.`);
+      throw new PreOrderFulfillmentError('INSUFFICIENT_STOCK', `Insufficient recorded stock for the original product ${item.productName}. No payment or fulfillment was recorded.`);
     }
   }
 

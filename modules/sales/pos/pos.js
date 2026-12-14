@@ -111,7 +111,7 @@ function renderProducts() {
       const unit = document.createElement('p'); unit.className = 'product-unit'; unit.textContent = unitLabel(product.unit);
       const price = document.createElement('strong'); price.className = 'product-price'; price.textContent = formatPeso(product.priceCentavos);
       const availability = document.createElement('p'); availability.className = 'product-availability';
-      availability.textContent = `${product.availableQuantity.toLocaleString('en-PH')} available · local demo stock`;
+      availability.textContent = `${product.availableQuantity.toLocaleString('en-PH')} available`;
       const add = document.createElement('button'); add.type = 'button'; add.className = 'button button-secondary add-button';
       add.dataset.action = 'add'; add.dataset.productId = product.productId;
       add.disabled = product.availableQuantity === 0 || !product.sellable;
@@ -376,7 +376,7 @@ function showCompletedSale(result) {
   const notice = document.querySelector('.payment-success-note');
   notice.textContent = result.duplicate
     ? 'This confirmation was already saved. The existing sale and receipt are shown; no records or stock were added again.'
-    : 'Payment was recorded and the completed sale, receipt reference, and demo stock movements were saved together.';
+    : 'Payment was recorded and the completed sale, receipt reference, and stock movements were saved together.';
   renderReceipt(document.querySelector('#dialog-receipt'), result);
   getSnapshot(); render();
 }

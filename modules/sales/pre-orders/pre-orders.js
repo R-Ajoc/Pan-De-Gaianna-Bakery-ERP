@@ -51,7 +51,7 @@ function renderCatalog() {
       const unit = document.createElement('p'); unit.className = 'product-unit'; unit.textContent = unitLabel(product.unit);
       const price = document.createElement('strong'); price.className = 'product-price'; price.textContent = formatPeso(product.priceCentavos);
       const stock = document.createElement('p'); stock.className = 'product-availability';
-      stock.textContent = `${product.availableQuantity.toLocaleString('en-PH')} available · local demo stock`;
+      stock.textContent = `${product.availableQuantity.toLocaleString('en-PH')} available`;
       const add = document.createElement('button'); add.type = 'button'; add.className = 'button button-secondary';
       add.dataset.add = product.productId; add.textContent = 'Add to Order'; add.disabled = !product.sellable;
       card.append(top, name, meta, unit, price, stock, add); grid.append(card);

@@ -3,7 +3,8 @@ import { retiredSalesProducts } from '../data/sales-seed.js';
 
 export const LOW_STOCK_THRESHOLD = 10;
 
-// Local demo availability adapter. Replace this boundary with the agreed Inventory service.
+// Shared shelf stock: starting quantities plus Sales' stock movements. Inventory's receipt of Operations'
+// finished goods adds to it (integration/services/finished-goods.js), and Inventory → Product Stock shows it.
 export function getPosSnapshot() {
   const data = refreshSalesData();
   if (salesStorageNotice) throw new Error(`Sales catalog/stock data is unavailable: ${salesStorageNotice}`);
