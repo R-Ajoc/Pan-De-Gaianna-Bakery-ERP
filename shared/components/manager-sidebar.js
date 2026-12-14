@@ -55,9 +55,22 @@ export const navigationGroups = [
 
 const url = href => new URL(href, modulesRoot).href;
 
+// Inventory pages print a fixed "Bakery Manager" profile in their header; show who is signed in.
+function showSignedInUser(user) {
+  const initials = user.fullName.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+  for (const name of document.querySelectorAll('header p')) {
+    if (name.textContent.trim() !== 'Bakery Manager') continue;
+    name.textContent = user.fullName;
+    const avatar = [...name.closest('div, header').parentElement.querySelectorAll('span')].find(span => span.textContent.trim() === 'BM');
+    if (avatar) avatar.textContent = initials;
+  }
+}
+
 export function renderManagerSidebar(activeId, target = '#manager-sidebar') {
   // Inventory and Purchasing are the Manager's workspace (System Admin can open everything).
-  if (!requireRoleAccess(['ROL-02'])) return;
+  const user = requireRoleAccess(['ROL-02']);
+  if (!user) return;
+  showSignedInUser(user);
   const el = document.querySelector(target);
   if (!el) return;
   el.innerHTML = `

@@ -1,4 +1,6 @@
 import { requireRoleAccess } from '../../../core/auth/route-guard.js';
+import { getCurrentUser, clearSession } from '../../../core/auth/session.js';
+import { getLoginUrl } from '../../../core/navigation/routes.js';
 import { icon } from './icons.js';
 import { loadSampleData, removeSampleData } from '../data/sample-data.js';
 
@@ -62,7 +64,7 @@ export function initPage(current) {
     <div class="sidebar-bottom">
       <button class="sample-button" id="load-sample" type="button">Load sample data</button>
       <button class="sample-button" id="remove-sample" type="button">Remove sample data</button>
-      <button class="logout-button" type="button" disabled title="Logout will be available when authentication is connected.">${icon('logout')}<span>Logout</span></button>
+      <button class="logout-button" type="button">${icon('logout')}<span>Logout</span></button>
     </div>`;
   // No login exists yet: the person types their name once; it is kept in this browser
   // and saved on every action so self-approval is blocked.
@@ -81,8 +83,16 @@ export function initPage(current) {
     if (!confirm('Remove the sample data? This deletes all Finance records saved in this browser.')) return;
     try { removeSampleData(); location.reload(); } catch (error) { feedback(`Sample data was not removed: ${error.message}`, true); }
   });
+  find('#finance-sidebar .logout-button')?.addEventListener('click', () => { clearSession(); location.replace(getLoginUrl('signed-out')); });
   const input = find('#user-name'), badge = find('#user-initials');
   input.value = globalThis.localStorage?.getItem(nameKey) || '';
+  // Signed in: the approver is the signed-in user (used for the no-self-approval rule and records).
+  const signedIn = getCurrentUser();
+  if (signedIn) {
+    input.value = signedIn.fullName;
+    input.readOnly = true;
+    globalThis.localStorage?.setItem(nameKey, signedIn.fullName);
+  }
   badge.textContent = initials(input.value);
   input.addEventListener('input', () => { badge.textContent = initials(input.value); });
   input.addEventListener('change', () => globalThis.localStorage?.setItem(nameKey, input.value.trim()));

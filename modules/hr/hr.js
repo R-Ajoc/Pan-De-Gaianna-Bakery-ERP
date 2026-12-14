@@ -1,7 +1,17 @@
 // HR Staff and the Manager (System Admin can open everything). The Employee Portal stays open: staff
 // without an ERP account sign in there with their employee ID and PIN.
 if (!location.pathname.endsWith('/employee-portal.html')) {
-  import('/core/auth/route-guard.js').then(({ requireRoleAccess }) => requireRoleAccess(['ROL-03', 'ROL-02'])).catch(() => {});
+  Promise.all([import('/core/auth/route-guard.js'), import('/core/auth/session.js'), import('/core/navigation/routes.js')])
+    .then(([guard, session, routes]) => {
+      if (!guard.requireRoleAccess(['ROL-03', 'ROL-02'])) return;
+      const sidebar = document.querySelector('.hr-sidebar');
+      if (!sidebar || sidebar.querySelector('.hr-logout')) return;
+      const logout = document.createElement('button');
+      logout.type = 'button'; logout.className = 'nav-link hr-logout'; logout.textContent = 'Logout';
+      logout.style.cssText = 'margin-top:auto;border:0;background:none;text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%';
+      logout.addEventListener('click', () => { session.clearSession(); location.replace(routes.getLoginUrl('signed-out')); });
+      sidebar.append(logout);
+    }).catch(() => {});
 }
 const STORAGE_KEYS = {
   employees: "pdg_hr_employees_v1",

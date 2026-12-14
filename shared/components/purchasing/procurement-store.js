@@ -1,9 +1,14 @@
 import { seedAlerts, seedOrders } from './sample-purchasing.js';
+import { getCurrentUser } from '../../../core/auth/session.js';
 
+// The person acting is the signed-in user (requisitions and POs record their name); the demo
+// manager is only the fallback when nobody is signed in. The branch is the single demo branch.
+const signedIn = getCurrentUser();
 export const demoManager = Object.freeze({
-  id: 'manager-demo-001',
-  fullName: 'Bakery Manager',
-  initials: 'BM',
+  id: signedIn?.employeeId || 'manager-demo-001',
+  fullName: signedIn?.fullName || 'Bakery Manager',
+  initials: signedIn ? signedIn.fullName.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() : 'BM',
+  role: signedIn?.role || 'Manager',
   branchId: 'branch-pan-de-gaianna-main',
   branchName: 'Pan De Gianna Bakery',
 });
