@@ -7,6 +7,7 @@ import { masterRouter } from './routes/master.js';
 import { authRouter } from './routes/auth.js';
 import { adminRouter } from './routes/admin.js';
 import { dbPath, ensureMasterData, recordAudit } from './db.js';
+import { ensureWageRatesPublished } from './wage-rates.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const port = Number(process.env.PORT) || 8123;
@@ -30,6 +31,7 @@ app.use(express.static(root, { dotfiles: 'ignore', setHeaders: res => res.setHea
 
 const seeded = await ensureMasterData();
 if (seeded) console.log('Master data seeded:', seeded);
+ensureWageRatesPublished(); // HR's employee form reads the default daily rates from this copy
 
 app.listen(port, '127.0.0.1', () => {
   console.log(`Pan de Gaianna ERP running at http://localhost:${port}/`);

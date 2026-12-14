@@ -93,3 +93,26 @@ CREATE TABLE IF NOT EXISTS audit_log (
   description TEXT
 );
 CREATE INDEX IF NOT EXISTS audit_log_at ON audit_log (at);
+
+-- 5. Daily wage rates (System Admin → Human Resources → Daily Wage Rates). Pesos are stored as integer centavos.
+--    HR's employee form fills Daily Rate from these defaults; each employee keeps the rate saved on their record.
+CREATE TABLE IF NOT EXISTS wage_rates (
+  position      TEXT PRIMARY KEY COLLATE NOCASE, -- HR position / role, e.g. Baker (unique, case-insensitive)
+  rate_centavos INTEGER NOT NULL CHECK (rate_centavos > 0),
+  updated_at    TEXT NOT NULL,              -- ISO timestamp in Philippine time (+08:00)
+  updated_by    TEXT NOT NULL               -- System Admin username
+);
+
+-- Every added or changed default rate, written in the same transaction as the change itself.
+CREATE TABLE IF NOT EXISTS wage_rate_changes (
+  id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+  at                  TEXT NOT NULL,        -- ISO timestamp in Philippine time (+08:00)
+  position            TEXT NOT NULL,
+  old_rate_centavos   INTEGER,              -- NULL when the rate was added
+  new_rate_centavos   INTEGER NOT NULL CHECK (new_rate_centavos > 0),
+  scope               TEXT NOT NULL CHECK (scope IN ('new-only', 'existing')), -- new employees only | also existing employees
+  employees_updated   INTEGER NOT NULL DEFAULT 0,
+  changed_by_username TEXT NOT NULL,
+  changed_by_name     TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS wage_rate_changes_position ON wage_rate_changes (position);

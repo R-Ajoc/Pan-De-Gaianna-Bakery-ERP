@@ -155,7 +155,7 @@
              
 <div class="field">
   <label for="role">Position</label>
-  <select id="role" required>
+  <select id="role" required aria-describedby="role-rate-message">
     <option value="">Select position</option>
     <option>System Admin</option>
     <option>Manager</option>
@@ -164,6 +164,7 @@
     <option>Baker</option>
     <option>Cashier</option>
   </select>
+  <small id="role-rate-message" class="rate-message" aria-live="polite" hidden></small>
 </div>
 
               <div class="field">
@@ -178,7 +179,7 @@
               <div class="field">
                 <label for="daily_rate">Daily Rate (PHP / day)</label>
                 <input id="daily_rate" type="number" min="0.01" max="9999999" step="0.01" required>
-                <small>Set or update this rate as needed; payroll uses the saved employee rate.</small>
+                <small>Filled from the position’s default daily rate (set by the System Admin). You can adjust it; payroll uses the rate saved on the employee.</small>
               </div>
               <div class="field">
                 <label for="hire_date">Hire Date (payroll starts on this date)</label>

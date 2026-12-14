@@ -61,13 +61,16 @@ export const moduleNavigation = Object.freeze([
       { id: 'hr-leave', label: 'Leave Requests', path: 'hr/leave/leave.html' },
       { id: 'hr-payroll', label: 'Payroll', path: 'hr/payroll/payroll.html' },
       { id: 'hr-branches', label: 'Branches', path: 'hr/branches.html' },
+      // A System Admin page of its own (not an embedded HR page): only the System Admin manages pay rates.
+      { id: 'hr-wage-rates', label: 'Daily Wage Rates', path: 'admin/wage-rates/wage-rates.html', adminPage: true },
     ]),
   }),
 ]);
 
+// Module pages shown inside the Admin module viewer (Admin's own pages open directly instead).
 export function findModulePage(pageId) {
   for (const module of moduleNavigation) {
-    const item = module.items.find(candidate => candidate.id === pageId);
+    const item = module.items.find(candidate => candidate.id === pageId && !candidate.adminPage);
     if (item) return { module, item };
   }
   return null;
@@ -184,7 +187,9 @@ export function renderSidebar(activePage) {
   };
   const moduleLinks = [
     accordionMarkup(administration, activePage, item => `../${item.path}/${item.path}.html`),
-    ...moduleNavigation.map(module => accordionMarkup(module, activePage, item => `../module/module.html?page=${encodeURIComponent(item.id)}`)),
+    ...moduleNavigation.map(module => accordionMarkup(module, activePage, item => item.adminPage
+      ? `../${item.path.replace(/^admin\//, '')}`
+      : `../module/module.html?page=${encodeURIComponent(item.id)}`)),
   ].join('');
 
   const sidebar = document.querySelector('#admin-sidebar');
