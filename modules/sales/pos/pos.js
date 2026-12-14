@@ -13,6 +13,9 @@ import { requestRestockFromSales, readStockRequests } from '../../../integration
 initializeLayout('pos', 'Point of Sale');
 
 const cart = [];
+// Quantities typed into the cart that were not accepted (above the stock or not a whole number), by product:
+// the typed text stays in the box with an inline error, and payment is blocked until it is fixed.
+const quantityDrafts = new Map();
 let snapshot = null;
 let snapshotError = '';
 let checkoutId = null;
@@ -188,6 +191,27 @@ function restockControl(product) {
   return wrap;
 }
 
+function draftError(productId, raw) {
+  if (!/^\d+$/.test(raw) || Number(raw) < 1) return 'Enter a positive whole-number quantity.';
+  return quantityError(Number(raw), snapshot?.availabilityById.get(productId));
+}
+
+// Shows or clears the inline error under one cart line while the cashier types, without redrawing
+// the cart (which would take the cursor out of the box).
+function showLineError(input, message) {
+  const row = input.closest('.cart-line');
+  let warning = row.querySelector('.line-stock-warning');
+  if (message && !warning) {
+    warning = document.createElement('p'); warning.className = 'line-stock-warning'; warning.setAttribute('role', 'alert');
+    warning.id = `quantity-error-${input.dataset.productId}`; row.append(warning);
+  }
+  if (warning) { warning.textContent = message; warning.hidden = !message; }
+  input.classList.toggle('is-invalid', Boolean(message));
+  input.setAttribute('aria-invalid', String(Boolean(message)));
+  if (message) input.setAttribute('aria-describedby', warning.id); else input.removeAttribute('aria-describedby');
+  elements.proceed.disabled = !cart.length || quantityDrafts.size > 0 || cartValidation().errors.length > 0;
+}
+
 function cartValidation() {
   if (!snapshot) return { errors: [snapshotError || 'Stock availability could not be verified.'], priceChanges: [] };
   return validateCartForPayment(cart, snapshot.products, snapshot.availabilityById);
@@ -226,7 +250,8 @@ function renderCart() {
       const decrement = document.createElement('button'); decrement.type = 'button'; decrement.className = 'quantity-button';
       decrement.dataset.action = 'decrease'; decrement.dataset.productId = line.productId; decrement.setAttribute('aria-label', `Decrease ${line.name} quantity`); decrement.textContent = '−';
       const input = document.createElement('input'); input.type = 'number'; input.min = '1'; input.step = '1'; input.inputMode = 'numeric';
-      input.className = 'quantity-input'; input.value = String(line.quantity); input.dataset.productId = line.productId;
+      const draft = quantityDrafts.get(line.productId);
+      input.className = 'quantity-input'; input.value = draft ?? String(line.quantity); input.dataset.productId = line.productId;
       input.setAttribute('aria-label', `${line.name} quantity`);
       const available = snapshot?.availabilityById.get(line.productId);
       if (Number.isSafeInteger(available)) input.max = String(available);
@@ -235,9 +260,12 @@ function renderCart() {
       increase.disabled = !Number.isSafeInteger(available) || line.quantity >= available;
       const lineSubtotal = document.createElement('strong'); lineSubtotal.className = 'line-subtotal'; lineSubtotal.textContent = formatPeso(line.lineSubtotalCentavos);
       controls.append(decrement, input, increase, lineSubtotal);
-      const lineStockError = Number.isSafeInteger(available) ? quantityError(line.quantity, available) : snapshotError || 'Availability unverified.';
+      const lineStockError = draft !== undefined ? draftError(line.productId, draft)
+        : Number.isSafeInteger(available) ? quantityError(line.quantity, available) : snapshotError || 'Availability unverified.';
       if (lineStockError) {
         const warning = document.createElement('p'); warning.className = 'line-stock-warning'; warning.textContent = lineStockError;
+        warning.setAttribute('role', 'alert'); warning.id = `quantity-error-${line.productId}`;
+        input.classList.add('is-invalid'); input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', warning.id);
         row.append(productHeading, unitPrice, controls, warning);
       } else row.append(productHeading, unitPrice, controls);
       return row;
@@ -248,7 +276,7 @@ function renderCart() {
     setMessage(elements.cartError, error.message); elements.cartLines.replaceChildren();
   }
   const validation = cartValidation();
-  elements.proceed.disabled = !hasItems || validation.errors.length > 0;
+  elements.proceed.disabled = !hasItems || quantityDrafts.size > 0 || validation.errors.length > 0;
 }
 
 function render() { renderProducts(); renderCart(); }
@@ -277,6 +305,7 @@ function updateQuantity(productId, requestedQuantity) {
   const error = quantityError(requestedQuantity, fresh.availabilityById.get(productId));
   if (error) { showFeedback(`${line.name}: ${error}`); return; }
   line.quantity = requestedQuantity;
+  quantityDrafts.delete(productId);
   setMessage(elements.cartError, ''); showFeedback(`${line.name} quantity updated.`); render();
 }
 
@@ -284,6 +313,7 @@ function removeLine(productId) {
   const index = cart.findIndex(item => item.productId === productId);
   if (index < 0) return;
   const [removed] = cart.splice(index, 1);
+  quantityDrafts.delete(productId);
   showFeedback(`${removed.name} removed from the order.`); render();
 }
 
@@ -345,6 +375,7 @@ function updatePaymentState() {
 function openPayment() {
   const fresh = getSnapshot(); render();
   if (!fresh) { showFeedback(snapshotError); return; }
+  if (quantityDrafts.size) { showFeedback('Fix the quantities marked in red before payment.'); return; }
   const validation = validateCartForPayment(cart, fresh.products, fresh.availabilityById);
   if (validation.errors.length) { setMessage(elements.cartError, validation.errors.join(' ')); showFeedback('Resolve the unavailable items before payment.'); render(); return; }
   if (validation.priceChanges.length) {
@@ -396,7 +427,7 @@ function handleCheckoutFailure(error) {
 
 function showCompletedSale(result) {
   paymentCompleted = true; checkoutId = null;
-  cart.splice(0, cart.length);
+  quantityDrafts.clear(); cart.splice(0, cart.length);
   document.querySelector('#payment-panel').hidden = true;
   elements.paymentSuccess.hidden = false;
   document.querySelector('#payment-success-reference').textContent = `Receipt ${result.transaction.receiptReference} · Transaction ${result.transaction.reference}`;
@@ -453,10 +484,22 @@ elements.cartLines.addEventListener('change', event => {
   if (!input) return;
   const line = cart.find(item => item.productId === input.dataset.productId);
   const raw = input.value.trim();
-  if (!/^\d+$/.test(raw)) {
-    showFeedback(`${line?.name || 'Product'}: enter a positive whole-number quantity.`); render(); return;
+  getSnapshot();
+  const error = draftError(input.dataset.productId, raw);
+  if (error) {
+    quantityDrafts.set(input.dataset.productId, raw);
+    showFeedback(`${line?.name || 'Product'}: ${error}`); render(); return;
   }
   updateQuantity(input.dataset.productId, Number(raw));
+});
+// Checks the quantity while it is being typed, so the error shows before the cashier leaves the box.
+elements.cartLines.addEventListener('input', event => {
+  const input = event.target.closest('input.quantity-input');
+  if (!input) return;
+  const raw = input.value.trim();
+  const error = draftError(input.dataset.productId, raw);
+  if (error) quantityDrafts.set(input.dataset.productId, raw); else quantityDrafts.delete(input.dataset.productId);
+  showLineError(input, error);
 });
 elements.search.addEventListener('input', renderProducts);
 elements.category.addEventListener('change', renderProducts);
@@ -483,7 +526,7 @@ stockAlertDialog.addEventListener('close', () => {
 });
 elements.clear.addEventListener('click', () => {
   if (!cart.length || !window.confirm('Clear all items from the current order?')) return;
-  cart.splice(0, cart.length); setMessage(elements.cartError, ''); showFeedback('Current order cleared.'); render();
+  quantityDrafts.clear(); cart.splice(0, cart.length); setMessage(elements.cartError, ''); showFeedback('Current order cleared.'); render();
 });
 elements.proceed.addEventListener('click', openPayment);
 elements.cash.addEventListener('input', () => {

@@ -53,6 +53,7 @@
 .sales-app .quantity-input{width:52px;height:30px;padding:3px;border:1px solid var(--border);border-radius:6px;text-align:center;color:var(--text)}
 .sales-app .line-subtotal{margin-left:auto;font-size:14px;white-space:nowrap}
 .sales-app .line-stock-warning{margin:8px 0 0;color:var(--danger);font-size:11px}
+.sales-app .quantity-input.is-invalid{border-color:var(--danger);background:#fff7f5;color:var(--danger)}
 .sales-app .cart-empty{min-height:165px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px 18px;text-align:center;color:var(--muted)}
 .sales-app .cart-empty[hidden],.sales-app .cart-lines[hidden],.sales-app [hidden]{display:none}
 .sales-app .cart-empty-icon{width:42px;height:42px;display:grid;place-items:center;margin-bottom:10px;border:1px solid var(--border);border-radius:12px;background:var(--cream);color:var(--cinnamon)}
