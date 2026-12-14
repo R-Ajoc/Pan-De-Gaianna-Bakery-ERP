@@ -148,7 +148,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <h1 data-design-text-token="page-title" class="font-title text-page-title text-on-surface">Ingredient Stock Dashboard</h1>
             <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Welcome back. Monitor ingredient stock bars, minimum thresholds, and low-stock flags.</p>
           </div>
-          <span data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant shrink-0">Monday, December 7, 2026</span>
+          <span data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant shrink-0" id="page-today">Monday, December 7, 2026</span>
+          <script>document.getElementById('page-today').textContent = new Date().toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });</script>
         </div>
 
         <!-- Overview KPIs -->
