@@ -15,7 +15,8 @@ export const db = new DatabaseSync(dbPath);
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
 db.exec(readFileSync(join(here, 'schema.sql'), 'utf8'));
 // Columns added after the first release: add them to databases created before.
-for (const [table, column, type] of [['roles', 'responsibility', 'TEXT'], ['users', 'last_login', 'TEXT']]) {
+// users.display_name: the name shown for an account when the System Admin changed it from HR's name.
+for (const [table, column, type] of [['roles', 'responsibility', 'TEXT'], ['users', 'last_login', 'TEXT'], ['users', 'display_name', 'TEXT']]) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some(c => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
 }
 
@@ -56,6 +57,7 @@ export function newEpoch() {
 }
 
 const selectAll = db.prepare('SELECT key, value FROM kv_store');
+const selectOne = db.prepare('SELECT value FROM kv_store WHERE key = ?');
 const upsert = db.prepare(`INSERT INTO kv_store (key, value, module, updated_at) VALUES (?, ?, ?, datetime('now', 'localtime'))
   ON CONFLICT(key) DO UPDATE SET value = excluded.value, module = excluded.module, updated_at = excluded.updated_at`);
 const remove = db.prepare('DELETE FROM kv_store WHERE key = ?');
@@ -68,6 +70,7 @@ export const kv = {
     for (const row of selectAll.all()) items[row.key] = row.value;
     return items;
   },
+  get(key) { return selectOne.get(key)?.value ?? null; },
   set(key, value) { upsert.run(key, value, moduleOf(key)); },
   delete(key) { remove.run(key); },
   clear() { db.exec('DELETE FROM kv_store'); },

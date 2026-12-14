@@ -3,6 +3,8 @@
 import express from 'express';
 import { db, recordAudit, syncHrEmployees, hrEmployeesKey, kv } from '../db.js';
 import { hashPassword } from '../seed/master.js';
+import { requireSystemAdmin } from '../permissions.js';
+import { listWageRates, previewWageRateChange, applyWageRateChange } from '../wage-rates.js';
 
 export const adminRouter = express.Router();
 adminRouter.use(express.json({ limit: '50kb' }));
@@ -14,7 +16,7 @@ const actorOf = req => ({ user: req.body?.actor?.fullName || 'Administrator', ro
 const MODULES = ['Dashboard', 'Sales', 'Inventory', 'Purchasing', 'Operations', 'Finance', 'HR', 'Administration'];
 const ACTIONS = ['View', 'Add', 'Edit', 'Delete', 'Print'];
 
-const listAccounts = db.prepare(`SELECT u.employee_id AS employeeId, e.full_name AS fullName, u.username, u.role_id AS roleId,
+const listAccounts = db.prepare(`SELECT u.employee_id AS employeeId, COALESCE(u.display_name, e.full_name) AS fullName, u.username, u.role_id AS roleId,
     u.status, u.last_login AS lastActivity
   FROM users u JOIN employees e ON e.id = u.employee_id ORDER BY u.employee_id`);
 
@@ -24,18 +26,49 @@ adminRouter.get('/accounts', (_req, res) => res.json(listAccounts.all()));
 adminRouter.get('/employees-without-account', (_req, res) => res.json(db.prepare(`SELECT e.id AS employeeId, e.full_name AS fullName, e.position
   FROM employees e LEFT JOIN users u ON u.employee_id = e.id WHERE u.employee_id IS NULL ORDER BY e.id`).all()));
 
-// PUT /api/admin/accounts/:employeeId {fullName, username, roleId, status, password?}
+// HR is the employee register: the employees HR saved (pdg_hr_employees_v1), or the employees table
+// mirrored from it when HR has not saved a list in this database yet.
+function hrEmployees() {
+  const raw = kv.get(hrEmployeesKey);
+  let list = null;
+  try { list = raw == null ? null : JSON.parse(raw); } catch { list = null; }
+  if (Array.isArray(list)) {
+    return list.map(e => ({ employeeId: String(e?.id || '').trim().toUpperCase(), fullName: String(e?.name || '').trim(),
+      position: String(e?.role || '').trim(), status: String(e?.status || 'Active') }))
+      .filter(e => /^EMP-\d{3,}$/.test(e.employeeId) && e.fullName);
+  }
+  return db.prepare("SELECT id AS employeeId, full_name AS fullName, COALESCE(position, '') AS position, status FROM employees").all();
+}
+const accountOf = db.prepare('SELECT username FROM users WHERE employee_id = ?');
+
+// GET /api/admin/employee-options: HR employees for the account form's employee selector, each with
+// the username of the account already linked to it (null when free).
+adminRouter.get('/employee-options', requireSystemAdmin('user accounts'), (_req, res) => {
+  const seen = new Set();
+  const options = hrEmployees().filter(e => !seen.has(e.employeeId) && seen.add(e.employeeId))
+    .map(e => ({ ...e, account: accountOf.get(e.employeeId)?.username || null }))
+    .sort((a, b) => a.employeeId.localeCompare(b.employeeId, 'en', { numeric: true }));
+  res.json(options);
+});
+
+// PUT /api/admin/accounts/:employeeId {fullName, username, roleId, status, password?, create?}
 // Creates the account (password required) or updates it (password optional: blank keeps the current one).
+// create: true (Add account) refuses an employee who already has an account, and only HR employees
+// can get a new account. Full name is kept on the account when it differs from HR's name.
 adminRouter.put('/accounts/:employeeId', (req, res) => {
   const employeeId = String(req.params.employeeId).trim().toUpperCase();
   const { fullName, username, roleId, status, password } = req.body || {};
+  const create = req.body?.create === true;
   if (!/^EMP-\d{3,}$/.test(employeeId)) return fail(res, 'Employee ID must look like EMP-001.');
   if (!String(fullName || '').trim() || !String(username || '').trim()) return fail(res, 'Full name and username are required.');
   if (!['active', 'inactive'].includes(status)) return fail(res, 'Status must be active or inactive.');
   if (!db.prepare('SELECT 1 FROM roles WHERE id = ?').get(roleId)) return fail(res, 'Choose an existing role.');
   const existing = db.prepare('SELECT username FROM users WHERE employee_id = ?').get(employeeId);
-  const employee = db.prepare('SELECT full_name FROM employees WHERE id = ?').get(employeeId);
-  if (!existing && !employee) return fail(res, `${employeeId} is not in HR's employee list. Add the person in HR → Employees first.`);
+  if (create && existing) return fail(res, `${employeeId} is already linked to the account ${existing.username}. Choose another employee.`, 409);
+  const hrEmployee = hrEmployees().find(e => e.employeeId === employeeId);
+  if (!existing && !hrEmployee) return fail(res, `${employeeId} is not in HR's employee list. Add the person in HR → Employees first.`);
+  const hrName = hrEmployee?.fullName || db.prepare('SELECT full_name FROM employees WHERE id = ?').get(employeeId)?.full_name || '';
+  const displayName = fullName.trim() === hrName ? null : fullName.trim();
   const taken = db.prepare('SELECT employee_id FROM users WHERE lower(username) = lower(?) AND employee_id <> ?').get(username.trim(), employeeId);
   if (taken) return fail(res, 'Username must be unique.');
   if (!existing && (typeof password !== 'string' || password.length < 8)) return fail(res, 'Set a password of at least 8 characters for a new account.');
@@ -48,11 +81,11 @@ adminRouter.put('/accounts/:employeeId', (req, res) => {
       ON CONFLICT(id) DO UPDATE SET role_id = excluded.role_id`)
       .run(employeeId, fullName.trim(), role.name, roleId);
     if (existing) {
-      db.prepare('UPDATE users SET username = ?, role_id = ?, status = ? WHERE employee_id = ?').run(username.trim(), roleId, status, employeeId);
+      db.prepare('UPDATE users SET username = ?, role_id = ?, status = ?, display_name = ? WHERE employee_id = ?').run(username.trim(), roleId, status, displayName, employeeId);
       if (password) db.prepare('UPDATE users SET password_hash = ? WHERE employee_id = ?').run(hashPassword(password), employeeId);
     } else {
-      db.prepare('INSERT INTO users (username, employee_id, role_id, password_hash, status) VALUES (?, ?, ?, ?, ?)')
-        .run(username.trim(), employeeId, roleId, hashPassword(password), status);
+      db.prepare('INSERT INTO users (username, employee_id, role_id, password_hash, status, display_name) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(username.trim(), employeeId, roleId, hashPassword(password), status, displayName);
       db.prepare("INSERT OR IGNORE INTO id_crosswalk (entity, module, local_id, canonical_id, match_type, confirmed) VALUES ('employee', 'admin', ?, ?, 'exact', 1)")
         .run(employeeId, employeeId);
     }
@@ -75,6 +108,18 @@ adminRouter.delete('/accounts/:employeeId', (req, res) => {
   if (!result.changes) return fail(res, 'Account not found.', 404);
   recordAudit({ ...actorOf(req), action: 'Deleted account', module: 'Administration', recordId: employeeId, description: `Removed the sign-in account of ${employeeId}.` });
   res.json({ ok: true });
+});
+
+// Daily Wage Rates (Admin → Human Resources): System Admin only, checked here as well as on the page.
+const sendError = (res, error) => res.status(error.status || 500).json({ ok: false, message: error.message });
+adminRouter.get('/wage-rates', requireSystemAdmin('daily wage rates'), (_req, res) => res.json({ ok: true, ...listWageRates() }));
+// POST /api/admin/wage-rates/preview {position, rate} → old rate, new rate, employees with that position.
+adminRouter.post('/wage-rates/preview', requireSystemAdmin('daily wage rates'), (req, res) => {
+  try { res.json({ ok: true, ...previewWageRateChange(req.body || {}) }); } catch (error) { sendError(res, error); }
+});
+// PUT /api/admin/wage-rates {mode: add|edit, position, rate, scope: new-only|existing, expectedOldCentavos}
+adminRouter.put('/wage-rates', requireSystemAdmin('daily wage rates'), (req, res) => {
+  try { res.json(applyWageRateChange(req.body || {}, req.account)); } catch (error) { sendError(res, error); }
 });
 
 adminRouter.get('/roles', (_req, res) => res.json(db.prepare('SELECT id, name, responsibility FROM roles ORDER BY id').all()));

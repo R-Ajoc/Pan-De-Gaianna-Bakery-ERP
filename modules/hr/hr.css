@@ -1351,3 +1351,8 @@
     display: none !important;
   }
 }
+
+/* Position → default daily rate message (employee form). */
+.hr-app .rate-message { color: var(--muted); }
+.hr-app .rate-message.is-error { color: #a33a2b; font-weight: 600; }
+.hr-app select[aria-invalid="true"] { border-color: #a33a2b; }

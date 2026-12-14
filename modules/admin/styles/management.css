@@ -14,3 +14,45 @@
 @media (max-width:700px) { .admin-app .page-heading .button { width:100%; }.admin-app .page-actions { width:100%; flex-direction:column; }.admin-app .field-grid { grid-template-columns:1fr; }.admin-app .field-span { grid-column:auto; }.admin-app .toolbar,.admin-app .toolbar.toolbar-single-filter,.admin-app .toolbar.toolbar-audit { grid-template-columns:1fr; }.admin-app .search-field { grid-column:auto; }.admin-app .role-selector { grid-template-columns:1fr; }.admin-app .detail-list { grid-template-columns:1fr; }.admin-app .dialog-actions { flex-direction:column-reverse; }.admin-app .dialog-actions .button { width:100%; } }
 @media (max-width:480px) { .admin-app .summary-grid { grid-template-columns:1fr; }.admin-app .summary-card { min-height:96px; }.admin-app .table-footer { align-items:flex-start; flex-direction:column; } }
 @media print { .admin-app.audit-page { background:#fff; }.admin-app.audit-page .admin-sidebar,.admin-app.audit-page .admin-header,.admin-app.audit-page .page-heading .button,.admin-app.audit-page .toolbar,.admin-app.audit-page .table-footer,.admin-app.audit-page .toast { display:none!important; }.admin-app.audit-page .admin-workspace { margin:0; }.admin-app.audit-page main { max-width:none; padding:0; }.admin-app.audit-page .surface { border:0; }.admin-app.audit-page .table-wrap { overflow:visible; }.admin-app.audit-page .data-table { min-width:0; }.admin-app.audit-page .data-table th,.admin-app.audit-page .data-table td { padding:8px; color:#000; }.admin-app.audit-page .status-badge { color:#000; background:transparent; border:1px solid #999; } }
+
+/* Employee selector (User Accounts → Add/Edit account): a combobox whose list opens inline below it. */
+.admin-app .employee-picker { position:relative; }
+.admin-app .combobox-listbox { max-height:232px; margin:0; padding:4px; overflow-y:auto; list-style:none; background:#fff; border:1px solid #d8cec4; border-radius:7px; box-shadow:0 10px 24px #2b1e1614; }
+.admin-app .combobox-listbox[hidden] { display:none; }
+.admin-app .combobox-option { display:grid; gap:2px; padding:8px 10px; border-radius:6px; cursor:pointer; }
+.admin-app .combobox-option-label { color:var(--text); font-weight:600; font-size:13px; }
+.admin-app .combobox-option-meta { color:var(--muted); font-size:11px; }
+.admin-app .combobox-option-meta:empty { display:none; }
+.admin-app .combobox-option:hover,.admin-app .combobox-option.is-active { background:var(--cream); }
+.admin-app .combobox-option.is-active { outline:2px solid var(--cinnamon); outline-offset:-2px; }
+.admin-app .combobox-option[aria-selected="true"] .combobox-option-label::after { content:"  ✓"; color:var(--cinnamon); }
+.admin-app .combobox-option[aria-disabled="true"] { cursor:not-allowed; }
+.admin-app .combobox-option[aria-disabled="true"] .combobox-option-label { color:#a29a94; }
+.admin-app .combobox-status { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0; color:var(--muted); font-size:12px; }
+.admin-app .combobox-status[hidden] { display:none; }
+.admin-app .employee-picker input[aria-invalid="true"],.admin-app .employee-picker input:user-invalid { border-color:var(--danger); }
+@media (max-width:700px) { .admin-app .combobox-listbox { max-height:45vh; } .admin-app .combobox-option { padding:11px 10px; } }
+
+/* Daily Wage Rates (Admin → Human Resources). */
+.admin-app .field-grid[hidden] { display:none; }
+.admin-app .surface-heading { padding:15px 16px; border-bottom:1px solid var(--border); }
+.admin-app .surface-heading h2 { font-size:15px; }
+.admin-app .wage-history { margin-top:20px; }
+.admin-app .wage-table { min-width:640px; }
+.admin-app .cell-note { display:block; color:var(--muted); font-size:11px; }
+.admin-app .field-error { margin:0; color:var(--danger); font-size:12px; font-weight:500; }
+.admin-app .field-error[hidden] { display:none; }
+.admin-app input[aria-invalid="true"] { border-color:var(--danger); }
+.admin-app .rate-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 18px; margin:0 0 18px; }
+.admin-app .rate-summary div { padding-bottom:10px; border-bottom:1px solid #f0ebe5; }
+.admin-app .rate-summary dt { color:var(--muted); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.02em; }
+.admin-app .rate-summary dd { margin:4px 0 0; color:var(--espresso); font-weight:650; font-size:15px; }
+.admin-app .rate-scope { display:grid; gap:10px; margin:0; padding:0; border:0; }
+.admin-app .rate-scope legend { margin-bottom:8px; font-weight:650; }
+.admin-app .rate-scope-option { display:flex; gap:10px; align-items:flex-start; padding:12px; border:1px solid var(--border); border-radius:var(--radius); cursor:pointer; }
+.admin-app .rate-scope-option:has(input:checked) { border-color:var(--cinnamon); background:#fdf9f4; }
+.admin-app .rate-scope-option:has(input:disabled) { cursor:not-allowed; opacity:.6; }
+.admin-app .rate-scope-option input { width:auto; min-height:0; margin-top:3px; }
+.admin-app .rate-scope-option span { display:grid; gap:2px; }
+.admin-app .rate-scope-option small { color:var(--muted); font-size:12px; }
+@media (max-width:700px) { .admin-app .rate-summary { grid-template-columns:1fr; } }

@@ -35,3 +35,12 @@ test('module pages resolve only from the Admin navigation allowlist', () => {
   assert.equal(findModulePage('sales/not-allowed.html'), null);
   assert.equal(findModulePage(''), null);
 });
+
+test('Daily Wage Rates is a System Admin page under Human Resources, never embedded', () => {
+  const hr = moduleNavigation.find(module => module.id === 'hr');
+  const item = hr.items.find(candidate => candidate.id === 'hr-wage-rates');
+  assert.equal(item.label, 'Daily Wage Rates');
+  assert.equal(item.path, 'admin/wage-rates/wage-rates.html');
+  assert.equal(item.adminPage, true);
+  assert.equal(findModulePage('hr-wage-rates'), null, 'the module viewer does not open it');
+});

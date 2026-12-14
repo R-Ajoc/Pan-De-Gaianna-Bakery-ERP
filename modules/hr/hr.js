@@ -306,6 +306,25 @@ function initEmployeesPage() {
   const profileInputs = PROFILE_FIELDS.map((field) => employeeForm.elements.namedItem(field));
   let selectedEmployee = null;
 
+  // Default daily rates (System Admin → Daily Wage Rates): choosing a position fills Daily Rate.
+  // Opening an employee never changes their saved rate.
+  const rateMessage = document.getElementById("role-rate-message");
+  let wageDefaults = null;
+  import("/modules/hr/wage-defaults.js").then((module) => { wageDefaults = module; }).catch(() => {});
+  const showRateMessage = (text, isError = false) => {
+    if (!rateMessage) return;
+    rateMessage.textContent = text;
+    rateMessage.hidden = !text;
+    rateMessage.classList.toggle("is-error", Boolean(text) && isError);
+    position.setAttribute("aria-invalid", String(Boolean(text) && isError));
+  };
+  position.addEventListener("change", () => {
+    if (!wageDefaults) return;
+    const result = wageDefaults.rateForPosition(wageDefaults.readWageDefaults(), position.value);
+    if (result.rate) dailyRateInput.value = result.rate;
+    showRateMessage(result.rate ? result.message : result.error, Boolean(result.error));
+  });
+
   const openProfile = (employee = null) => {
     selectedEmployee = employee;
     employeeForm.reset();
@@ -317,6 +336,11 @@ function initEmployeesPage() {
       }
       control.value = value || "";
     }
+    // Positions the System Admin gave a default rate are selectable too.
+    for (const rate of wageDefaults?.readWageDefaults().list || []) {
+      if (![...position.options].some((option) => option.value.toLowerCase() === rate.position.toLowerCase())) position.add(new Option(rate.position, rate.position));
+    }
+    showRateMessage("");
     branch.value = employee?.branch || DEFAULT_BRANCHES[0];
     dailyRateInput.value = employee?.dailyRate ?? "";
     hireDateInput.value = employee?.hireDate ?? "";
@@ -366,6 +390,14 @@ function initEmployeesPage() {
       saveError.textContent = hireDateInput.value ? "Hire date cannot be in the future." : "Enter a hire date.";
       saveError.hidden = false;
       hireDateInput.focus();
+      return;
+    }
+    const rateError = wageDefaults?.positionRateError(wageDefaults.readWageDefaults(), { position: position.value, previousPosition: selectedEmployee ? selectedEmployee.role ?? "" : null }) || "";
+    if (rateError) {
+      saveError.textContent = rateError;
+      saveError.hidden = false;
+      showRateMessage(rateError, true);
+      position.focus();
       return;
     }
     if (!(Number(dailyRateInput.value) > 0)) {

@@ -2,7 +2,7 @@
 // can manage their own working copy without mutating the source records.
 // With the backend running, accounts, roles and permissions are read from and saved to the
 // database (the same users table sign-in uses); the arrays below are the seed and offline fallback.
-import { requestJsonSync, backendConnected } from '../../../core/api/backend.js';
+import { requestJsonSync, requestJson, backendConnected } from '../../../core/api/backend.js';
 import { getCurrentUser } from '../../../core/auth/session.js';
 const dashboard = {
     kpis: [
@@ -113,8 +113,34 @@ export function getEmployeesWithoutAccount() {
 const offline = { ok: false, message: 'The server is not running, so this change was not saved.' };
 // Every change names the signed-in administrator, for the audit log.
 const actor = () => { const user = getCurrentUser(); return user ? { fullName: user.fullName, role: user.role } : undefined; };
-export const saveUserAccount = (account, password = '') =>
-  remote('PUT', `/api/admin/accounts/${encodeURIComponent(account.employeeId)}`, { ...account, password, actor: actor() }) || offline;
+// The signed-in session, which System Admin-only endpoints check against the users table.
+const session = () => { const user = getCurrentUser(); return user ? { username: user.username, employeeId: user.employeeId, roleId: user.roleId } : null; };
+const sessionHeader = () => ({ 'X-PDG-Session': JSON.stringify(session()) });
+
+// HR employees for the account form's employee selector: [{ employeeId, fullName, position, status, account }]
+// where account is the username already linked to that employee (null when free).
+// Resolves to { ok: true, employees } or { ok: false, message }.
+export async function loadEmployeeOptions() {
+  if (!backendConnected()) {
+    // Static server: HR's list in this browser, linked to the sample accounts.
+    let list;
+    try { list = JSON.parse(globalThis.localStorage?.getItem('pdg_hr_employees_v1') || 'null'); } catch { list = null; }
+    if (!Array.isArray(list)) return { ok: false, message: 'HR has not saved an employee list in this browser yet.' };
+    const linked = new Map(users.map(user => [user.employeeId, user.username]));
+    return { ok: true, employees: list.filter(e => e?.id && e?.name).map(e => ({ employeeId: String(e.id).toUpperCase(), fullName: e.name, position: e.role || '', status: e.status || 'Active', account: linked.get(String(e.id).toUpperCase()) || null })) };
+  }
+  const rows = await requestJson('GET', '/api/admin/employee-options', undefined, sessionHeader());
+  return Array.isArray(rows) ? { ok: true, employees: rows } : { ok: false, message: rows?.message || 'Employees could not be loaded.' };
+}
+
+// create: true when adding an account (the server refuses an employee who already has one).
+export const saveUserAccount = (account, password = '', { create = false } = {}) =>
+  remote('PUT', `/api/admin/accounts/${encodeURIComponent(account.employeeId)}`, { ...account, password, create, actor: actor() }) || offline;
+
+// Daily Wage Rates (System Admin only; the server checks the session too).
+export const getWageRates = () => requestJson('GET', '/api/admin/wage-rates', undefined, sessionHeader()).then(result => result || offline);
+export const previewWageRate = change => requestJson('POST', '/api/admin/wage-rates/preview', { ...change, session: session() }).then(result => result || offline);
+export const saveWageRate = change => requestJson('PUT', '/api/admin/wage-rates', { ...change, session: session() }).then(result => result || offline);
 export const deleteUserAccount = employeeId => remote('DELETE', `/api/admin/accounts/${encodeURIComponent(employeeId)}`, { actor: actor() }) || offline;
 export const saveRole = role => remote('POST', '/api/admin/roles', { ...role, actor: actor() }) || offline;
 export const saveRolePermissions = (roleId, modules) => remote('PUT', `/api/admin/permissions/${encodeURIComponent(roleId)}`, { ...modules, actor: actor() }) || offline;

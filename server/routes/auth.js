@@ -11,7 +11,7 @@ const INVALID = { ok: false, code: 'INVALID_CREDENTIALS', message: 'The username
 const INACTIVE = { ok: false, code: 'ACCOUNT_INACTIVE', message: 'This account is inactive. Contact the system administrator for assistance.' };
 
 const findAccount = db.prepare(`SELECT u.username, u.employee_id AS employeeId, u.role_id AS roleId, u.status, u.password_hash AS hash,
-    e.full_name AS fullName, r.name AS role
+    COALESCE(u.display_name, e.full_name) AS fullName, r.name AS role
   FROM users u JOIN employees e ON e.id = u.employee_id JOIN roles r ON r.id = u.role_id
   WHERE lower(u.username) = lower(?)`);
 const touchLogin = db.prepare("UPDATE users SET last_login = datetime('now', 'localtime') WHERE username = ?");
