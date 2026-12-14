@@ -420,7 +420,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       return seed.slice();
     }
     function saveProducts() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.products)); return true; }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.products)); window.pdgIntegration?.productsSaved(state.products); return true; }
       catch (_) { return false; }
     }
     const state = { products: [], page: 1, pageSize: 10, editingSku: null, deletingSku: null };
@@ -788,7 +788,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     // Integration hooks used by decideRecipe() above.
     import { registerProductInDatabase } from '../../../integration/services/products.js';
     import { receiveHandoff } from '../../operations/data/mock-receiver.js';
+    import { syncSalesCatalogFromInventory } from '../../../integration/services/sales-catalog.js';
     window.pdgIntegration = {
+      // Recipe products with a selling price are sold in Sales POS and Pre-orders.
+      productsSaved(products) { syncSalesCatalogFromInventory(products); },
       registered(request, product) {
         if (!request.handoffReference) return;
         registerProductInDatabase({ operationsId: request.operationsProductId, name: product.name, inventorySku: product.sku, category: product.category });
@@ -799,6 +802,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         try { receiveHandoff(request.handoffReference, 'return', remarks); } catch (error) { console.warn('[integration] Operations not updated', error); }
       },
     };
+    syncSalesCatalogFromInventory(state.products); // products priced before this page last opened
   </script>
 </body>
 </html>

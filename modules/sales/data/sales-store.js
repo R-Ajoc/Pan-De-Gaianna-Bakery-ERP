@@ -27,10 +27,26 @@ export function getSalesData() {
   }
 }
 
+// Products added after release: recipes approved by the Manager and registered with a price by
+// Inventory (integration/services/sales-catalog.js). They start at 0 stock; received batches add stock.
+export const catalogAdditionsKey = 'pan-de-gaianna.sales.catalog-additions.v1';
+function catalogAdditions() {
+  try {
+    const list = JSON.parse(globalThis.localStorage?.getItem(catalogAdditionsKey));
+    if (!Array.isArray(list)) return [];
+    const known = new Set(salesProducts.map(product => product.productId));
+    return list.filter(product => product && typeof product.productId === 'string' && !known.has(product.productId)
+      && typeof product.name === 'string' && typeof product.category === 'string'
+      && Number.isSafeInteger(product.priceCentavos) && product.priceCentavos > 0 && Number.isSafeInteger(product.initialStock));
+  } catch {
+    return [];
+  }
+}
+
 export function getSalesCatalog() {
   getSalesData();
   if (salesStorageNotice) throw new Error(`Sales catalog is unavailable: ${salesStorageNotice}`);
-  return structuredClone(salesProducts);
+  return [...structuredClone(salesProducts), ...catalogAdditions()];
 }
 
 export function saveSalesData(data) {

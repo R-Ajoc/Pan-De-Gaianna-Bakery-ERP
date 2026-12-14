@@ -3,9 +3,11 @@
 // received batch is recorded there as an "in" movement.
 import { getIdMap, integrationAvailable } from './id-map.js';
 import { productCatalog } from '../../modules/operations/data/product-catalog.js';
-import { salesStorageKey } from '../../modules/sales/data/sales-store.js';
+import { getRecipeProducts } from '../../modules/operations/data/recipe-workflow.js';
+import { salesStorageKey, getSalesCatalog } from '../../modules/sales/data/sales-store.js';
 import { isValidSalesData } from '../../modules/sales/data/sales-model.js';
 import { emptySalesData } from '../../modules/sales/data/sales-seed.js';
+import { recordAudit } from '../../core/api/audit.js';
 
 // handoff: the Operations finished-goods submission {reference, payload: {product, quantity, unit, batch}}.
 export function addFinishedGoodsToSales(handoff, receiptReference) {
@@ -14,10 +16,15 @@ export function addFinishedGoodsToSales(handoff, receiptReference) {
     const idMap = getIdMap();
     if (!idMap) return;
     const { product, quantity, batch } = handoff.payload;
-    const operationsId = productCatalog.find(item => item.name.toLowerCase() === String(product).toLowerCase())?.id;
+    // Operations' catalog plus products created by approved recipes (e.g. PRDCT-022).
+    const operationsId = [...productCatalog, ...getRecipeProducts()].find(item => item.name.toLowerCase() === String(product).toLowerCase())?.id;
     const productId = operationsId && idMap.product.operations?.[operationsId];
     if (!productId || !Number.isSafeInteger(quantity) || quantity <= 0) {
       console.info(`[integration] ${handoff.reference}: "${product}" was not added to Sales stock (no Sales product or invalid quantity).`);
+      return;
+    }
+    if (!getSalesCatalog().some(item => item.productId === productId)) {
+      console.info(`[integration] ${product} (${productId}) is not in the Sales catalog yet: give it a selling price in Inventory → Products Database.`);
       return;
     }
     let data;
@@ -32,6 +39,7 @@ export function addFinishedGoodsToSales(handoff, receiptReference) {
     });
     if (!isValidSalesData(data)) { console.warn('[integration] Finished-goods movement rejected by Sales validation.'); return; }
     globalThis.localStorage.setItem(salesStorageKey, JSON.stringify(data));
+    recordAudit('Received finished goods', 'Inventory', receiptReference || handoff.reference, `${quantity} ${product} (${productId}) added to Sales stock.`);
   } catch (error) {
     console.warn('[integration] finished goods to Sales failed', error);
   }
