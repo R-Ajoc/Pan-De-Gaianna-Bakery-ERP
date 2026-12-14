@@ -23,6 +23,7 @@ export const moduleNavigation = Object.freeze([
     id: 'inventory', label: 'Inventory', icon: 'inventory', items: Object.freeze([
       { id: 'inventory-ingredient-stock', label: 'Ingredient Stock', path: 'inventory/IngredientStock/IngredientStock.html' },
       { id: 'inventory-ingredients-db', label: 'Ingredients Database', path: 'inventory/IngredientsDB/IngredientsDB.html' },
+      { id: 'inventory-products-db', label: 'Products Database', path: 'inventory/ProductsDB/ProductsDB.html' },
       { id: 'inventory-batch-deduction', label: 'Batch Deduction', path: 'inventory/batch_deduction_dashboard/BatchDeduction.html' },
       { id: 'inventory-product-stock', label: 'Product Stock', path: 'inventory/ProductStock/ProductStock.html' },
       { id: 'inventory-reorder', label: 'Reorder Alert', path: 'inventory/Reorder/Reorder.html' },
