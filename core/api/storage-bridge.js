@@ -8,6 +8,21 @@
 // 2. Every localStorage.setItem / removeItem / clear is also sent to the server.
 // 3. If the server is not reachable (e.g. the plain static server is used), it does nothing and the
 //    app keeps working on browser storage only.
+// A page shown inside Admin's module viewer applies the viewer's style before it draws anything, so
+// the module's own sidebar and header never flash next to Admin's. The viewer puts that style on its
+// frame (data-embed-style, modules/admin/module/module.js); this is the first script on every page.
+(function () {
+  try {
+    var frame = window.frameElement;
+    var css = frame && frame.getAttribute('data-embed-style');
+    if (!css) return;
+    var style = document.createElement('style');
+    style.setAttribute('data-admin-module-shell', 'true');
+    style.textContent = css;
+    (document.head || document.documentElement).appendChild(style);
+  } catch (error) { /* no access to the frame: the viewer adds the style when the page loads */ }
+})();
+
 (function () {
   'use strict';
 
