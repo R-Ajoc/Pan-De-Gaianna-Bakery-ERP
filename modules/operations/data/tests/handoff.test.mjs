@@ -11,7 +11,7 @@ test('mock submissions persist immutable snapshots, deduplicate and do not claim
   assert.equal(readHandoffs()[0].payload.quantity, 10);
   assert.equal(submitHandoff('goods', 'FGT-001', 'Inventory', {quantity:10}).reference, first.reference);
   assert.equal(readHandoffs().length, 1);
-  assert.equal(first.status, 'Submitted (mock)');
+  assert.equal(first.status, 'Submitted');
   assert.ok(first.submittedAt);
   assert.equal(first.receipt, undefined);
   assert.notEqual(submitHandoff('goods', 'FGT-001', 'Inventory', payload).reference, first.reference);

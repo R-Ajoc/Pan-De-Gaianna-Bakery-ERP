@@ -36,6 +36,6 @@ export function createShortageDialog(onClose=()=>{}) {
   close.addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',()=>{onClose();if(opener?.isConnected&&!opener.hidden)opener.focus();});
   recheck.addEventListener('click',()=>{try{checkPlanMaterials(reference);render();notify('Availability refreshed from the current Inventory records.');}catch(error){notify(error.message,true);}});
-  submit.addEventListener('click',()=>{try{const request=reportShortage(reference);render();notify(`${request.reference} submitted to Purchasing (mock). Ingredients have not been added to stock.`);}catch(error){notify(error.message,true);}});
+  submit.addEventListener('click',()=>{try{const request=reportShortage(reference);render();notify(`${request.reference} submitted to Purchasing. Ingredients have not been added to stock.`);}catch(error){notify(error.message,true);}});
   return {open(planReference,trigger){reference=planReference;opener=trigger;feedback.hidden=true;try{checkPlanMaterials(reference);render();dialog.showModal();close.focus();}catch(error){submit.disabled=true;feedback.hidden=false;feedback.textContent=error.message;if(!dialog.open)dialog.showModal();close.focus();}}};
 }

@@ -86,7 +86,7 @@ export function receiveHandoff(reference, action, reason='') {
     // ('return', reason = remarks) the product; 'acknowledge' is the original mock action.
     if (action === 'register') { response.decision = 'Product registered'; response.reference = reason || response.reference; }
     else if (action === 'return') { if (!reason.trim()) throw new Error('A reason is required.'); response.decision = 'Returned by Inventory'; response.reason = reason.trim(); }
-    else if (action === 'acknowledge') response.decision = 'Product registered (mock)';
+    else if (action === 'acknowledge') response.decision = 'Product registered';
     else throw new Error('Choose product registration.');
   } else if (handoff.kind === 'cancellation-review') {
     if (!['approve','reject'].includes(action)) throw new Error('Choose a cancellation decision.');
