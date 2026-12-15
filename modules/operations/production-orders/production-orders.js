@@ -13,6 +13,8 @@ import {
   orderStorageNotice,
 } from '../data/production-orders-store.js';
 import { formatPlanDate, formatPlanTime } from '../production-plans/plan-list.js';
+import { getPlanningSnapshot } from '../data/planning-store.js';
+import { demandsForOrder } from '../data/order-demands.js';
 import { getInstructionEntries, formatQuantity } from '../recipes/recipe-list.js';
 import { allMaterialsIssued, materialReceiptStatus, orderNextAction, filterOrderWorklist, orderStatusTones } from './order-list.js';
 
@@ -274,6 +276,22 @@ function renderMethod(order) {
   find('#method-empty').hidden = entries.length > 0;
 }
 
+// Who this batch is baked for (a Sales pre-order, an Inventory restock request…), from its plan.
+function renderMadeFor(order) {
+  let demands = [];
+  try { demands = demandsForOrder(order, getPlanningSnapshot().plans); } catch { demands = []; }
+  find('#order-made-for-row').hidden = demands.length === 0;
+  find('#order-made-for').replaceChildren(...demands.map(demand => {
+    const item = document.createElement('li');
+    const who = document.createElement('span');
+    who.textContent = demand.customer || demand.reference;
+    const what = document.createElement('small');
+    what.textContent = ` · ${formatQuantity(demand.planAllocated ?? demand.quantity)} ${demand.unit} needed by ${formatPlanDate(demand.requiredDate)} · ${demand.reference}`;
+    item.append(who, what);
+    return item;
+  }));
+}
+
 function renderDetails() {
   const order = currentOrder();
   const closed = ['Completed', 'Cancelled'].includes(order.status);
@@ -286,6 +304,7 @@ function renderDetails() {
   find('#order-schedule').textContent = `${formatPlanDate(order.date)} · ${formatPlanTime(order.startTime)}`;
   find('#order-plan-link').textContent = order.planReference;
   find('#order-plan-link').href = `../production-plans/production-plans.html?plan=${encodeURIComponent(order.planReference)}`;
+  renderMadeFor(order);
   // The stepper's callout states the current step; a separate stage line would only repeat it.
   find('#order-stage').hidden = true;
   find('#order-next-action').hidden = next.type === 'none';

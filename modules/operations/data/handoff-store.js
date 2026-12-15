@@ -32,7 +32,7 @@ export function submitHandoffs(entries) {
     const existing=next.find(item=>item.kind===kind&&item.source===source&&JSON.stringify(item.payload)===JSON.stringify(payload));
     if(existing)return existing;
     const number=Math.max(0,...next.map(item=>Number(item.reference.split('-')[1])||0))+1;
-    const record={reference:`SUB-${String(number).padStart(3,'0')}`,kind,source,destination,payload:structuredClone(payload),submittedAt,submittedBy:sender||submittedBy,status:'Submitted (mock)'};
+    const record={reference:`SUB-${String(number).padStart(3,'0')}`,kind,source,destination,payload:structuredClone(payload),submittedAt,submittedBy:sender||submittedBy,status:'Submitted'};
     next.push(record);return record;
   });
   if(next.length!==records.length) {

@@ -8,6 +8,7 @@ import { salesStorageKey, getSalesCatalog } from '../../modules/sales/data/sales
 import { isValidSalesData } from '../../modules/sales/data/sales-model.js';
 import { emptySalesData } from '../../modules/sales/data/sales-seed.js';
 import { recordAudit } from '../../core/api/audit.js';
+import { addSalesNotification } from './sales-notifications.js';
 
 // handoff: the Operations finished-goods submission {reference, payload: {product, quantity, unit, batch}}.
 export function addFinishedGoodsToSales(handoff, receiptReference) {
@@ -39,6 +40,18 @@ export function addFinishedGoodsToSales(handoff, receiptReference) {
     });
     if (!isValidSalesData(data)) { console.warn('[integration] Finished-goods movement rejected by Sales validation.'); return; }
     globalThis.localStorage.setItem(salesStorageKey, JSON.stringify(data));
+    // Tell the cashier: the bell in the Sales header lists it.
+    try {
+      const salesName = getSalesCatalog().find(item => item.productId === productId)?.name || product;
+      addSalesNotification({
+        id: `NTF-${handoff.reference}`,
+        title: `${quantity} ${salesName} added to stock`,
+        detail: `Fresh from production batch ${batch || handoff.reference}, received by Inventory${receiptReference ? ` (${receiptReference})` : ''}. Ready to sell in Point of Sale.`,
+        href: 'pos/pos.html',
+      });
+    } catch (error) {
+      console.warn('[integration] Sales notification not saved', error);
+    }
     recordAudit('Received finished goods', 'Inventory', receiptReference || handoff.reference, `${quantity} ${product} (${productId}) added to Sales stock.`);
   } catch (error) {
     console.warn('[integration] finished goods to Sales failed', error);

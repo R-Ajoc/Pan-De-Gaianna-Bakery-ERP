@@ -8,6 +8,7 @@ import { readHandoffs, submitHandoff } from './handoff-store.js';
 import { recipeFor, availabilityOf } from './planning-model.js';
 import { productionReportPayload, validateResult } from './production-results-model.js';
 import { addFinishedGoodsToSales } from '../../../integration/services/finished-goods.js';
+import { readyPreOrdersFromProduction } from '../../../integration/services/preorder-readiness.js';
 import { recordMaterialReturn } from '../../../integration/services/inventory-ledger.js';
 import { readProcessedBatches } from './batch-inventory-adapter.js';
 
@@ -86,7 +87,7 @@ export function receiveHandoff(reference, action, reason='') {
     // ('return', reason = remarks) the product; 'acknowledge' is the original mock action.
     if (action === 'register') { response.decision = 'Product registered'; response.reference = reason || response.reference; }
     else if (action === 'return') { if (!reason.trim()) throw new Error('A reason is required.'); response.decision = 'Returned by Inventory'; response.reason = reason.trim(); }
-    else if (action === 'acknowledge') response.decision = 'Product registered (mock)';
+    else if (action === 'acknowledge') response.decision = 'Product registered';
     else throw new Error('Choose product registration.');
   } else if (handoff.kind === 'cancellation-review') {
     if (!['approve','reject'].includes(action)) throw new Error('Choose a cancellation decision.');
@@ -121,7 +122,11 @@ export function receiveHandoff(reference, action, reason='') {
   state.responses[reference] = response;
   writeReceiverState(state);
   // Integration: received finished goods become available in Sales POS
-  if (handoff.kind === 'finished-goods' && response.decision === 'Received') addFinishedGoodsToSales(handoff, response.reference);
+  if (handoff.kind === 'finished-goods' && response.decision === 'Received') {
+    addFinishedGoodsToSales(handoff, response.reference);
+    // and a Sales pre-order whose items are now all baked and received becomes Ready for pickup
+    try { readyPreOrdersFromProduction(); } catch (error) { console.warn('[integration] pre-order readiness not updated', error); }
+  }
   // Integration: unused materials returned to Inventory go back into its stock
   if (handoff.kind === 'unused-return' && response.decision === 'Received') recordMaterialReturn(payload.materials || [], response.reference);
 }

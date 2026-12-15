@@ -14,8 +14,8 @@ export function renderHandoff(container, {kind, source, destination, payload, la
     button.disabled = disabled || Boolean(record);
     const response = record && readReceiverState().responses[record.reference];
     status.textContent = record
-      ? `${record.reference} · Submitted (mock) · ${new Date(record.submittedAt).toLocaleString('en-PH', {timeZone: 'Asia/Manila'})} · ${response ? response.decision + ' · ' + response.reference : 'Awaiting ' + destination + ' review'}`
-      : 'Local prototype submission; departmental receipt is separate.';
+      ? `${record.reference} · Submitted · ${new Date(record.submittedAt).toLocaleString('en-PH', {timeZone: 'Asia/Manila'})} · ${response ? response.decision + ' · ' + response.reference : 'Awaiting ' + destination + ' review'}`
+      : 'Not submitted yet.';
   };
   try { show(findHandoff(kind, source, payload)); }
   catch (error) { button.disabled = true; status.textContent = error.message; }

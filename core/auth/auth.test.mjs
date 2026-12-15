@@ -52,7 +52,7 @@ test('every active role has the approved home module', () => {
     getRoleHomePath('ROL-04'), getRoleHomePath('ROL-05'), getRoleHomePath('ROL-06'),
   ], [
     'modules/admin/dashboard/dashboard.html', 'modules/manager/dashboard/dashboard.html',
-    'modules/hr/dashboard/dashboard.html', 'modules/finance/dashboard/dashboard.html',
+    'modules/hr/index.html', 'modules/finance/approvals/approvals.html',
     'modules/operations/dashboard/dashboard.html', 'modules/sales/dashboard/dashboard.html',
   ]);
   assert.equal(getRoleHomePath('ROL-99'), null);
