@@ -326,6 +326,26 @@
   padding: 0;
 }
 
+.operations-app .order-record-context .order-made-for {
+  flex-basis: 100%;
+}
+
+.operations-app .order-made-for[hidden] {
+  display: none;
+}
+
+.operations-app .order-made-for ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.operations-app .order-made-for small {
+  color: var(--muted);
+}
+
 .operations-app .order-actions-menu {
   position: relative;
 }
