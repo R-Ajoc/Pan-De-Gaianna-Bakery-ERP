@@ -1,8 +1,8 @@
 export const ROLE_HOME_PATHS = Object.freeze({
   'ROL-01': 'modules/admin/dashboard/dashboard.html',
   'ROL-02': 'modules/manager/dashboard/dashboard.html',
-  'ROL-03': 'modules/hr/dashboard/dashboard.html',
-  'ROL-04': 'modules/finance/dashboard/dashboard.html',
+  'ROL-03': 'modules/hr/index.html',
+  'ROL-04': 'modules/finance/approvals/approvals.html',
   'ROL-05': 'modules/operations/dashboard/dashboard.html',
   'ROL-06': 'modules/sales/dashboard/dashboard.html',
 });
